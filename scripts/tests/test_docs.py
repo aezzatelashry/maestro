@@ -62,6 +62,8 @@ def test_council_mode_is_wired():
     for seat in ("المعارض", "محامي المستخدم", "حارس التكلفة"):
         assert seat in roster and seat in council, seat
     assert (ref / "templates" / "ideas.md").is_file()
+    step7 = council.split("### 7.")[1].split("### 8.")[0]
+    assert "ideas.md" in step7, "the run stops at step 7, so the ideas bank must be written there"
     assert missing_paths(ref / "council.md") == [] and missing_paths(ref / "council-roster.md") == []
 
 
