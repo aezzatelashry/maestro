@@ -10,6 +10,7 @@ EXPECTED = {
     "builder": ("sonnet", "medium", None),
     "reviewer": ("sonnet", "medium", "Read, Grep, Glob, Bash"),
     "deep-reviewer": ("opus", "high", "Read, Grep, Glob, Bash"),
+    "expert": ("sonnet", "medium", "Read, Grep, Glob, Bash, WebSearch, WebFetch"),
 }
 
 

@@ -1,6 +1,6 @@
 ---
 name: maestro
-description: The strongest available model plans, directs and reviews; smaller models (Opus, Sonnet, Haiku) do the building, each task on the smallest model that does it well. Use at the start of any multi-step build in any project, when the user says «المايسترو», «قسّم المهام على الموديلات», «وزّع الشغل», «صرفنا قد إيه توكن», «ورّيني ملفي», maestro, or runs /elashry-maestro:maestro (or /elashry-pro-maestro-skill when installed as a standalone skill); also before spawning more than one executor agent, and for multi-part document work (tender responses, submittals, project reports, decks, BOQs). Not for a single small edit or a question.
+description: The strongest available model plans, directs and reviews; smaller models (Opus, Sonnet, Haiku) do the building, each task on the smallest model that does it well. Use at the start of any multi-step build in any project, when the user says «المايسترو», «قسّم المهام على الموديلات», «وزّع الشغل», «صرفنا قد إيه توكن», «ورّيني ملفي», «مجلس», «هات أفكار», a message that starts with «فكرة:» or idea:, maestro, or runs /elashry-maestro:maestro (or /elashry-pro-maestro-skill when installed as a standalone skill); also before spawning more than one executor agent, and for multi-part document work (tender responses, submittals, project reports, decks, BOQs). Not for a single small edit or a question.
 ---
 <!-- Maestro · Copyright 2026 Ahmed Elashry · Apache-2.0 · https://github.com/aezzatelashry/maestro -->
 
@@ -22,7 +22,7 @@ description: The strongest available model plans, directs and reviews; smaller m
 | `lessons.md` | دروس التشغيلات اللي فاتت | يتنسخ من `references/templates/lessons.md` جنب الـ `SKILL.md` دي |
 | `runs.md` | سجل المهام والموديلات والنتائج | يتنسخ من `references/templates/runs.md` جنب الـ `SKILL.md` دي |
 | `ledger.jsonl` | سجل تلقائي من الـ hooks: بيتكتب لوحده، والمايسترو بيقيّم صفوفه بس | الـ hook بيعمله |
-| `owner.md` | تفضيلات المالك، و`dashboard.md` عنوان اللوحة الحيّة، والاتنين اختياريين | اختياري |
+| `owner.md` | تفضيلات المالك، و`dashboard.md` عنوان اللوحة الحيّة، و`ideas.md` بنك أفكار المجلس، والتلاتة اختياريين | اختياري |
 
 الـ hooks (الفقرة 9) هي اللي بتكتب `ledger.jsonl`، وبتشتغل بس لما الـ skill تتركّب كـ plugin، مش كـ skill لوحدها.
 
@@ -86,7 +86,7 @@ description: The strongest available model plans, directs and reviews; smaller m
 
 لو المايسترو نفسه Opus، مهام صف Opus برضه تروح لمنفّذ Opus بسياق جديد، والمايسترو يفضل للخطة والمراجعة.
 
-الـ plugin جاي معاه 4 منفّذين بموديل ومجهود مثبّتين (`agents/`)، وبتناديهم في `Agent` بالاسم ده:
+الـ plugin جاي معاه 5 منفّذين بموديل ومجهود مثبّتين (`agents/`)، وبتناديهم في `Agent` بالاسم ده:
 
 | المنفّذ | الموديل | بيتستخدم في |
 |---|---|---|
@@ -94,6 +94,7 @@ description: The strongest available model plans, directs and reviews; smaller m
 | `elashry-maestro:builder` | Sonnet | التنفيذ من بريف |
 | `elashry-maestro:reviewer` | Sonnet | مراجعة عادية للقراءة بس |
 | `elashry-maestro:deep-reviewer` | Opus | مراجعة فلوس وسلامة بيانات وصلاحيات وأمان وهجرات وتزامن، للقراءة بس |
+| `elashry-maestro:expert` | Sonnet | مقعد واحد في المجلس: مقترح من تخصص واحد قبل البناء، للقراءة بس |
 
 الأمر اللي ناتجه كام سطر يتشغّل مباشرة من غير موديل، ولو المشروع عنده منفّذين متخصصين استخدمهم لتخصصهم واضبط `model` حسب الصعوبة. التصعيد والتخفيض: `references/routing.md`.
 
@@ -193,6 +194,7 @@ description: The strongest available model plans, directs and reviews; smaller m
 | الوضع | يتختار بـ | الملف |
 |---|---|---|
 | القائمة | أول رسالة مش مهمة، أو «القائمة»، وفي آخر كل تشغيل | `references/menu.md` |
+| المجلس | «فكرة: ...»، «مجلس»، «هات أفكار»: الفكرة تتصقل، ومقاعد متخصصة تقترح كل واحد لوحده، و3 بدائل اتنقدوا، وبرومبت تنفيذ بمعايير قبول. المقاعد في `references/council-roster.md` | `references/council.md` |
 | الخطة بس | «ورّيني الخطة الأول»: وقّف بعد التقسيم وجدول التوجيه، ما تصرفش على منفّذين، واستنى الموافقة | الفقرة 2 |
 | الاستهلاك | «صرفنا قد إيه» | `references/watch.md` |
 | اللوحة | «ورّيني اللوحة» | `references/dashboard.md` |
