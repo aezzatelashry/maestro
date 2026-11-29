@@ -45,6 +45,36 @@ def test_skill_is_short_and_documents_hooks():
         assert needle in text, needle
 
 
+def test_council_mode_is_wired():
+    ref = REPO / "skills" / "maestro" / "references"
+    skill = (REPO / "skills" / "maestro" / "SKILL.md").read_text(encoding="utf-8")
+    council = (ref / "council.md").read_text(encoding="utf-8")
+    assert "`references/council.md`" in skill and "`references/council-roster.md`" in skill
+    assert "«فكرة:»" in skill.split("---")[1], "the trigger must be in the description"
+    assert "council.md" in (ref / "menu.md").read_text(encoding="utf-8")
+    for needle in ("elashry-maestro:expert", "council-roster.md", "templates/ideas.md", "ideas.md", "معايير القبول"):
+        assert needle in council, needle
+    for size in ("**سريع**", "**عادي**", "**كامل**"):
+        assert size in council, size
+    for label in ("**الآمن**", "**القوي**", "**الخارج عن المألوف**"):
+        assert label in council, label
+    roster = (ref / "council-roster.md").read_text(encoding="utf-8")
+    for seat in ("المعارض", "محامي المستخدم", "حارس التكلفة"):
+        assert seat in roster and seat in council, seat
+    assert (ref / "templates" / "ideas.md").is_file()
+    step7 = council.split("### 7.")[1].split("### 8.")[0]
+    assert "ideas.md" in step7, "the run stops at step 7, so the ideas bank must be written there"
+    assert missing_paths(ref / "council.md") == [] and missing_paths(ref / "council-roster.md") == []
+
+
+def test_menu_has_at_most_four_choices_per_question():
+    text = (REPO / "skills" / "maestro" / "references" / "menu.md").read_text(encoding="utf-8")
+    for block in text.split("**السؤال")[1:]:
+        table = block.split("\n\n")[1]
+        rows = [r for r in table.splitlines() if r.startswith("|") and "---" not in r][1:]
+        assert 2 <= len(rows) <= 4, rows
+
+
 def test_no_leftover_source_paths_in_scripts():
     for path in [SCRIPTS / "ledger.py", *(SCRIPTS / "hooks").glob("*.py")]:
         assert "fable-conductor is installed" not in path.read_text(encoding="utf-8"), path

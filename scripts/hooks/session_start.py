@@ -15,7 +15,8 @@ LESSONS_HEAD = "Lessons from past runs:"
 def intro():
     return (
         "The Maestro plugin (elashry-maestro) is active. For any request with two or more "
-        "substantial pieces of work use its `maestro` skill on your own. Subagent runs are "
+        "substantial pieces of work use its `maestro` skill on your own. When a message starts with "
+        "«فكرة:» or `idea:`, or asks for a council («مجلس») or for ideas, use the skill's council mode. Subagent runs are "
         "logged automatically by a hook: do not log them by hand; rate them with "
         f"`{h.ledger_cmd()} rate --agent-id ID --outcome pass|rework|escalated|fail` once you "
         "have judged them."
@@ -24,7 +25,8 @@ def intro():
 
 AGENTS = (
     "Bundled agents: `elashry-maestro:runner` (Haiku, long commands), `elashry-maestro:builder` (Sonnet), "
-    "`elashry-maestro:reviewer` (Sonnet, ordinary review), `elashry-maestro:deep-reviewer` (Opus, risky review)."
+    "`elashry-maestro:reviewer` (Sonnet, ordinary review), `elashry-maestro:deep-reviewer` (Opus, risky review), "
+    "`elashry-maestro:expert` (Sonnet, one council seat)."
 )
 
 

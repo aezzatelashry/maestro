@@ -1,5 +1,16 @@
 # Changelog
 
+## 3.1.0 (2026-11-29)
+
+- **Council mode** (`skills/maestro/references/council.md`), picked by a message that starts with «فكرة:» or `idea:`, by «مجلس», or from the menu. It sharpens the idea into five lines, seats specialists chosen for the task, collects their proposals independently, criticises them, and returns three alternatives (safe, strong, unconventional) with one recommendation. The chosen one becomes an execution prompt with numbered acceptance criteria and the usual routing table, and the run stops there for approval. After the build, each criterion is checked against evidence.
+- **Three sizes:** quick (the main model alone, no agents), standard (3 seats on Sonnet, the default) and full (4 seats on Sonnet, then an independent contrarian on Opus, a prior-art step and an acceptance reviewer; asks before spending). Without the bundled agents (standalone skill) it uses a plain Sonnet agent with the report format pasted in, or the quick size.
+- **Seats** in `skills/maestro/references/council-roster.md`: three fixed seats (contrarian, user advocate, cost keeper) and seats for product and engineering, design, documents and tenders, business, and data and AI. The user can add seats in `rules.md`.
+- **New bundled agent** `elashry-maestro:expert` (Sonnet, read-only, may search the web): one council seat, with a fixed report format.
+- **Ideas bank** in `~/.claude/maestro/ideas.md`: alternatives that were not chosen and side ideas, with a status, so a rejected idea is not offered again. An **ideas round** («هات أفكار») proposes five ideas for the project, ranked by value over effort.
+- **Menu:** the first choice is now «فكرة جديدة (المجلس)»; spend and maintenance share the fourth choice.
+- **Session start hook:** the context now names the council trigger and the new agent.
+- **Not verified:** the full size, the prior-art step, the ideas round and the acceptance review have not been run end to end; a recurring ideas round is described but nothing schedules it. Token cost per size is not measured yet.
+
 ## 3.0.0 (2026-11-25)
 
 - **One tool.** Everything the standalone `fable-conductor` skill (2.4.0) had is merged into Maestro, which is now the single tool. `fable-conductor` is retired.
