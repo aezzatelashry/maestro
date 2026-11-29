@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.2.0 (2026-11-29)
+
+- **Office seats** in `council-roster.md`, under «شغل المكتب»: submittals reviewer, consultant follow-up, ICT and low-current engineer, technical-office engineer, field user. The tender, client-evaluator and contracts seats already existed under documents and tenders and were not duplicated. A test checks that every seat has a question and no seat name repeats.
+- **Windows hook fallback:** each hook command is now `python3 … || python … || py -3 …`. The test for the command shape is updated. The hook language is unchanged. **Windows: not tried.** Only the command string is tested; the line «المايسترو شغّال هنا» has not been seen on a Windows machine.
+- **Measured council cost** (one run on one idea, on 2026-11-29, cloud session without hooks; figures from each agent's result, logged by hand into an isolated ledger): standard 3 agents, 197,154 tokens, about 15 s; full 5 agents (4 Sonnet + Opus contrarian), 335,448 tokens, about 37 s; quick not measured. About 65.7k tokens per agent for a single reply with no tool calls, so most of it is probably base context (inference, not measured). Written in `council.md`.
+- **Weekly ideas round:** the full text of the scheduled task is in `council.md` (proposal only, no writes). Nothing is scheduled; the user decides.
+- **Not verified:** Windows; the full size's acceptance reviewer (no build in the measurement); the quick size's cost; the cost with the real `expert` agent and hooks; the pick-an-alternative step with real choice buttons (see the run notes in the PR); the weekly task has not been created or run.
+
 ## 3.1.0 (2026-11-29)
 
 - **Council mode** (`skills/maestro/references/council.md`), picked by a message that starts with «فكرة:» or `idea:`, by «مجلس», or from the menu. It sharpens the idea into five lines, seats specialists chosen for the task, collects their proposals independently, criticises them, and returns three alternatives (safe, strong, unconventional) with one recommendation. The chosen one becomes an execution prompt with numbered acceptance criteria and the usual routing table, and the run stops there for approval. After the build, each criterion is checked against evidence.
