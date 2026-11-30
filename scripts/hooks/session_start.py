@@ -69,8 +69,11 @@ def main(payload, cdir):
     total = len(h.ledger_rows(lines))
     unrated = h.count_unrated(lines)
     msg = f"المايسترو شغّال هنا · الإصدار {h.ltr(h.version())} · {h.ltr(total)} تكليف مسجّل"
+    en = f"Maestro {h.version()} is on · {total} dispatches logged"
     if unrated:
         msg += f", {h.ltr(unrated)} بدون تقييم"
+        en += f", {unrated} unrated"
+    msg = f"{msg}\n{en}"
 
     front = [x for x in (intro(), AGENTS, menu_line()) if x]
     tail = [f"Unrated dispatches: {unrated} (run `{h.ledger_cmd()} unrated`)"] if unrated else []

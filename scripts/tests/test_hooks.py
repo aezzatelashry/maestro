@@ -123,6 +123,7 @@ def test_session_start_full(tmp_path):
     assert "2.4.0" in out["systemMessage"]
     assert "المايسترو شغّال هنا" in out["systemMessage"]
     assert "بدون تقييم" in out["systemMessage"]
+    assert "Maestro 2.4.0 is on" in out["systemMessage"] and "unrated" in out["systemMessage"]
     ctx = out["hookSpecificOutput"]["additionalContext"]
     assert out["hookSpecificOutput"]["hookEventName"] == "SessionStart"
     assert "The Maestro plugin (elashry-maestro) is active" in ctx
