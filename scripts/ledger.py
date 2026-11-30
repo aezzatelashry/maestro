@@ -463,11 +463,12 @@ def cmd_report(a):
             f"fable coverage: {coverage['sessions_with_fable']}/{coverage['sessions']} sessions with 2+ dispatches "
             f"had a Fable agent"
         )
-        line += f" \u00b7 {coverage['fable_dispatches']} Fable dispatches, {coverage['fable_tokens']:,} tokens"
-        if coverage["rows_without_session"]:
-            line += f" \u00b7 {coverage['rows_without_session']} rows without a session id"
     else:
         line = "fable coverage: no session with 2+ dispatches yet"
+    # plain ASCII separators: this output is also read on Windows consoles and through pipes
+    line += f"; {coverage['fable_dispatches']} Fable dispatches, {coverage['fable_tokens']:,} tokens"
+    if coverage["rows_without_session"]:
+        line += f"; {coverage['rows_without_session']} rows without a session id"
     print(line)
     print(COVERAGE_CAVEAT)
     print()

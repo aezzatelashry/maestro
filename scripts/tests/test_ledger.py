@@ -421,7 +421,7 @@ def test_coverage_mixed_sessions_and_tokens(tmp_path):
     out = _rep("--file", f)
     assert (
         "fable coverage: 1/2 sessions with 2+ dispatches had a Fable agent"
-        " · 3 Fable dispatches, 357 tokens · 1 rows without a session id"
+        "; 3 Fable dispatches, 357 tokens; 1 rows without a session id"
     ) in out
     assert CAVEAT in out.splitlines()
 
