@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.4.0 (2026-11-30)
+
+- **Ratings no longer lose rows.** `ledger.py rate` used to rewrite the whole `ledger.jsonl`, so a row appended at the same moment by the SubagentStop hook or `ledger.py add` was dropped (measured on the old code: 200 concurrent adds with 20 ratings lost 8 to 11 rows in each of three runs; the new code lost none). A rating is now an appended row (`type: rating`, with the target's line, time stamp and agent id) and the ledger file is never rewritten.
+- **One merged view** (`hooklib.merge_ledger`) used by every reader: `report`, `unrated`, `rate`, `export-store`, the session-start banner, the stop reminder, the SubagentStop duplicate check and the control page. A rating row is not a dispatch and is never counted or exported as one. The first rating of a row wins; a rating whose target time stamp or agent id does not match its line is ignored, so it cannot land on another row after a hand edit. Ledgers whose rows were rated in place by earlier versions read as before (compared against 3.3.0 output on four files).
+- **`export-store`:** a row rated after it was synced is exported again under its original document id.
+- **`rate` under contention:** when two ratings race for one row, only the one the ledger kept reports `1 row(s) changed`; the other says the row is already rated.
+- **`session_id`** from the hook payload is stored in each hook row when present. Nothing reads it yet.
+- **Tests rewritten on purpose** (they asserted the in-place edit): `test_rate_appends_rating_rows_and_never_rewrites` (was `test_rate_changes_only_unrated_and_preserves_bytes`), `test_plugin_layout_hooks_end_to_end`, `test_ledger_missing_then_report_and_rate`, `test_concurrent_ratings_and_saves_lose_nothing`. 25 new tests in `test_ratings.py`.
+- **How it was made:** the plan came from a full council and was reviewed by the strongest model before any code; the build was done by a Sonnet agent, reviewed by an Opus agent for data integrity and concurrency (sound, with notes; two fixed here), and judged by the strongest model.
+- **Not verified:** Windows (appends from several processes are not guaranteed atomic there; this was already true of the hook and `add`); network file systems; whether the hook payload carries `session_id` on the owner's machine. Known and not fixed: a `state.json` written by an older version for a ledger whose task text contains unusual line-separator characters can make one re-export be skipped; the hook and `add` glue a new row to the last line if a hand-edited ledger has no final newline (as before).
+- **Still waiting on the owner's trial run** (step 0 of the plan): the Fable coverage line in `report`, the gate wording in `SKILL.md` and the priorities list are not in this release.
+
 ## 3.3.0 (2026-11-30)
 
 - **Control page** (`scripts/ui.py`, `scripts/ui/index.html`, `skills/maestro/references/ui.md`): a local web page to see and manage Maestro, started with `python3 scripts/ui.py` (`py -3 scripts\ui.py` on Windows) or by saying «لوحة الإدارة». Tabs: status (is it running: version, hooks, Python launcher, data folder, other plugins that run at session start), usage (the ledger, with filters and rating of unrated rows), council and ideas (edit `ideas.md`, read saved execution prompts), seats, your rules (edit `rules.md`, `owner.md`, `lessons.md`), agents and plugin inventory. Arabic right-to-left by default with an English switch.

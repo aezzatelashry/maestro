@@ -156,7 +156,8 @@ def merge_ledger(lines):
 
     A rating row {"type": "rating", "line": N, "outcome": O, "agent_id"?} applies to the dispatch row at line N
     when that row's own stored outcome is "unrated" and no earlier rating applied to it (first rating wins);
-    if both carry an agent_id and they differ, it is ignored. Unknown or malformed rating rows are ignored.
+    it is ignored if both carry an agent_id and they differ, or if the rating carries a target_ts that is not
+    the row's ts (`rate` always writes it, so a rating cannot land on a row that slid into its line). Unknown or malformed rating rows are ignored.
     Rows rated in place (an old ledger) already carry their outcome and read as they always did.
     """
     entries, by_line, applied, bad = [], {}, {}, 0
@@ -182,6 +183,8 @@ def merge_ledger(lines):
         if target is None or r.get("outcome") not in OUTCOMES or target.get("outcome") != UNRATED:
             continue
         if target.get("agent_id") and r.get("agent_id") and target["agent_id"] != r["agent_id"]:
+            continue
+        if "target_ts" in r and r["target_ts"] != target.get("ts", ""):
             continue
         target["outcome"] = r["outcome"]
         applied[t] = n

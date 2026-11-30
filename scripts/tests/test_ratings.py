@@ -318,3 +318,44 @@ def test_export_store_ignores_a_rating_that_did_not_apply(tmp_path):
     with f.open("a", encoding="utf-8") as fh:
         fh.write(json.dumps(rating(1, "fail")) + "\n")  # row 1 already rated in place: no re-export
     assert export(f) == []
+
+
+def test_rating_cannot_land_on_another_row_after_a_hand_edit(tmp_path):
+    # the reviewer's case: A and B have no agent id, C has one; ratings are written, then line 1 is deleted by hand
+    f = write(tmp_path, [dispatch(1, agent_id=False), dispatch(2, agent_id=False), dispatch(3)])
+    run(LEDGER, "rate", "--file", f, "--last", "1", "--outcome", "fail")
+    run(LEDGER, "rate", "--file", f, "--last", "2", "--outcome", "pass")
+    assert outcomes(f) == ["unrated", "pass", "fail"]
+    lines = f.read_bytes().split(b"\n")
+    f.write_bytes(b"\n".join(lines[1:]))  # every row moves up one line
+    assert outcomes(f) == ["unrated", "unrated"], "a rating must not apply to the row that slid into its line"
+
+
+def test_rating_with_a_wrong_target_ts_is_ignored(tmp_path):
+    f = write(tmp_path, [dispatch(1), dispatch(2), rating(2, agent_id="ag2", target_ts="1999")])
+    assert outcomes(f) == ["unrated", "unrated"]
+    f = write(tmp_path, [dispatch(1), rating(1, agent_id="ag1", target_ts=dispatch(1)["ts"])])
+    assert outcomes(f) == ["pass"]
+
+
+def test_rate_writes_target_ts_and_a_losing_concurrent_rating_says_so(tmp_path):
+    f = write(tmp_path, [dispatch(1)])
+    assert "1 row(s) changed" in run(LEDGER, "rate", "--file", f, "--agent-id", "ag1", "--outcome", "pass").stdout
+    assert json.loads(f.read_text(encoding="utf-8").splitlines()[1])["target_ts"] == dispatch(1)["ts"]
+    # a second rating appended behind the first one (as a racing process would) does not count as a change
+    with f.open("ab") as fh:
+        fh.write((json.dumps(rating(1, "fail", agent_id="ag1", target_ts=dispatch(1)["ts"])) + "\n").encode())
+    assert outcomes(f) == ["pass"]
+    f2 = write(tmp_path / "x", [dispatch(1)])
+    procs = [
+        subprocess.Popen(
+            [sys.executable, LEDGER, "rate", "--file", str(f2), "--agent-id", "ag1", "--outcome", o],
+            stdout=subprocess.PIPE,
+            text=True,
+        )
+        for o in ("pass", "fail", "rework", "escalated")
+    ]
+    outs = [p.communicate()[0] for p in procs]
+    winners = [o for o in outs if "1 row(s) changed" in o]
+    assert len(winners) == 1, outs
+    assert len(outcomes(f2)) == 1 and outcomes(f2)[0] != "unrated"

@@ -429,8 +429,8 @@ def cmd_rate(a):
     if not targets:
         print("nothing matched: no row changed")
         return 0
-    changed = 0
     glue = b"\n" if data and not data.endswith(b"\n") else b""  # a hand-edited file may lack the last newline
+    written = []
     for n, r in targets:
         who = f"line {n} ({r.get('model', '?')}/{r.get('kind', '?')}, {r.get('agent_id') or 'no agent id'})"
         if r.get("outcome") != UNRATED:
@@ -441,13 +441,26 @@ def cmd_rate(a):
             "ts": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
             "line": n,
             "outcome": a.outcome,
+            "target_ts": r.get("ts", ""),  # so a rating can never land on another row if lines are edited by hand
         }
         if r.get("agent_id"):
             rating["agent_id"] = r["agent_id"]
-        append_line(path, glue + json.dumps(rating, ensure_ascii=False).encode("utf-8") + b"\n")
+        text = json.dumps(rating, ensure_ascii=False)
+        append_line(path, glue + text.encode("utf-8") + b"\n")
         glue = b""
-        changed += 1
-        print(f"rated {a.outcome}: {who}")
+        written.append((n, who, text))
+    changed = 0
+    if written:  # another rate may have rated the same row first: report what the ledger now says
+        lines = hooklib.split_lines(path.read_bytes())
+        entries, _, applied = hooklib.merge_ledger(lines)
+        merged = dict(entries)
+        for n, who, text in written:
+            won = applied.get(n)
+            if won and lines[won - 1].rstrip("\r") == text:
+                changed += 1
+                print(f"rated {a.outcome}: {who}")
+            else:
+                print(f"already rated {merged.get(n, {}).get('outcome')}, left alone: {who}")
     print(f"{changed} row(s) changed")
     return 0
 
