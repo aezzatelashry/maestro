@@ -134,3 +134,12 @@ def test_skill_references_exist():
 
 def test_readme_references_exist():
     assert missing_paths(REPO / "README.md") == []
+
+
+def test_project_session_hook_command_survives_a_path_with_spaces():
+    data = json.loads((REPO / ".claude" / "settings.json").read_text(encoding="utf-8"))
+    cmd = data["hooks"]["SessionStart"][0]["hooks"][0]["command"]
+    assert cmd.startswith('"$CLAUDE_PROJECT_DIR"/'), (
+        "an unquoted path breaks when the user folder has a space in its name"
+    )
+    assert (REPO / ".claude" / "hooks" / "session-start.sh").is_file()
