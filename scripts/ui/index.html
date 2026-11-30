@@ -5,133 +5,505 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Maestro</title>
 <style>
-:root{--bg:#f6f5f2;--card:#fff;--ink:#1d1d1b;--mute:#6b6a65;--line:#e1dfd8;--accent:#c4552b;--ok:#2e7d4f;--warn:#b7791f;--bad:#c0392b;--chip:#efede7}
-@media (prefers-color-scheme:dark){:root{--bg:#171715;--card:#21211e;--ink:#f2f0ea;--mute:#a09e96;--line:#34332f;--accent:#e8774d;--ok:#5fbf86;--warn:#e0a94a;--bad:#ee7466;--chip:#2b2a26}}
+:root{--bg:#141412;--surface:#1e1e1b;--raised:#262622;--line:#34332e;--text:#f2f0ea;--muted:#a4a299;--accent:#e8774d;--on-accent:#1b0f09;--ok:#5fbf86;--warn:#e0a94a;--bad:#ee7466;--focus:#f2b296;color-scheme:dark}
+@media (prefers-color-scheme:light){:root{--bg:#f7f5f0;--surface:#ffffff;--raised:#efece4;--line:#d9d5c9;--text:#1d1c19;--muted:#5c5a53;--accent:#b8431a;--on-accent:#ffffff;--ok:#1d7243;--warn:#8a5a08;--bad:#b0301d;--focus:#b8431a;color-scheme:light}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,"Segoe UI",Tahoma,sans-serif}
-header{position:sticky;top:0;background:var(--card);border-bottom:1px solid var(--line);z-index:2}
-.bar{max-width:1100px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-.brand{font-weight:700;font-size:18px;display:flex;align-items:center;gap:8px}
-.brand i{width:12px;height:12px;border-radius:50%;background:var(--accent);display:inline-block}
-nav{display:flex;gap:4px;flex-wrap:wrap;flex:1}
-nav button,.seg button{border:0;background:none;color:var(--mute);padding:7px 12px;border-radius:8px;font:inherit;cursor:pointer}
-nav button.on,.seg button.on{background:var(--chip);color:var(--ink);font-weight:600}
-nav button:hover,.seg button:hover{color:var(--ink)}
-.lang{border:1px solid var(--line);background:none;color:var(--ink);padding:5px 12px;border-radius:8px;cursor:pointer;font:inherit}
-main{max-width:1100px;margin:0 auto;padding:22px 16px 60px}
-h1{font-size:28px;margin:0 0 4px}
-h2{font-size:17px;margin:26px 0 10px}
-.sub{color:var(--mute);margin:0 0 18px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:14px}
-.hero{display:flex;gap:14px;align-items:center}
-.dot{width:16px;height:16px;border-radius:50%;flex:none}
+html{scroll-padding-top:90px}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.7 "Segoe UI",Tahoma,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:6px}
+.skip{position:absolute;inset-inline-start:12px;top:-60px;background:var(--accent);color:var(--on-accent);padding:8px 14px;border-radius:10px;z-index:10;text-decoration:none;font-weight:600}
+.skip:focus{top:10px}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar{max-width:1100px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:8px 20px;flex-wrap:wrap}
+.brand{display:flex;align-items:baseline;gap:8px;font-weight:700;font-size:17px}
+.brand i{width:10px;height:10px;border-radius:50%;background:var(--accent);display:inline-block;align-self:center}
+.ver{color:var(--muted);font-size:12px;font-weight:400}
+nav{display:flex;gap:2px 4px;flex-wrap:wrap;flex:1}
+nav a{color:var(--muted);text-decoration:none;padding:6px 13px;border-radius:999px;font-size:15px;white-space:nowrap}
+nav a:hover{color:var(--text);background:var(--surface)}
+nav a[aria-current=page]{color:var(--text);background:var(--raised);font-weight:600;box-shadow:inset 0 -2px 0 var(--accent)}
+.lang{border:1px solid var(--line);background:none;color:var(--text);padding:5px 14px;border-radius:999px;cursor:pointer;font:inherit;font-size:14px}
+.lang:hover{background:var(--surface)}
+main{max-width:1100px;margin:0 auto;padding:34px 20px 70px;outline:none}
+h1{font-size:30px;line-height:1.35;margin:0 0 6px;font-weight:700}
+h2{font-size:19px;margin:36px 0 12px;font-weight:700}
+h3{font-size:16px;margin:0 0 4px}
+.lead{color:var(--muted);margin:0 0 28px;max-width:62ch;font-size:16px}
+.mute{color:var(--muted)}
+.small{font-size:13px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.nw{white-space:nowrap}
+main a:not(.btn){color:var(--accent)}
+bdi{unicode-bidi:isolate}
+.mono,code{font-family:Consolas,ui-monospace,monospace;font-size:.92em;unicode-bidi:isolate;overflow-wrap:anywhere}
+bdi.mono{direction:ltr}
+.surface{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:14px}
+.cards{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin-bottom:22px}
+@media (min-width:960px){.cards{grid-template-columns:1.45fr 1fr 1fr}}
+.tc{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px 22px 20px;display:flex;flex-direction:column;border-inline-start:4px solid var(--line);min-width:0}
+.tc.alert{border-inline-start-color:var(--accent)}
+.tc.good{border-inline-start-color:var(--ok)}
+.tc.err{border-inline-start-color:var(--bad)}
+.tc-label{font-size:13px;font-weight:600;color:var(--muted);margin:0 0 12px;letter-spacing:0}
+.tc-body{display:flex;flex-direction:column;flex:1;gap:8px}
+.tc-big{font-size:34px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
+.tc-big.phrase{font-size:23px;line-height:1.4}
+.tc-big .unit{font-size:14px;font-weight:400;color:var(--muted);margin-inline-start:10px}
+.tc-sentence{margin:0;color:var(--muted);flex:1}
+.tc-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.strip{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 20px}
+.strip-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 22px}
+.strip-row b{display:inline-flex;align-items:center;gap:8px}
+.strip p{margin:6px 0 0}
+.strip-title{font-size:13px;font-weight:600;color:var(--muted);margin:0 0 6px}
+.dot{width:11px;height:11px;border-radius:50%;flex:none;display:inline-block}
 .dot.ok{background:var(--ok)}.dot.warn{background:var(--warn)}.dot.bad{background:var(--bad)}
-.hero b{font-size:20px}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}
-.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
-.tile .n{font-size:26px;font-weight:700}.tile .l{color:var(--mute);font-size:13px}
-table{width:100%;border-collapse:collapse;font-size:14px}
-th,td{text-align:start;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
-th{color:var(--mute);font-weight:600;font-size:13px}
-.wrap{overflow-x:auto}
-code,.mono{font-family:ui-monospace,Consolas,monospace;font-size:13px;direction:ltr;unicode-bidi:plaintext}
-.chip{display:inline-block;background:var(--chip);border-radius:999px;padding:1px 10px;font-size:12px;margin:1px 2px}
-.chip.ok{color:var(--ok)}.chip.bad{color:var(--bad)}.chip.warn{color:var(--warn)}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
-input[type=search],select,textarea{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit}
-input[type=search]{min-width:240px}
-textarea{width:100%;min-height:340px;font-family:ui-monospace,Consolas,monospace;font-size:13px;line-height:1.55;direction:auto}
-.btn{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:8px 16px;font:inherit;cursor:pointer}
-.btn.ghost{background:none;color:var(--ink);border:1px solid var(--line)}
-.btn.small{padding:2px 10px;font-size:12px}
+.btn{background:var(--accent);color:var(--on-accent);border:1px solid var(--accent);border-radius:10px;padding:8px 18px;font:inherit;font-weight:600;font-size:14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:none;color:var(--text);border-color:var(--line);font-weight:400}
+.btn.ghost:hover{background:var(--raised);filter:none}
+.btn.small{padding:1px 10px;font-size:12px;border-radius:8px}
 .btn:disabled{opacity:.5;cursor:default}
-.msg{margin:8px 0;font-size:14px}.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}.msg.warn{color:var(--warn)}
-.mute{color:var(--mute)}
-pre.plan{white-space:pre-wrap;direction:auto;font:13px/1.6 ui-monospace,Consolas,monospace;margin:0}
-.group{margin-top:20px}
-.check{display:flex;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.tiles{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:20px}
+@media (min-width:900px){.tiles.four{grid-template-columns:1.5fr 1fr 1fr 1fr}}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px;min-width:0}
+.tile .n{font-size:28px;font-weight:700;line-height:1.3;font-variant-numeric:tabular-nums}
+.tile.main .n{font-size:34px}
+.tile .n.phrase{font-size:17px;font-weight:600;line-height:1.5}
+.tile .l{color:var(--muted);font-size:13px}
+.wrap{overflow-x:auto;max-width:100%}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:start;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:break-word;min-width:64px}
+th{color:var(--muted);font-weight:600;font-size:13px;white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+td.nb{white-space:nowrap}
+.chip{display:inline-block;background:var(--raised);border-radius:999px;padding:0 10px;font-size:12px;margin:1px 2px;line-height:1.7;overflow-wrap:anywhere}
+.chip.ok{color:var(--ok)}.chip.bad{color:var(--bad)}.chip.warn{color:var(--warn)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+input[type=search],select,textarea{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font:inherit;max-width:100%}
+input[type=search]{min-width:min(260px,100%)}
+textarea{width:100%;min-height:340px;font-family:Consolas,ui-monospace,monospace;font-size:13px;line-height:1.6;text-align:start}
+.msg{margin:8px 0;font-size:14px;min-height:1px}.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}.msg.warn{color:var(--warn)}.msg.mute{color:var(--muted)}
+.meta{color:var(--muted);font-size:13px;margin-bottom:8px}
+pre.plan{white-space:pre-wrap;overflow-wrap:anywhere;unicode-bidi:plaintext;font:13px/1.7 Consolas,ui-monospace,monospace;margin:0}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.seg button{border:1px solid var(--line);background:none;color:var(--muted);padding:6px 16px;border-radius:999px;font:inherit;font-size:14px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--raised);color:var(--text);border-color:var(--accent)}
+.purpose{margin:0 0 14px;color:var(--muted)}
+.empty{border:1px dashed var(--line);border-radius:14px;padding:22px 24px;margin-bottom:16px;background:var(--surface)}
+.empty h3{font-size:18px;margin-bottom:6px}
+.empty p{margin:0 0 14px;color:var(--muted);max-width:68ch}
+.empty .btn{margin-top:2px}
+details{background:var(--surface);border:1px solid var(--line);border-radius:14px;margin-bottom:14px}
+details>summary{cursor:pointer;padding:14px 20px;font-weight:600;list-style:none;display:flex;align-items:center}
+details>summary::-webkit-details-marker{display:none}
+details>summary::before{content:"";width:7px;height:7px;border-inline-end:2px solid var(--muted);border-block-end:2px solid var(--muted);transform:rotate(-45deg);margin-inline-end:12px;flex:none}
+[dir=rtl] details>summary::before{transform:rotate(45deg)}
+details[open]>summary::before{transform:rotate(45deg)}
+[dir=rtl] details[open]>summary::before{transform:rotate(-45deg)}
+details>.in{padding:0 20px 18px}
+.wi{list-style:none;padding:14px 0;border-bottom:1px solid var(--line)}
+.wi:last-child{border:0;padding-bottom:0}
+.wi:first-child{padding-top:0}
+.wi p{margin:4px 0 0}
+ul.plain{margin:0;padding:0}
+.check{display:flex;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
 .check:last-child{border:0}
-.check .s{width:20px;flex:none;font-weight:700}
+.check .s{width:18px;flex:none;font-weight:700}
 .s.ok{color:var(--ok)}.s.warn{color:var(--warn)}.s.bad{color:var(--bad)}
+.group{margin-top:18px}
+.sk{display:grid;gap:10px;padding:2px 0}
+.sk span{display:block;height:14px;border-radius:7px;background:linear-gradient(90deg,var(--raised),var(--line),var(--raised));background-size:200% 100%;animation:sk 1.4s linear infinite}
+.sk span:first-child{height:30px;width:55%}
+.sk span:last-child{width:80%}
+@keyframes sk{from{background-position:200% 0}to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.sk span{animation:none}}
+.err-box{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.err-box .msg{margin:0}
+.foot{margin-top:40px;color:var(--muted);font-size:13px}
+@media (max-width:700px){
+ main{padding-top:24px}
+ h1{font-size:26px}
+ nav{order:3;flex-basis:100%}
+ .bar{padding:8px 14px}
+ .lang{margin-inline-start:auto}
+ .tc{padding:18px}
+ .surface,details>.in{padding-inline:14px}
+}
 </style>
 </head>
 <body>
-<header><div class="bar">
-  <div class="brand"><i></i>Maestro</div>
+<a class="skip" href="#" id="skip"></a>
+<header class="top"><div class="bar">
+  <div class="brand"><i aria-hidden="true"></i><span>Maestro</span><span class="ver" id="ver"></span></div>
   <nav id="nav"></nav>
-  <button class="lang" id="lang"></button>
+  <button class="lang" id="lang" type="button"></button>
 </div></header>
-<main id="main"></main>
+<main id="main" tabindex="-1"></main>
+<script type="application/json" id="i18n">
+{"ar":{
+"skip":"روح للمحتوى",
+"nav_label":"أقسام الصفحة",
+"lang_btn":"English",
+"nav_today":"النهارده",
+"nav_usage":"الصرف",
+"nav_ideas":"الأفكار",
+"nav_rules":"قواعدي",
+"nav_setup":"الإعدادات والأمان",
+"loading":"جارٍ التحميل…",
+"error":"حصل خطأ",
+"retry":"جرّب تاني",
+"footer":"الصفحة محلية على 127.0.0.1 ومفيش حاجة بتخرج من جهازك.",
+"discard":"فيه تعديل مش محفوظ. تسيبه؟",
+"today_h1":"النهارده",
+"today_sub":"صورة سريعة: صرفنا قد إيه، وإيه اللي مستني قرارك، وهل فيه حاجة في الإعدادات تستاهل نظرة.",
+"card1_label":"الصرف والجودة",
+"card2_label":"مستني قرارك",
+"card3_label":"يستاهل نظرة",
+"unit_tokens":"tokens للمنفّذين",
+"unit_warnings":"للمراجعة",
+"card1_sentence":"{d} تكليف، ونسبة النجاح من أول مرة {p}.",
+"card1_unrated":"{d} تكليف، ولسه ولا واحد منهم اتقيّم، فمفيش نسبة نجاح تتحسب.",
+"empty_today_ledger_big":"لسه مفيش شغل متسجّل",
+"empty_today_ledger":"أول ما منفّذ يخلّص شغله بيظهر هنا صف فيه الموديل والـ tokens والنتيجة.",
+"card2_sentence":"{u} صف من غير تقييم، و{p} فكرة parked.",
+"card2_only_ideas":"{p} فكرة parked. السجل ما اتقرأش.",
+"card2_only_rows":"{u} صف من غير تقييم. بنك الأفكار ما اتقرأش.",
+"unit_items":"مستنيين",
+"empty_today_waiting_big":"مفيش حاجة مستنياك",
+"empty_today_waiting":"كل الصفوف متقيّمة ومفيش فكرة parked.",
+"card3_sentence":"الأنواع الموجودة: {kinds}.",
+"empty_today_look_big":"مفيش حاجة تستاهل نظرة",
+"empty_today_look":"الجرد ما لقاش تحويل للـ API ولا hook على كل أداة ولا MCP محلي ولا status line.",
+"btn_usage":"افتح الصرف",
+"btn_ideas":"افتح الأفكار",
+"btn_setup":"افتح الإعدادات",
+"btn_details":"التفاصيل",
+"strip_title":"الحالة",
+"health_ok":"التركيب سليم",
+"health_notes":"التركيب سليم، وفيه ملاحظات",
+"health_bad":"التركيب فيه مشكلة",
+"version":"الإصدار",
+"last_hook":"آخر تكليف سجّله الـ hook",
+"no_hook_row":"لسه مفيش تكليف اتسجّل بالـ hook، بيتسجّل لما منفّذ يخلّص شغله.",
+"proof_note":"ده فحص للملفات والأوامر. الدليل إن Claude Code حمّل الـ plugin فعلًا هو سطر «المايسترو شغّال هنا» أول الجلسة.",
+"usage_h1":"الصرف",
+"usage_sub":"السجل بيعدّ شغل المنفّذين بس. tokens المايسترو نفسه مش فيه.",
+"empty_usage_missing_title":"لسه مفيش ledger",
+"empty_usage_missing":"الـ ledger هو سجل شغل المنفّذين: كل مرة منفّذ يخلّص بيتضاف صف فيه الموديل والـ tokens والمدة والنتيجة. الملف بيتعمل لوحده أول ما يخلّص أول منفّذ، ولو الـ hooks مظبوطة ما تحتاجش تعمل حاجة.",
+"empty_usage_empty_title":"الـ ledger موجود بس لسه فاضي",
+"empty_usage_empty":"أول صف هيظهر هنا لما منفّذ يخلّص شغله، ومعاه الأرقام والرسم الخاص بيه.",
+"empty_usage_hint":"لو مستني صف وما ظهرش، راجع الـ hooks في الإعدادات والأمان.",
+"tile_dispatches":"التكليفات",
+"tile_tokens":"Tokens المنفّذين",
+"tile_firstpass":"نجاح من أول مرة",
+"tile_unrated":"من غير تقييم",
+"empty_tile_firstpass":"لسه ما اتقيّمش",
+"sec_flags":"تنبيهات الـ ledger",
+"sec_by_kind":"حسب الموديل والنوع",
+"sec_rows":"آخر الصفوف",
+"rows_note":"بتعرض آخر 500 صف، والمجاميع من الـ ledger كله.",
+"col_model":"الموديل",
+"col_kind":"النوع",
+"col_n":"العدد",
+"col_tokens":"Tokens",
+"col_avg":"المتوسط",
+"col_task":"المهمة",
+"col_when":"الوقت",
+"col_dur":"المدة (ث)",
+"col_outcome":"النتيجة",
+"filter_model":"الموديل",
+"filter_outcome":"النتيجة",
+"filter_all":"الكل",
+"rate":"قيّم",
+"rate_done":"اتقيّم",
+"no_agent_id":"من غير agent id",
+"empty_rows_filtered":"مفيش صف بالفلتر ده.",
+"ideas_h1":"الأفكار",
+"ideas_sub":"بنك الأفكار وبرومبتات التنفيذ المحفوظة.",
+"purpose_ideas":"بنك الأفكار: سطر لكل فكرة، وحالتها parked (ممكن ترجع) أو rejected (ومعاها السبب) أو done.",
+"empty_ideas":"ده بنك الأفكار. أي بديل المجلس ما اختارهوش بيتحط هنا بدل ما يضيع، وكمان أي فكرة جانبية تطلع أثناء الشغل. الملف بيتعمل أول مرة تحفظ فيها فكرة.",
+"start_ideas":"اكتب أول فكرة",
+"plans_title":"برومبتات التنفيذ المحفوظة",
+"empty_plans":"مفيش برومبتات محفوظة لسه. أي خطة مجلس بتتحفظ في فولدر councils بتظهر هنا.",
+"pick_plan":"اختار برومبت",
+"rules_h1":"قواعدي",
+"rules_sub":"ملفاتك الشخصية في مجلد البيانات. كل حفظ بيعمل نسخة احتياطية الأول.",
+"purpose_rules":"تعديلاتك على القيم الافتراضية: جدول الموديلات، وحدود التشغيل، ومكان مكتبة المهارات.",
+"purpose_owner":"تفضيلاتك في الشغل. المايسترو بيقراه أول كل جلسة ويمشي عليه.",
+"purpose_lessons":"دروس التوجيه اللي اتعلّمها من الشغل: سطر لكل درس، بتاريخ ودليل.",
+"empty_rules":"ملف القواعد لسه ما اتكتبش. من غيره المايسترو بيمشي على القيم الافتراضية، والملف بيتعمل أول مرة تحفظ.",
+"empty_owner":"ملف المالك لسه فاضي. هنا بتتسجّل تفضيلاتك الدايمة، زي أسلوب بتحبه أو اتجاه بترفضه، عشان ما تتكررش، والملف بيتعمل أول مرة تحفظ.",
+"empty_lessons":"ملف الدروس لسه ما اتكتبش. بيتكتب فيه درس لما نوع شغل يطلع أحسن أو أوحش من المتوقع، والملف بيتعمل أول مرة تحفظ.",
+"start_rules":"اكتب أول قاعدة",
+"start_owner":"اكتب أول تفضيل",
+"start_lessons":"اكتب أول درس",
+"empty_title":"لسه مفيش {file}",
+"save":"احفظ",
+"saved":"اتحفظ",
+"reload":"حمّل تاني",
+"backup":"نسخة احتياطية",
+"unsaved":"فيه تعديل مش محفوظ",
+"not_created":"الملف لسه مش موجود، هيتعمل أول مرة تحفظ.",
+"setup_h1":"الإعدادات والأمان",
+"setup_sub":"فحص مباشر لتركيب المايسترو، وجرد اللي متركّب على الجهاز، ومقاعد المجلس والمنفّذين.",
+"look_title":"يستاهل نظرة",
+"look_note":"دي حقايق تتراجع مش أحكام. الجرد بيعرض اسم البرنامج بس، مش الأمر ولا قيمته.",
+"empty_warnings":"مفيش حاجة تستاهل نظرة. الجرد ما لقاش تحويل للـ API ولا hook على كل أداة ولا MCP محلي ولا status line.",
+"warn_where":"اتلقت في {where}",
+"kind_api_redirect":"تحويل الـ API أو بروكسي",
+"kind_local_mcp":"MCP محلي",
+"kind_settings_hook_every_tool":"hook على كل أداة",
+"kind_status_line":"status line",
+"hint_api_redirect":"طلبات Claude Code ممكن تعدّي على عنوان غير الافتراضي.",
+"hint_local_mcp":"MCP server على جهازك نفسه، اتأكد إنك عارفه.",
+"hint_settings_hook_every_tool":"أمر بيشتغل مع كل استدعاء أداة، فبيبطّأ ويشوف كل حاجة.",
+"hint_status_line":"أمر بيشتغل باستمرار ويرسم السطر اللي تحت الشاشة.",
+"checks_title":"فحص التركيب",
+"chk_layout":"مركّب كـ plugin (الـ hooks شغّالة بس بالشكل ده)",
+"chk_hooks":"الـ hooks المسجّلة",
+"chk_py":"launcher بايثون يشتغل",
+"chk_py_note":"الأمر بيجرّب python3 ثم python ثم py -3، ويكفي واحد منهم.",
+"chk_data":"مجلد البيانات",
+"chk_ledger":"ملف السجل (ledger.jsonl)",
+"yes":"موجود",
+"no":"مش موجود",
+"python_run":"بايثون اللي شغّل الصفحة",
+"platform":"النظام",
+"hooks_summary":"أوامر الـ hooks ({n})",
+"col_event":"الحدث",
+"col_command":"الأمر",
+"other_ss":"إضافات تانية بتشتغل في بداية الجلسة",
+"other_ss_note":"دي مش من المايسترو. بتضيف سطورها لبداية كل جلسة، وبعضها بيسجّل محتوى شغلك.",
+"inv_title":"جرد المهارات والإضافات",
+"inv_summary":"كل المصادر ({n})",
+"inv_all":"كل اللي على الجهاز",
+"inv_on":"اللي شغّال (من غير المعطّل)",
+"inv_sources":"مصادر",
+"inv_skills":"مهارات",
+"inv_chars":"حروف أوصاف",
+"inv_mcp":"MCP servers",
+"inv_off":"معطّل في الإعدادات",
+"empty_inv_off":"مفيش حاجة معطّلة.",
+"empty_inv":"الجرد ما لقاش مهارات ولا plugins.",
+"inv_failed":"ما قدرتش أجرد الإضافات.",
+"col_source":"المصدر",
+"col_skills":"المهارات",
+"col_chars":"حروف الأوصاف",
+"col_mcp":"MCP",
+"col_hooks":"Hooks",
+"chip_off":"off",
+"show_all":"اعرض الكل ({n})",
+"showing_first":"بتعرض أول {n} من {m}.",
+"seats_summary":"مقاعد المجلس ({n})",
+"seats_note":"المقاعد من references/council-roster.md. للإضافة والتعديل استخدم rules.md تحت «مقاعد المجلس».",
+"search_seats":"ابحث في المقاعد…",
+"col_seat":"المقعد",
+"col_looks":"بيبص على إيه",
+"col_question":"سؤاله",
+"empty_seats_search":"مفيش مقعد بالاسم ده.",
+"agents_summary":"المنفّذين المرفقين ({n})",
+"col_agent":"الاسم",
+"col_effort":"المجهود",
+"col_tools":"الأدوات",
+"col_descr":"الوصف"
+},
+"en":{
+"skip":"Skip to content",
+"nav_label":"Page sections",
+"lang_btn":"العربية",
+"nav_today":"Today",
+"nav_usage":"Spend",
+"nav_ideas":"Ideas",
+"nav_rules":"My rules",
+"nav_setup":"Setup & safety",
+"loading":"Loading…",
+"error":"Something went wrong",
+"retry":"Try again",
+"footer":"This page is local on 127.0.0.1; nothing leaves your computer.",
+"discard":"You have unsaved changes. Discard them?",
+"today_h1":"Today",
+"today_sub":"A quick picture: what we spent, what is waiting for your decision, and whether anything in your setup deserves a look.",
+"card1_label":"Spend and quality",
+"card2_label":"Waiting for you",
+"card3_label":"Worth a look",
+"unit_tokens":"subagent tokens",
+"unit_warnings":"to review",
+"card1_sentence":"{d} dispatches, first-time pass rate {p}.",
+"card1_unrated":"{d} dispatches, none rated yet, so there is no pass rate to compute.",
+"empty_today_ledger_big":"No work logged yet",
+"empty_today_ledger":"When an agent finishes a run, a row with its model, tokens and outcome appears here.",
+"card2_sentence":"{u} unrated rows and {p} parked ideas.",
+"card2_only_ideas":"{p} parked ideas. The ledger could not be read.",
+"card2_only_rows":"{u} unrated rows. The ideas bank could not be read.",
+"unit_items":"waiting",
+"empty_today_waiting_big":"Nothing is waiting for you",
+"empty_today_waiting":"Every row is rated and no idea is parked.",
+"card3_sentence":"Kinds present: {kinds}.",
+"empty_today_look_big":"Nothing worth a look",
+"empty_today_look":"The inventory found no API redirect, no hook on every tool, no local MCP server and no status line.",
+"btn_usage":"Open spend",
+"btn_ideas":"Open ideas",
+"btn_setup":"Open setup",
+"btn_details":"Details",
+"strip_title":"Status",
+"health_ok":"Install looks healthy",
+"health_notes":"Install looks healthy, with notes",
+"health_bad":"Install has a problem",
+"version":"Version",
+"last_hook":"Last dispatch logged by the hook",
+"no_hook_row":"No dispatch logged by the hook yet; it logs one when an agent finishes.",
+"proof_note":"This checks files and commands. The proof that Claude Code loaded the plugin is the line «Maestro is on here» at the start of a session.",
+"usage_h1":"Spend",
+"usage_sub":"The ledger counts subagent work only. Maestro's own tokens are not in it.",
+"empty_usage_missing_title":"No ledger yet",
+"empty_usage_missing":"The ledger is the log of subagent work: each time an agent finishes, a row is added with its model, tokens, duration and outcome. The file is created by itself when the first agent finishes, and with the hooks in place there is nothing for you to do.",
+"empty_usage_empty_title":"The ledger exists but is still empty",
+"empty_usage_empty":"The first row appears here when an agent finishes a run, together with its numbers.",
+"empty_usage_hint":"If you expected a row and none shows up, check the hooks under Setup & safety.",
+"tile_dispatches":"Dispatches",
+"tile_tokens":"Agent tokens",
+"tile_firstpass":"First-time pass",
+"tile_unrated":"Unrated",
+"empty_tile_firstpass":"Not rated yet",
+"sec_flags":"Ledger flags",
+"sec_by_kind":"By model and kind",
+"sec_rows":"Latest rows",
+"rows_note":"Shows the last 500 rows; totals cover the whole ledger.",
+"col_model":"Model",
+"col_kind":"Kind",
+"col_n":"Count",
+"col_tokens":"Tokens",
+"col_avg":"Average",
+"col_task":"Task",
+"col_when":"When",
+"col_dur":"Duration (s)",
+"col_outcome":"Outcome",
+"filter_model":"Model",
+"filter_outcome":"Outcome",
+"filter_all":"All",
+"rate":"Rate",
+"rate_done":"Rated",
+"no_agent_id":"no agent id",
+"empty_rows_filtered":"No row matches this filter.",
+"ideas_h1":"Ideas",
+"ideas_sub":"The ideas bank and the saved execution prompts.",
+"purpose_ideas":"The ideas bank: one line per idea, with status parked (may come back), rejected (with the reason) or done.",
+"empty_ideas":"This is the ideas bank. Any alternative a council did not pick lands here instead of being lost, and so does any side idea that comes up during work. The file is created the first time you save an idea.",
+"start_ideas":"Write the first idea",
+"plans_title":"Saved execution prompts",
+"empty_plans":"No saved prompts yet. Any council plan saved in the councils folder shows up here.",
+"pick_plan":"Pick a prompt",
+"rules_h1":"My rules",
+"rules_sub":"Your personal files in the data folder. Every save makes a backup first.",
+"purpose_rules":"Your changes to the defaults: the model table, run limits, and where your skills library lives.",
+"purpose_owner":"Your working preferences. Maestro reads them at the start of every session and follows them.",
+"purpose_lessons":"Routing lessons learned from the work: one line per lesson, with a date and evidence.",
+"empty_rules":"The rules file has not been written yet. Without it Maestro follows the defaults, and the file is created the first time you save.",
+"empty_owner":"The owner file is still empty. It holds your lasting preferences, such as a style you like or a direction you reject, so they do not repeat. The file is created the first time you save.",
+"empty_lessons":"The lessons file has not been written yet. A lesson goes in when a kind of work turns out better or worse than expected. The file is created the first time you save.",
+"start_rules":"Write the first rule",
+"start_owner":"Write the first preference",
+"start_lessons":"Write the first lesson",
+"empty_title":"No {file} yet",
+"save":"Save",
+"saved":"Saved",
+"reload":"Reload",
+"backup":"Backup",
+"unsaved":"Unsaved changes",
+"not_created":"This file does not exist yet; it is created on the first save.",
+"setup_h1":"Setup & safety",
+"setup_sub":"A live check of the Maestro install, an inventory of what is installed on this computer, and the council seats and bundled agents.",
+"look_title":"Worth a look",
+"look_note":"These are facts to check, not verdicts. The inventory shows program names only, never a command line or its values.",
+"empty_warnings":"Nothing worth a look. The inventory found no API redirect, no hook on every tool, no local MCP server and no status line.",
+"warn_where":"found in {where}",
+"kind_api_redirect":"API redirect or proxy",
+"kind_local_mcp":"Local MCP",
+"kind_settings_hook_every_tool":"Hook on every tool",
+"kind_status_line":"Status line",
+"hint_api_redirect":"Claude Code traffic may go through a non-default address.",
+"hint_local_mcp":"An MCP server on this very computer; make sure you know it.",
+"hint_settings_hook_every_tool":"A command that runs on every tool call, so it slows things down and sees everything.",
+"hint_status_line":"A command that runs continuously to draw the line at the bottom of the screen.",
+"checks_title":"Install checks",
+"chk_layout":"Installed as a plugin (hooks only run this way)",
+"chk_hooks":"Registered hooks",
+"chk_py":"A Python launcher works",
+"chk_py_note":"The command tries python3, then python, then py -3; one is enough.",
+"chk_data":"Data folder",
+"chk_ledger":"Ledger file (ledger.jsonl)",
+"yes":"found",
+"no":"not found",
+"python_run":"Python running this page",
+"platform":"Platform",
+"hooks_summary":"Hook commands ({n})",
+"col_event":"Event",
+"col_command":"Command",
+"other_ss":"Other plugins that run at session start",
+"other_ss_note":"These are not part of Maestro. They add lines to every session start, and some record what you work on.",
+"inv_title":"Skills and plugins inventory",
+"inv_summary":"All sources ({n})",
+"inv_all":"Everything on this computer",
+"inv_on":"What is on (not switched off)",
+"inv_sources":"sources",
+"inv_skills":"skills",
+"inv_chars":"description chars",
+"inv_mcp":"MCP servers",
+"inv_off":"Switched off in settings",
+"empty_inv_off":"Nothing is switched off.",
+"empty_inv":"The inventory found no skills or plugins.",
+"inv_failed":"Could not inventory plugins.",
+"col_source":"Source",
+"col_skills":"Skills",
+"col_chars":"Description chars",
+"col_mcp":"MCP",
+"col_hooks":"Hooks",
+"chip_off":"off",
+"show_all":"Show all ({n})",
+"showing_first":"Showing the first {n} of {m}.",
+"seats_summary":"Council seats ({n})",
+"seats_note":"Seats come from references/council-roster.md. To add or change seats use rules.md under «council seats».",
+"search_seats":"Search seats…",
+"col_seat":"Seat",
+"col_looks":"Looks at",
+"col_question":"Its question",
+"empty_seats_search":"No seat matches that.",
+"agents_summary":"Bundled agents ({n})",
+"col_agent":"Name",
+"col_effort":"Effort",
+"col_tools":"Tools",
+"col_descr":"Description"
+}}
+</script>
 <script nonce="__NONCE__">
 "use strict";
 const TOKEN = "__TOKEN__";
-const I18N = {
- ar: {
-  status:"الحالة", usage:"الاستهلاك", council:"المجلس والأفكار", seats:"المقاعد", rules:"قواعدي", agents:"الوكلاء والإضافات",
-  langBtn:"English", loading:"جارٍ التحميل…", error:"حصل خطأ", retry:"حدّث",
-  running:"التركيب سليم", partial:"التركيب سليم، وفيه ملاحظات", notrunning:"التركيب فيه مشكلة",
-  statusSub:"فحص مباشر لملفات المايسترو وبايثون على الجهاز ده.",
-  proofNote:"ده فحص للملفات والأوامر. الدليل إن Claude Code حمّل الـ plugin فعلًا هو سطر «المايسترو شغّال هنا» أول الجلسة.",
-  lastHook:"آخر تكليف سجّله الـ hook", noHookRow:"لسه مفيش تكليف اتسجّل بالـ hook (بيتسجّل لما منفّذ يخلّص شغله).",
-  discard:"فيه تعديل مش محفوظ. تسيبه؟", reload:"حمّل تاني", emptyLedger:"الـ ledger موجود بس لسه فاضي.",
-  rowsNote:"بتعرض آخر 500 صف، والمجاميع من الـ ledger كله.",
-  chkLayout:"مركّب كـ plugin (الـ hooks شغّالة بس بالشكل ده)", chkHooks:"الـ hooks المسجّلة", chkPy:"launcher بايثون يشتغل",
-  chkPyNote:"الأمر بيجرّب python3 ثم python ثم py -3، ويكفي واحد منهم.", chkData:"مجلد البيانات", chkLedger:"ملف السجل (ledger.jsonl)",
-  yes:"موجود", no:"مش موجود", version:"الإصدار", dataDir:"مجلد البيانات", pythonRun:"بايثون اللي شغّل الصفحة",
-  platform:"النظام", hookList:"أوامر الـ hooks", event:"الحدث", command:"الأمر",
-  otherSS:"إضافات تانية بتشتغل في بداية الجلسة", otherSSNote:"دي مش من المايسترو. بتضيف سطورها لبداية كل جلسة، وبعضها بيسجّل محتوى شغلك.",
-  noInv:"ما قدرتش أجرد الإضافات.",
-  dispatches:"التكليفات", tokens:"Tokens المنفّذين", firstPass:"نجاح من أول مرة", unrated:"بدون تقييم",
-  byTier:"حسب الموديل", byKind:"حسب الموديل والنوع", rowsT:"آخر الصفوف", model:"الموديل", kind:"النوع", n:"العدد", avg:"المتوسط",
-  outcome:"النتيجة", task:"المهمة", when:"الوقت", dur:"المدة (ث)", all:"الكل", rate:"قيّم", flagsT:"تنبيهات الـ ledger",
-  ledgerNote:"السجل بيعدّ شغل المنفّذين بس. tokens المايسترو نفسه مش فيه.", noLedger:"لسه مفيش ledger في مجلد البيانات.",
-  rateDone:"اتقيّم", cantRate:"من غير agent id",
-  ideas:"بنك الأفكار", plans:"برومبتات التنفيذ المحفوظة", noPlans:"مفيش برومبتات محفوظة.", pick:"اختار برومبت",
-  seatsSub:"المقاعد من references/council-roster.md. للإضافة والتعديل استخدم rules.md تحت «مقاعد المجلس».", search:"ابحث في المقاعد…",
-  seatName:"المقعد", looks:"بيبص على إيه", question:"سؤاله", seatCount:"مقعد",
-  rulesSub:"ملفاتك الشخصية في مجلد البيانات. كل حفظ بيعمل نسخة احتياطية الأول.",
-  save:"احفظ", saved:"اتحفظ", backup:"نسخة احتياطية", notCreated:"الملف لسه مش موجود، هيتنشأ أول مرة تحفظ.", unsaved:"فيه تعديل مش محفوظ",
-  agentsT:"الوكلاء المرفقين", agentName:"الاسم", effort:"المجهود", tools:"الأدوات", descr:"الوصف",
-  invT:"جرد المهارات والإضافات", src:"المصدر", skillsN:"المهارات", descChars:"حروف الأوصاف", hooksCol:"hooks",
-  footer:"الصفحة محلية على 127.0.0.1 ومفيش حاجة بتخرج من جهازك."
- },
- en: {
-  status:"Status", usage:"Usage", council:"Council & ideas", seats:"Seats", rules:"My rules", agents:"Agents & plugins",
-  langBtn:"العربية", loading:"Loading…", error:"Something went wrong", retry:"Refresh",
-  running:"Install looks healthy", partial:"Install looks healthy, with notes", notrunning:"Install has a problem",
-  statusSub:"A live check of the Maestro files and Python on this computer.",
-  proofNote:"This checks files and commands. The proof that Claude Code loaded the plugin is the line «المايسترو شغّال هنا» / «Maestro … is on» at the start of a session.",
-  lastHook:"Last dispatch logged by the hook", noHookRow:"No dispatch logged by the hook yet (it logs one when an agent finishes).",
-  discard:"You have unsaved changes. Discard them?", reload:"Reload", emptyLedger:"The ledger exists but is still empty.",
-  rowsNote:"Shows the last 500 rows; totals cover the whole ledger.",
-  chkLayout:"Installed as a plugin (hooks only run this way)", chkHooks:"Registered hooks", chkPy:"A Python launcher works",
-  chkPyNote:"The command tries python3, then python, then py -3; one is enough.", chkData:"Data folder", chkLedger:"Ledger file (ledger.jsonl)",
-  yes:"found", no:"not found", version:"Version", dataDir:"Data folder", pythonRun:"Python running this page",
-  platform:"Platform", hookList:"Hook commands", event:"Event", command:"Command",
-  otherSS:"Other plugins that run at session start", otherSSNote:"These are not part of Maestro. They add lines to every session start, and some record what you work on.",
-  noInv:"Could not inventory plugins.",
-  dispatches:"Dispatches", tokens:"Agent tokens", firstPass:"First-time pass", unrated:"Unrated",
-  byTier:"By model", byKind:"By model and kind", rowsT:"Latest rows", model:"Model", kind:"Kind", n:"Count", avg:"Average",
-  outcome:"Outcome", task:"Task", when:"When", dur:"Duration (s)", all:"All", rate:"Rate", flagsT:"Ledger flags",
-  ledgerNote:"The ledger counts subagent work only. Maestro's own tokens are not in it.", noLedger:"No ledger in the data folder yet.",
-  rateDone:"Rated", cantRate:"no agent id",
-  ideas:"Ideas bank", plans:"Saved execution prompts", noPlans:"No saved prompts.", pick:"Pick a prompt",
-  seatsSub:"Seats come from references/council-roster.md. To add or change seats use rules.md under «council seats».", search:"Search seats…",
-  seatName:"Seat", looks:"Looks at", question:"Its question", seatCount:"seats",
-  rulesSub:"Your personal files in the data folder. Every save makes a backup first.",
-  save:"Save", saved:"Saved", backup:"Backup", notCreated:"This file does not exist yet; it is created on the first save.", unsaved:"Unsaved changes",
-  agentsT:"Bundled agents", agentName:"Name", effort:"Effort", tools:"Tools", descr:"Description",
-  invT:"Skills and plugins inventory", src:"Source", skillsN:"Skills", descChars:"Description chars", hooksCol:"Hooks",
-  footer:"This page is local on 127.0.0.1; nothing leaves your computer."
- }
+const I18N = JSON.parse(document.getElementById("i18n").textContent);
+/* Header of skills/maestro/references/templates/ideas.md, the text a first idea starts from. */
+const IDEAS_TEMPLATE = "# بنك الأفكار\n\nكل بديل ما اتاخدش في المجلس، وكل فكرة جانبية طلعت فيه. سطر لكل فكرة، والأحدث تحت.\n\nالحالة: `parked` (ممكن ترجع)، `rejected` (ومعاها السبب، وما تتعرضش تاني)، `done`.\n\n| التاريخ | المشروع | الفكرة في سطر | جت منين | الحالة | ملاحظة |\n|---|---|---|---|---|---|\n";
+const ROUTES = ["today", "usage", "ideas", "rules", "setup"];
+const OLD_HASHES = { status: "setup", seats: "setup", agents: "setup", council: "ideas" };
+const OUTCOMES = ["pass", "rework", "escalated", "fail"];
+const SHOW_FIRST = 60;
+const FILES = {
+  "ideas.md": { purpose: "purpose_ideas", empty: "empty_ideas", start: "start_ideas", prefill: IDEAS_TEMPLATE },
+  "rules.md": { purpose: "purpose_rules", empty: "empty_rules", start: "start_rules", prefill: "" },
+  "owner.md": { purpose: "purpose_owner", empty: "empty_owner", start: "start_owner", prefill: "" },
+  "lessons.md": { purpose: "purpose_lessons", empty: "empty_lessons", start: "start_lessons", prefill: "" }
 };
-let lang = "ar";
-try { lang = localStorage.getItem("maestro-lang") || "ar"; } catch (e) {}
-const t = k => (I18N[lang] && I18N[lang][k]) || k;
-const TABS = ["status", "usage", "council", "seats", "rules", "agents"];
-let tab = "status";
-try { tab = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "status"; } catch (e) {}
+const WARN_KINDS = {
+  api_redirect: ["kind_api_redirect", "hint_api_redirect"],
+  local_mcp: ["kind_local_mcp", "hint_local_mcp"],
+  settings_hook_every_tool: ["kind_settings_hook_every_tool", "hint_settings_hook_every_tool"],
+  status_line: ["kind_status_line", "hint_status_line"]
+};
 
+let lang = "ar";
+try { const saved = localStorage.getItem("maestro-lang"); if (saved === "ar" || saved === "en") lang = saved; } catch (e) {}
+const t = k => (I18N[lang] && I18N[lang][k]) || k;
+
+/* ---- DOM helpers: createElement and textContent only ---- */
 function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
@@ -139,9 +511,44 @@ function h(tag, attrs, ...kids) {
     else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
     else if (v !== false && v != null) el.setAttribute(k, v === true ? "" : v);
   }
-  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  for (const kid of kids.flat(2)) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
   return el;
 }
+const fmt = n => (n == null ? "" : Number(n).toLocaleString("en-US"));
+const bdi = text => h("bdi", {}, text == null ? "" : String(text));
+const ltr = text => h("bdi", { dir: "ltr", class: "mono" }, text == null ? "" : String(text));
+const nb = text => h("bdi", { class: "nw" }, text == null ? "" : String(text));
+const num = n => h("bdi", { dir: "ltr", class: "num" }, fmt(n));
+const pctNode = x => h("bdi", { dir: "ltr", class: "num" }, Math.round(x * 100) + "%");
+const stamp = ts => (ts || "").replace("T", " ").slice(0, 16);
+/* Free text (a saved plan): path-like runs get their own left-to-right island so they are not reversed. */
+const PATHLIKE = /(?:[A-Za-z]:[\\/]|~[\\/]|\.{1,2}[\\/]|[\\/])?[\w.@~-]+(?:[\\/][\w.@~-]+)+[\\/]?/g;
+function richText(text) {
+  const out = document.createDocumentFragment();
+  let last = 0;
+  for (const m of text.matchAll(PATHLIKE)) {
+    if (m.index > last) out.append(text.slice(last, m.index));
+    out.append(ltr(m[0]));
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) out.append(text.slice(last));
+  return out;
+}
+function tf(key, vars) {
+  const out = document.createDocumentFragment();
+  t(key).split(/\{(\w+)\}/).forEach((part, i) => {
+    if (i % 2 === 0) { if (part) out.append(part); return; }
+    const v = (vars || {})[part];
+    out.append(v && v.nodeType ? v : bdi(v));
+  });
+  return out;
+}
+function table(heads, rows) {
+  return h("div", { class: "wrap" }, h("table", {}, h("thead", {}, h("tr", {}, heads.map(x => h("th", {}, x)))), h("tbody", {}, rows.map(r => h("tr", {}, r.map(c => h("td", {}, c)))))));
+}
+function setMsg(el, cls, ...kids) { el.className = "msg " + cls; el.replaceChildren(...kids); }
+
+/* ---- data ---- */
 async function api(path, opts) {
   const o = Object.assign({ headers: {} }, opts);
   o.headers["X-Maestro-Token"] = TOKEN;
@@ -149,173 +556,390 @@ async function api(path, opts) {
   const r = await fetch(path, o);
   let data = {};
   try { data = await r.json(); } catch (e) {}
-  if (!r.ok) throw new Error(data.error || r.status);
+  if (!r.ok) throw new Error(data.error || String(r.status));
   return data;
 }
-const fmt = n => (n == null ? "" : Number(n).toLocaleString("en-US"));
-const pct = x => (x == null ? "" : Math.round(x * 100) + "%");
-const table = (heads, rows) => h("div", { class: "wrap" }, h("table", {}, h("thead", {}, h("tr", {}, heads.map(x => h("th", {}, x)))), h("tbody", {}, rows.map(r => h("tr", {}, r.map(c => h("td", {}, c)))))));
+let cache = {};
+const get = (key, path) => (cache[key] || (cache[key] = api(path)));
+let dirty = false;
 
-function renderNav() {
-  const nav = document.getElementById("nav");
-  nav.replaceChildren(...TABS.map(k => h("button", { class: k === tab ? "on" : "", onclick: () => { if (dirty && !confirm(t("discard"))) return; dirty = false; tab = k; location.hash = k; render(); } }, t(k))));
-  document.getElementById("lang").textContent = t("langBtn");
+/* ---- loading, error, lazy blocks ---- */
+const skeleton = () => h("div", { class: "sk", "aria-hidden": "true" }, h("span"), h("span"), h("span"));
+function errorState(e, retry) {
+  const msg = h("div", { class: "msg bad", role: "alert" }, t("error") + ": ", bdi(e && e.message));
+  return h("div", { class: "err-box" }, msg, h("button", { class: "btn ghost small", type: "button", onclick: retry }, t("retry")));
 }
-function head(title, sub) { return [h("h1", {}, title), h("p", { class: "sub" }, sub)]; }
-function errorBox(e) { return h("div", { class: "card" }, h("div", { class: "msg bad" }, t("error") + ": " + e.message)); }
+function lazy(load, build, cls) {
+  const box = h("div", { class: cls || "" });
+  const run = () => {
+    box.replaceChildren(skeleton());
+    load().then(d => box.replaceChildren(...[].concat(build(d)))).catch(e => box.replaceChildren(errorState(e, run)));
+  };
+  run();
+  return box;
+}
+const link = (href, label, primary) => h("a", { class: "btn" + (primary ? "" : " ghost"), href }, label);
+function head(titleKey, subKey) { return [h("h1", {}, t(titleKey)), h("p", { class: "lead" }, t(subKey))]; }
+function emptyState(title, body, buttons) {
+  return h("div", { class: "empty" }, h("h3", {}, title), h("p", {}, body), buttons && buttons.length ? h("div", { class: "row" }, buttons) : null);
+}
 
-async function viewStatus(root) {
-  const s = await api("/api/status");
-  let inv = null;
-  try { inv = await api("/api/inventory"); } catch (e) {}
+/* ---- health, shared by Today and Setup ---- */
+function health(s) {
   const hooksOk = ["SessionStart", "SubagentStop", "Stop"].every(ev => s.hooks.some(x => x.event === ev));
   const pyOk = Object.values(s.python.launchers).some(Boolean);
   const checks = [
-    [s.plugin_layout ? "ok" : "bad", t("chkLayout"), s.plugin_layout ? t("yes") : t("no")],
-    [hooksOk ? "ok" : "bad", t("chkHooks"), s.hooks.map(x => x.event).join(" · ")],
-    [pyOk ? "ok" : "bad", t("chkPy"), Object.entries(s.python.launchers).map(([k, v]) => k + (v ? " ✓" : " ✗")).join("   ") + "  " + t("chkPyNote")],
-    [s.data_dir_exists ? "ok" : "warn", t("chkData"), s.data_dir],
-    [s.files["ledger.jsonl"] != null ? "ok" : "warn", t("chkLedger"), s.files["ledger.jsonl"] != null ? fmt(s.files["ledger.jsonl"]) + " B" : t("no")]
+    [s.plugin_layout ? "ok" : "bad", "chk_layout", s.plugin_layout ? bdi(t("yes")) : bdi(t("no"))],
+    [hooksOk ? "ok" : "bad", "chk_hooks", ltr(s.hooks.map(x => x.event).join(" · "))],
+    [pyOk ? "ok" : "bad", "chk_py", h("span", {}, ltr(Object.entries(s.python.launchers).map(([k, v]) => k + (v ? " yes" : " no")).join("   ")), " ", t("chk_py_note"))],
+    [s.data_dir_exists ? "ok" : "warn", "chk_data", ltr(s.data_dir)],
+    [s.files["ledger.jsonl"] != null ? "ok" : "warn", "chk_ledger", s.files["ledger.jsonl"] != null ? h("bdi", { dir: "ltr", class: "num" }, fmt(s.files["ledger.jsonl"]) + " B") : bdi(t("no"))]
   ];
   const bad = checks.some(c => c[0] === "bad"), warn = checks.some(c => c[0] === "warn");
-  const level = bad ? "bad" : warn ? "warn" : "ok";
-  root.append(
-    ...head(t("status"), t("statusSub")),
-    h("div", { class: "card hero" }, h("span", { class: "dot " + level }), h("div", {}, h("b", {}, t(bad ? "notrunning" : warn ? "partial" : "running")), h("div", { class: "mute" }, t("version") + " ", h("code", {}, s.version)), h("div", { class: "mute" }, t("proofNote")), h("div", { class: "mute" }, s.last_hook_row ? t("lastHook") + ": " : t("noHookRow"), s.last_hook_row ? h("code", {}, s.last_hook_row) : null))),
-    h("div", { class: "card" }, checks.map(c => h("div", { class: "check" }, h("span", { class: "s " + c[0] }, c[0] === "ok" ? "✓" : c[0] === "warn" ? "!" : "✗"), h("div", {}, h("b", {}, c[1]), h("div", { class: "mute mono" }, c[2]))))),
-    h("div", { class: "card" }, h("div", {}, t("pythonRun") + ": ", h("code", {}, s.python.running)), h("div", {}, t("platform") + ": ", h("code", {}, s.python.platform))),
-    h("h2", {}, t("hookList")),
-    h("div", { class: "card" }, table([t("event"), t("command")], s.hooks.map(x => [x.event, h("code", {}, x.command)])))
-  );
-  if (inv) {
-    const withSS = (inv.sources || []).filter(x => (x.hooks || []).some(hk => /SessionStart/i.test(typeof hk === "string" ? hk : JSON.stringify(hk))) && !/maestro/i.test(x.name));
-    if (withSS.length) root.append(h("h2", {}, t("otherSS")), h("p", { class: "mute" }, t("otherSSNote")), h("div", { class: "card" }, withSS.map(x => h("span", { class: "chip warn" }, x.name))));
-  }
+  return { checks, level: bad ? "bad" : warn ? "warn" : "ok", key: bad ? "health_bad" : warn ? "health_notes" : "health_ok" };
 }
 
-async function viewUsage(root) {
-  const r = await api("/api/ledger");
-  root.append(...head(t("usage"), t("ledgerNote")));
-  if (r.missing) { root.append(h("div", { class: "card mute" }, t("noLedger"), " ", h("code", {}, r.ledger))); return; }
-  if (r.empty) { root.append(h("div", { class: "card mute" }, t("emptyLedger"), " ", h("code", {}, r.ledger))); return; }
-  const rows = r.rows || [];
-  const unrated = r.unrated || 0;
-  root.append(h("div", { class: "tiles" },
-    [[t("dispatches"), fmt(r.dispatches)], [t("tokens"), fmt(r.total_tokens)], [t("firstPass"), pct(r.first_pass_rate)], [t("unrated"), fmt(unrated)]].map(([l, n]) => h("div", { class: "tile" }, h("div", { class: "n" }, n), h("div", { class: "l" }, l)))));
-  if ((r.flags || []).length) root.append(h("h2", {}, t("flagsT")), h("div", { class: "card" }, r.flags.map(f => h("div", {}, typeof f === "string" ? f : JSON.stringify(f)))));
-  root.append(h("h2", {}, t("byKind")), h("div", { class: "card" }, table([t("model"), t("kind"), t("n"), "pass", "rework", "escalated", "fail", t("tokens"), t("avg")],
-    (r.by_kind || []).map(k => [k.model, k.kind, k.n, k.pass, k.rework, k.escalated, k.fail, fmt(k.tokens), fmt(k.avg_tokens)]))));
-  const outcomes = [...new Set(rows.map(x => x.outcome))], models = [...new Set(rows.map(x => x.model))];
-  const fm = h("select", {}, h("option", { value: "" }, t("model") + ": " + t("all")), models.map(m => h("option", { value: m }, m)));
-  const fo = h("select", {}, h("option", { value: "" }, t("outcome") + ": " + t("all")), outcomes.map(m => h("option", { value: m }, m)));
-  const holder = h("div", { class: "card" }), msg = h("div", { class: "msg" });
-  const draw = () => {
-    const shown = rows.filter(x => (!fm.value || x.model === fm.value) && (!fo.value || x.outcome === fo.value)).reverse();
-    holder.replaceChildren(table([t("when"), t("model"), t("kind"), t("task"), t("tokens"), t("dur"), t("outcome")], shown.map(x => [
-      h("span", { class: "mono" }, (x.ts || "").replace("T", " ").slice(0, 16)), x.model, x.kind || x.role, x.task || "", fmt(x.tokens), x.duration_ms != null ? (x.duration_ms / 1000).toFixed(1) : "",
-      x.outcome === "unrated" ? (x.agent_id ? OUTCOMES.map(o => h("button", { class: "btn ghost small", title: t("rate"), onclick: async () => { try { const res = await api("/api/rate", { method: "POST", body: { agent_id: x.agent_id, outcome: o } }); msg.className = "msg ok"; msg.textContent = t("rateDone") + ": " + (res.message || o); x.outcome = o; draw(); } catch (e) { msg.className = "msg bad"; msg.textContent = e.message; } } }, o)) : h("span", { class: "chip warn" }, "unrated · " + t("cantRate"))) : h("span", { class: "chip " + (x.outcome === "pass" ? "ok" : "bad") }, x.outcome)
-    ])));
+/* ---- Today ---- */
+function todayCard(labelKey, load, build) {
+  const body = h("div", { class: "tc-body" });
+  const card = h("article", { class: "tc" }, h("h2", { class: "tc-label" }, t(labelKey)), body);
+  const run = () => {
+    card.className = "tc";
+    body.replaceChildren(skeleton());
+    load().then(d => {
+      const c = build(d);
+      card.className = "tc " + (c.state || "");
+      body.replaceChildren(
+        h("div", { class: "tc-big" + (c.phrase ? " phrase" : "") }, c.big, c.unit ? h("span", { class: "unit" }, c.unit) : null),
+        h("p", { class: "tc-sentence" }, c.sentence),
+        h("div", { class: "tc-actions" }, c.buttons.map(b => link(b.href, b.label, b.primary))));
+    }).catch(e => { card.className = "tc err"; body.replaceChildren(errorState(e, run)); });
   };
-  const OUTCOMES = ["pass", "rework", "escalated", "fail"];
-  fm.addEventListener("change", draw); fo.addEventListener("change", draw);
-  root.append(h("h2", {}, t("rowsT")), h("p", { class: "mute" }, t("rowsNote")), h("div", { class: "row" }, fm, fo), msg, holder);
-  draw();
+  run();
+  return card;
 }
+const countParked = text => (text || "").split(/\r?\n/).filter(l => { const s = l.trim(); return (s.startsWith("|") || s.startsWith("- ")) && /\bparked\b/i.test(s); }).length;
+const hasRows = r => !r.missing && !r.empty && r.dispatches > 0;
 
-let dirty = false;
-function editor(name, root) {
-  const area = h("textarea", { spellcheck: "false", disabled: true }), msg = h("div", { class: "msg" }), meta = h("div", { class: "mute mono" });
-  const btn = h("button", { class: "btn", disabled: true }, t("save")), again = h("button", { class: "btn ghost" }, t("reload"));
-  let loaded = "", etag = null;
-  const load = async () => {
-    dirty = false; area.disabled = true; btn.disabled = true;
-    const f = await api("/api/file?name=" + encodeURIComponent(name));
-    loaded = f.text; etag = f.etag; area.value = f.text; area.disabled = false;
-    meta.textContent = f.path; msg.className = "msg mute"; msg.textContent = f.exists ? "" : t("notCreated");
-  };
-  const fail = e => { msg.className = "msg bad"; msg.textContent = e.message; };
-  area.addEventListener("input", () => { dirty = area.value !== loaded; btn.disabled = !dirty; msg.className = "msg warn"; msg.textContent = dirty ? t("unsaved") : ""; });
-  again.addEventListener("click", () => { if (dirty && !confirm(t("discard"))) return; load().catch(fail); });
-  btn.addEventListener("click", async () => {
-    btn.disabled = true;
-    try { const r = await api("/api/file", { method: "PUT", body: { name, text: area.value, etag } }); loaded = area.value; etag = r.etag; dirty = false; msg.className = "msg ok"; msg.textContent = t("saved") + (r.backup ? " · " + t("backup") + ": " + r.backup : ""); }
-    catch (e) { fail(e); btn.disabled = false; }
+function cardSpend() {
+  return todayCard("card1_label", () => get("ledger", "/api/ledger"), r => {
+    if (!hasRows(r)) return { phrase: true, big: t("empty_today_ledger_big"), sentence: t("empty_today_ledger"), buttons: [{ href: "#usage", label: t("btn_usage"), primary: true }] };
+    const rated = r.dispatches - (r.unrated || 0);
+    return {
+      big: num(r.total_tokens), unit: t("unit_tokens"), state: "good",
+      sentence: rated > 0 ? tf("card1_sentence", { d: num(r.dispatches), p: pctNode(r.first_pass_rate) }) : tf("card1_unrated", { d: num(r.dispatches) }),
+      buttons: [{ href: "#usage", label: t("btn_usage"), primary: true }]
+    };
   });
-  root.append(meta, area, h("div", { class: "row" }, btn, again), msg);
-  return load().catch(fail);
 }
-
-async function viewCouncil(root) {
-  root.append(...head(t("council"), ""));
-  root.append(h("h2", {}, t("ideas")));
-  const box = h("div", { class: "card" }); root.append(box);
-  await editor("ideas.md", box);
-  const p = await api("/api/plans");
-  root.append(h("h2", {}, t("plans")));
-  if (!p.plans.length) { root.append(h("div", { class: "card mute" }, t("noPlans"))); return; }
-  const pre = h("pre", { class: "plan" }), sel = h("select", {}, p.plans.map((x, i) => h("option", { value: i }, x.name)));
-  const show = () => { pre.textContent = p.plans[sel.value].text; };
-  sel.addEventListener("change", show); show();
-  root.append(h("div", { class: "card" }, h("div", { class: "row" }, sel), pre));
-}
-
-async function viewSeats(root) {
-  const r = await api("/api/roster");
-  const total = r.groups.reduce((a, g) => a + g.seats.length, 0);
-  root.append(...head(t("seats"), t("seatsSub") + " · " + total + " " + t("seatCount")));
-  const q = h("input", { type: "search", placeholder: t("search") }), out = h("div", {});
-  const draw = () => {
-    const needle = q.value.trim().toLowerCase();
-    out.replaceChildren(...r.groups.map(g => {
-      const seats = g.seats.filter(s => !needle || (s.name + s.looks_at + s.question).toLowerCase().includes(needle));
-      return seats.length ? h("div", { class: "group" }, h("h2", {}, g.group), h("div", { class: "card" }, table([t("seatName"), t("looks"), t("question")], seats.map(s => [h("b", {}, s.name), s.looks_at, s.question])))) : null;
-    }));
+function cardWaiting() {
+  const load = async () => {
+    const [a, b] = await Promise.allSettled([get("ledger", "/api/ledger"), get("ideas", "/api/file?name=ideas.md")]);
+    if (a.status === "rejected" && b.status === "rejected") throw a.reason;
+    return { a, b };
   };
-  q.addEventListener("input", draw);
-  root.append(h("div", { class: "row" }, q), out); draw();
+  return todayCard("card2_label", load, ({ a, b }) => {
+    const u = a.status === "fulfilled" ? (a.value.unrated || 0) : null;
+    const p = b.status === "fulfilled" ? countParked(b.value.text) : null;
+    const total = (u || 0) + (p || 0);
+    const usagePrimary = u > 0;
+    const buttons = [{ href: "#usage", label: t("btn_usage"), primary: usagePrimary }, { href: "#ideas", label: t("btn_ideas"), primary: !usagePrimary }];
+    if (u === null) return { big: num(p), unit: t("unit_items"), sentence: tf("card2_only_ideas", { p: num(p) }), state: p > 0 ? "alert" : "", buttons: buttons.slice(1) };
+    if (p === null) return { big: num(u), unit: t("unit_items"), sentence: tf("card2_only_rows", { u: num(u) }), state: u > 0 ? "alert" : "", buttons: buttons.slice(0, 1) };
+    if (total === 0) return { phrase: true, big: t("empty_today_waiting_big"), sentence: t("empty_today_waiting"), state: "good", buttons: [buttons[1], buttons[0]] };
+    return { big: num(total), unit: t("unit_items"), sentence: tf("card2_sentence", { u: num(u), p: num(p) }), state: "alert", buttons };
+  });
+}
+function cardLook() {
+  return todayCard("card3_label", () => get("inventory", "/api/inventory"), inv => {
+    const w = inv.warnings || [];
+    if (!w.length) return { phrase: true, big: t("empty_today_look_big"), sentence: t("empty_today_look"), state: "good", buttons: [{ href: "#setup", label: t("btn_setup"), primary: true }] };
+    const kinds = [...new Set(w.map(x => x.kind))].map(k => (WARN_KINDS[k] ? t(WARN_KINDS[k][0]) : String(k)));
+    return { big: num(w.length), unit: t("unit_warnings"), sentence: tf("card3_sentence", { kinds: kinds.join(lang === "ar" ? "، " : ", ") }), state: "alert", buttons: [{ href: "#setup", label: t("btn_setup"), primary: true }] };
+  });
+}
+function statusStrip() {
+  return lazy(() => get("status", "/api/status"), s => {
+    const hl = health(s);
+    return h("section", { class: "strip", "aria-label": t("strip_title") },
+      h("h2", { class: "strip-title" }, t("strip_title")),
+      h("div", { class: "strip-row" },
+        h("b", {}, h("span", { class: "dot " + hl.level, "aria-hidden": "true" }), t(hl.key)),
+        h("span", { class: "mute" }, t("version") + " ", ltr(s.version)),
+        h("span", { class: "mute" }, s.last_hook_row ? [t("last_hook") + ": ", ltr(stamp(s.last_hook_row))] : t("no_hook_row")),
+        h("a", { href: "#setup", class: "small" }, t("btn_details"))),
+      h("p", { class: "mute small" }, t("proof_note")));
+  });
+}
+function viewToday() {
+  return h("div", {}, ...head("today_h1", "today_sub"), h("div", { class: "cards" }, cardSpend(), cardWaiting(), cardLook()), statusStrip());
 }
 
-async function viewRules(root) {
-  root.append(...head(t("rules"), t("rulesSub")));
-  const names = ["rules.md", "owner.md", "lessons.md"], body = h("div", { class: "card" });
-  const seg = h("div", { class: "seg row" });
-  const open = async n => { if (dirty && !confirm(t("discard"))) return; seg.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.n === n)); body.replaceChildren(); await editor(n, body); };
-  names.forEach(n => seg.append(h("button", { "data-n": n, onclick: () => open(n) }, n)));
-  root.append(seg, body); await open(names[0]);
+/* ---- Spend ---- */
+function viewUsage() {
+  const root = h("div", {}, ...head("usage_h1", "usage_sub"));
+  const dyn = h("div", {});
+  const msg = h("div", { class: "msg", role: "status" });
+  let fModel = "", fOutcome = "";
+  const paint = r => {
+    if (!hasRows(r)) {
+      const missing = !!r.missing;
+      dyn.replaceChildren(emptyState(t(missing ? "empty_usage_missing_title" : "empty_usage_empty_title"), t(missing ? "empty_usage_missing" : "empty_usage_empty") + " " + t("empty_usage_hint"), [link("#setup", t("btn_setup"), true)]), h("p", { class: "mute small" }, ltr(r.ledger)));
+      return;
+    }
+    const rows = r.rows || [];
+    const rated = r.dispatches - (r.unrated || 0);
+    const tile = (cls, label, node, phrase) => h("div", { class: "tile " + cls }, h("div", { class: "n" + (phrase ? " phrase" : "") }, node), h("div", { class: "l" }, label));
+    const parts = [h("div", { class: "tiles four" },
+      tile("main", t("tile_tokens"), num(r.total_tokens)),
+      tile("", t("tile_dispatches"), num(r.dispatches)),
+      rated > 0 ? tile("", t("tile_firstpass"), pctNode(r.first_pass_rate)) : tile("", t("tile_firstpass"), t("empty_tile_firstpass"), true),
+      tile("", t("tile_unrated"), num(r.unrated || 0)))];
+    if ((r.flags || []).length) parts.push(h("h2", {}, t("sec_flags")), h("div", { class: "surface" }, r.flags.map(f => h("p", { dir: "auto", style: "margin:0 0 6px" }, bdi(typeof f === "string" ? f : JSON.stringify(f))))));
+    parts.push(h("h2", {}, t("sec_by_kind")), h("div", { class: "surface" }, table([t("col_model"), t("col_kind"), t("col_n"), "pass", "rework", "escalated", "fail", t("col_tokens"), t("col_avg")],
+      (r.by_kind || []).map(k => [nb(k.model), nb(k.kind), num(k.n), num(k.pass), num(k.rework), num(k.escalated), num(k.fail), num(k.tokens), num(k.avg_tokens)]))));
+    const models = [...new Set(rows.map(x => x.model))], outcomes = [...new Set(rows.map(x => x.outcome))];
+    const fm = h("select", { "aria-label": t("filter_model") }, h("option", { value: "" }, t("filter_model") + ": " + t("filter_all")), models.map(m => h("option", { value: m }, m)));
+    const fo = h("select", { "aria-label": t("filter_outcome") }, h("option", { value: "" }, t("filter_outcome") + ": " + t("filter_all")), outcomes.map(m => h("option", { value: m }, m)));
+    fm.value = models.includes(fModel) ? fModel : ""; fo.value = outcomes.includes(fOutcome) ? fOutcome : "";
+    const holder = h("div", { class: "surface" });
+    const rateBtn = (x, o) => h("button", { class: "btn ghost small", type: "button", title: t("rate"), onclick: async () => {
+      try {
+        const res = await api("/api/rate", { method: "POST", body: { agent_id: x.agent_id, outcome: o } });
+        setMsg(msg, "ok", t("rate_done") + ": ", bdi(res.message || o));
+        cache.ledger = null;
+        const fresh = await get("ledger", "/api/ledger");
+        paint(fresh);
+      } catch (e) { setMsg(msg, "bad", bdi(e.message)); }
+    } }, o);
+    const draw = () => {
+      fModel = fm.value; fOutcome = fo.value;
+      const shown = rows.filter(x => (!fm.value || x.model === fm.value) && (!fo.value || x.outcome === fo.value)).reverse();
+      if (!shown.length) { holder.replaceChildren(h("p", { class: "mute" }, t("empty_rows_filtered"))); return; }
+      holder.replaceChildren(table([t("col_when"), t("col_model"), t("col_kind"), t("col_task"), t("col_tokens"), t("col_dur"), t("col_outcome")], shown.map(x => [
+        h("bdi", { dir: "ltr", class: "mono nw" }, stamp(x.ts)), nb(x.model), nb(x.kind || x.role), h("span", { dir: "auto" }, bdi(x.task || "")), num(x.tokens), x.duration_ms != null ? h("bdi", { dir: "ltr", class: "num" }, (x.duration_ms / 1000).toFixed(1)) : "",
+        x.outcome === "unrated"
+          ? (x.agent_id ? h("span", {}, OUTCOMES.map(o => rateBtn(x, o))) : h("span", {}, h("span", { class: "chip warn" }, ltr("unrated")), " ", h("span", { class: "mute small" }, t("no_agent_id"))))
+          : h("span", { class: "chip " + (x.outcome === "pass" ? "ok" : "bad") }, ltr(x.outcome))
+      ])));
+    };
+    fm.addEventListener("change", draw); fo.addEventListener("change", draw);
+    parts.push(h("h2", {}, t("sec_rows")), h("p", { class: "mute" }, t("rows_note")), h("div", { class: "row" }, fm, fo), msg, holder);
+    dyn.replaceChildren(...parts);
+    draw();
+  };
+  root.append(lazy(() => get("ledger", "/api/ledger"), r => { paint(r); return dyn; }));
+  return root;
 }
 
-async function viewAgents(root) {
-  const s = await api("/api/status");
-  root.append(...head(t("agents"), ""), h("h2", {}, t("agentsT")),
-    h("div", { class: "card" }, table([t("agentName"), t("model"), t("effort"), t("tools"), t("descr")], s.agents.map(a => [h("code", {}, "elashry-maestro:" + a.name), a.model, a.effort, h("span", { class: "mono" }, a.tools || "—"), a.description]))));
-  root.append(h("h2", {}, t("invT")));
-  try {
-    const inv = await api("/api/inventory");
-    root.append(h("div", { class: "card" }, table([t("src"), t("skillsN"), t("descChars"), t("hooksCol")], (inv.sources || []).map(x => [x.name + " (" + x.kind + ")", fmt(x.skills), fmt(x.desc_chars), (x.hooks || []).map(hk => h("span", { class: "chip" }, typeof hk === "string" ? hk : (hk.event || JSON.stringify(hk))))]))));
-  } catch (e) { root.append(h("div", { class: "card mute" }, t("noInv") + " " + e.message)); }
+/* ---- Files: ideas, rules, owner, lessons ---- */
+function editorBox(name, f, onSaved) {
+  const spec = FILES[name];
+  const area = h("textarea", { spellcheck: "false", dir: "auto", "aria-label": name });
+  const msg = h("div", { class: "msg", role: "status" });
+  const save = h("button", { class: "btn", type: "button", disabled: true }, t("save"));
+  const again = h("button", { class: "btn ghost", type: "button" }, t("reload"));
+  let loaded = f.text, etag = f.etag, existed = f.exists;
+  area.value = f.exists ? f.text : spec.prefill;
+  const sync = () => {
+    dirty = area.value !== loaded; save.disabled = !dirty;
+    if (dirty) setMsg(msg, "warn", t("unsaved")); else setMsg(msg, "mute", existed ? "" : t("not_created"));
+  };
+  sync();
+  area.addEventListener("input", sync);
+  again.addEventListener("click", async () => {
+    if (dirty && !confirm(t("discard"))) return;
+    try {
+      const nf = await api("/api/file?name=" + encodeURIComponent(name));
+      loaded = nf.text; etag = nf.etag; existed = nf.exists; area.value = nf.text; sync();
+    } catch (e) { setMsg(msg, "bad", bdi(e.message)); }
+  });
+  save.addEventListener("click", async () => {
+    save.disabled = true;
+    try {
+      const r = await api("/api/file", { method: "PUT", body: { name, text: area.value, etag } });
+      loaded = area.value; etag = r.etag; dirty = false; existed = true;
+      setMsg(msg, "ok", t("saved"), r.backup ? [" · " + t("backup") + ": ", ltr(r.backup)] : "");
+      if (onSaved) onSaved();
+    } catch (e) { setMsg(msg, "bad", bdi(e.message)); save.disabled = false; }
+  });
+  return h("div", {}, h("div", { class: "meta" }, ltr(f.path)), area, h("div", { class: "row", style: "margin-top:12px" }, save, again), msg);
+}
+function fileSection(name) {
+  const spec = FILES[name];
+  return lazy(() => api("/api/file?name=" + encodeURIComponent(name)), f => {
+    const wrap = h("div", {}, h("p", { class: "purpose" }, t(spec.purpose)));
+    const slot = h("div", {});
+    if (f.exists) { slot.append(h("div", { class: "surface" }, editorBox(name, f))); wrap.append(slot); return wrap; }
+    const open = h("button", { class: "btn", type: "button" }, t(spec.start));
+    const card = emptyState(tf("empty_title", { file: ltr(name) }), t(spec.empty), [open]);
+    open.addEventListener("click", () => {
+      open.remove();
+      slot.append(h("div", { class: "surface" }, editorBox(name, f, () => card.remove())));
+      const area = slot.querySelector("textarea"); area.focus();
+    });
+    wrap.append(card, slot);
+    return wrap;
+  });
+}
+function viewIdeas() {
+  const root = h("div", {}, ...head("ideas_h1", "ideas_sub"), fileSection("ideas.md"), h("h2", {}, t("plans_title")));
+  root.append(lazy(() => api("/api/plans"), p => {
+    if (!p.plans.length) return h("div", { class: "empty" }, h("p", { style: "margin:0" }, t("empty_plans")));
+    const pre = h("pre", { class: "plan", dir: "auto" }), sel = h("select", { "aria-label": t("pick_plan") }, p.plans.map((x, i) => h("option", { value: i }, x.name)));
+    const show = () => { pre.replaceChildren(richText(p.plans[sel.value].text)); };
+    sel.addEventListener("change", show); show();
+    return h("div", { class: "surface" }, h("div", { class: "row" }, sel), pre);
+  }));
+  return root;
+}
+function viewRules() {
+  const names = ["rules.md", "owner.md", "lessons.md"];
+  const body = h("div", {}), seg = h("div", { class: "seg" });
+  let current = null;
+  const open = n => {
+    if (n === current) return;
+    if (dirty && !confirm(t("discard"))) return;
+    dirty = false; current = n;
+    seg.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.n === n)));
+    body.replaceChildren(fileSection(n));
+  };
+  names.forEach(n => seg.append(h("button", { type: "button", "data-n": n, "aria-pressed": "false", onclick: () => open(n) }, ltr(n))));
+  const root = h("div", {}, ...head("rules_h1", "rules_sub"), seg, body);
+  open(names[0]);
+  return root;
 }
 
-const VIEWS = { status: viewStatus, usage: viewUsage, council: viewCouncil, seats: viewSeats, rules: viewRules, agents: viewAgents };
-let token = 0;
-async function render() {
-  document.documentElement.lang = lang; document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
-  renderNav();
-  const mine = ++token, root = h("div", {}, h("p", { class: "mute" }, t("loading")));
+/* ---- Setup and safety ---- */
+function warningsSection() {
+  return lazy(() => get("inventory", "/api/inventory"), inv => {
+    const w = inv.warnings || [];
+    if (!w.length) return emptyState(t("look_title"), t("empty_warnings"));
+    return h("div", { class: "surface" }, h("p", { class: "mute small", style: "margin-top:0" }, t("look_note")), h("ul", { class: "plain" }, w.map(x => {
+      const k = WARN_KINDS[x.kind];
+      return h("li", { class: "wi" },
+        h("div", {}, h("span", { class: "chip warn" }, k ? t(k[0]) : bdi(x.kind)), " ", h("span", { class: "mute small" }, tf("warn_where", { where: ltr(x.where) }))),
+        h("p", {}, bdi(x.what)),
+        k ? h("p", { class: "mute small" }, t(k[1])) : null);
+    })));
+  });
+}
+function checksSection() {
+  return lazy(() => get("status", "/api/status"), s => {
+    const hl = health(s);
+    const out = [h("div", { class: "surface" },
+      h("div", { class: "strip-row", style: "margin-bottom:8px" }, h("b", {}, h("span", { class: "dot " + hl.level, "aria-hidden": "true" }), t(hl.key)), h("span", { class: "mute" }, t("version") + " ", ltr(s.version))),
+      hl.checks.map(c => h("div", { class: "check" }, h("span", { class: "s " + c[0], "aria-hidden": "true" }, c[0] === "ok" ? "+" : c[0] === "warn" ? "!" : "x"), h("div", {}, h("b", {}, t(c[1])), h("div", { class: "mute" }, c[2])))),
+      h("p", { class: "mute small", style: "margin-bottom:0" }, t("proof_note")),
+      h("div", { class: "mute small" }, t("python_run") + ": ", ltr(s.python.running)),
+      h("div", { class: "mute small" }, t("platform") + ": ", ltr(s.python.platform))),
+    h("details", {}, h("summary", {}, tf("hooks_summary", { n: num(s.hooks.length) })), h("div", { class: "in" }, table([t("col_event"), t("col_command")], s.hooks.map(x => [h("bdi", { dir: "ltr", class: "mono nw" }, x.event), ltr(x.command)]))))];
+    return out;
+  });
+}
+function inventorySection() {
+  return lazy(() => get("inventory", "/api/inventory"), inv => {
+    const rows = inv.sources || [], tot = inv.totals || {}, on = tot.on || {};
+    const out = [];
+    const line = (label, o, withSources) => h("div", { class: "surface" }, h("div", { class: "mute small" }, label), h("div", { class: "strip-row" },
+      withSources ? h("span", {}, num(o.sources), " " + t("inv_sources")) : null,
+      h("span", {}, num(o.skills), " " + t("inv_skills")), h("span", {}, num(o.desc_chars), " " + t("inv_chars")), h("span", {}, num(o.mcp_servers), " " + t("inv_mcp"))));
+    out.push(line(t("inv_all"), tot, true), line(t("inv_on"), on, false));
+    const off = tot.switched_off || [];
+    out.push(h("div", { class: "surface" }, h("div", { class: "mute small" }, t("inv_off")), off.length ? h("div", {}, off.map(n => h("span", { class: "chip warn" }, bdi(n)))) : h("p", { class: "mute", style: "margin:0" }, t("empty_inv_off"))));
+    if (!rows.length) { out.push(h("div", { class: "empty" }, h("p", { style: "margin:0" }, t("empty_inv")))); return out; }
+    const withSS = rows.filter(x => (x.hooks || []).includes("SessionStart") && !/maestro/i.test(x.name) && x.enabled !== false);
+    if (withSS.length) out.push(h("div", { class: "surface" }, h("div", { class: "mute small" }, t("other_ss")), h("p", { class: "mute small", style: "margin:2px 0 8px" }, t("other_ss_note")), withSS.map(x => h("span", { class: "chip warn" }, bdi(x.name)))));
+    let limit = SHOW_FIRST;
+    const holder = h("div", {});
+    const draw = () => {
+      const shown = rows.slice(0, limit);
+      const parts = [table([t("col_source"), t("col_kind"), t("col_skills"), t("col_chars"), t("col_mcp"), t("col_hooks")], shown.map(x => [
+        h("span", {}, bdi(x.name), x.enabled === false ? [" ", h("span", { class: "chip warn" }, t("chip_off"))] : null),
+        nb(x.kind), num(x.skills), num(x.desc_chars), num(x.mcp_servers), (x.hooks || []).map(hk => h("span", { class: "chip" }, ltr(typeof hk === "string" ? hk : JSON.stringify(hk))))]))];
+      if (rows.length > limit) parts.push(h("div", { class: "row", style: "margin-top:12px" }, h("span", { class: "mute small" }, tf("showing_first", { n: num(limit), m: num(rows.length) })), h("button", { class: "btn ghost small", type: "button", onclick: () => { limit = rows.length; draw(); } }, tf("show_all", { n: num(rows.length) }))));
+      holder.replaceChildren(...parts);
+    };
+    draw();
+    out.push(h("details", {}, h("summary", {}, tf("inv_summary", { n: num(rows.length) })), h("div", { class: "in" }, holder)));
+    return out;
+  });
+}
+function seatsSection() {
+  return lazy(() => get("roster", "/api/roster"), r => {
+    const total = r.groups.reduce((a, g) => a + g.seats.length, 0);
+    const q = h("input", { type: "search", placeholder: t("search_seats"), "aria-label": t("search_seats"), dir: "auto" }), out = h("div", {});
+    const draw = () => {
+      const needle = q.value.trim().toLowerCase();
+      const parts = r.groups.map(g => {
+        const seats = g.seats.filter(s => !needle || (s.name + " " + s.looks_at + " " + s.question).toLowerCase().includes(needle));
+        return seats.length ? h("div", { class: "group" }, h("h3", {}, bdi(g.group)), table([t("col_seat"), t("col_looks"), t("col_question")], seats.map(s => [h("b", {}, bdi(s.name)), h("span", { dir: "auto" }, bdi(s.looks_at)), h("span", { dir: "auto" }, bdi(s.question))]))) : null;
+      }).filter(Boolean);
+      out.replaceChildren(...(parts.length ? parts : [h("p", { class: "mute" }, t("empty_seats_search"))]));
+    };
+    q.addEventListener("input", draw); draw();
+    return h("details", {}, h("summary", {}, tf("seats_summary", { n: num(total) })), h("div", { class: "in" }, h("p", { class: "mute small", style: "margin-top:0" }, t("seats_note")), h("div", { class: "row" }, q), out));
+  });
+}
+function agentsSection() {
+  return lazy(() => get("status", "/api/status"), s => h("details", {}, h("summary", {}, tf("agents_summary", { n: num(s.agents.length) })), h("div", { class: "in" },
+    table([t("col_agent"), t("col_model"), t("col_effort"), t("col_tools"), t("col_descr")], s.agents.map(a => [ltr("elashry-maestro:" + a.name), nb(a.model), nb(a.effort), ltr(a.tools || "-"), h("span", { dir: "auto" }, bdi(a.description))])))));
+}
+function viewSetup() {
+  return h("div", {}, ...head("setup_h1", "setup_sub"),
+    h("h2", {}, t("look_title")), warningsSection(),
+    h("h2", {}, t("checks_title")), checksSection(),
+    h("h2", {}, t("inv_title")), inventorySection(),
+    seatsSection(), agentsSection());
+}
+
+/* ---- router and shell ---- */
+const VIEWS = { today: viewToday, usage: viewUsage, ideas: viewIdeas, rules: viewRules, setup: viewSetup };
+function routeFromHash() {
+  let k = "";
+  try { k = location.hash.slice(1); } catch (e) {}
+  if (OLD_HASHES[k]) k = OLD_HASHES[k];
+  return ROUTES.includes(k) ? k : "today";
+}
+let tab = routeFromHash();
+try { if (location.hash && location.hash.slice(1) !== tab) history.replaceState(null, "", "#" + tab); } catch (e) {}
+const NAV_KEYS = { today: "nav_today", usage: "nav_usage", ideas: "nav_ideas", rules: "nav_rules", setup: "nav_setup" };
+function renderChrome() {
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  const nav = document.getElementById("nav");
+  nav.setAttribute("aria-label", t("nav_label"));
+  nav.replaceChildren(...ROUTES.map(k => h("a", { href: "#" + k, "aria-current": k === tab ? "page" : false }, t(NAV_KEYS[k]))));
+  document.getElementById("lang").textContent = t("lang_btn");
+  document.getElementById("skip").textContent = t("skip");
+  document.title = "Maestro · " + t(NAV_KEYS[tab]);
+}
+function render(focus) {
+  renderChrome();
+  cache = {};
   const main = document.getElementById("main");
-  main.replaceChildren(root);
-  const body = h("div", {});
-  try { await VIEWS[tab](body); } catch (e) { body.replaceChildren(errorBox(e)); }
-  if (mine !== token) return;
-  main.replaceChildren(body, h("p", { class: "mute" }, t("footer")));
+  main.replaceChildren(VIEWS[tab](), h("p", { class: "foot" }, t("footer")));
+  if (focus) { window.scrollTo(0, 0); main.focus({ preventScroll: true }); }
+  get("status", "/api/status").then(s => document.getElementById("ver").replaceChildren(ltr("v" + s.version))).catch(() => {});
 }
+let restoring = false;
+window.addEventListener("hashchange", () => {
+  if (restoring) { restoring = false; return; }
+  const next = routeFromHash();
+  if (next === tab) return;
+  if (dirty && !confirm(t("discard"))) { restoring = true; location.hash = "#" + tab; return; }
+  dirty = false; tab = next; render(true);
+});
+document.getElementById("skip").addEventListener("click", e => { e.preventDefault(); document.getElementById("main").focus(); });
 document.getElementById("lang").addEventListener("click", () => {
   if (dirty && !confirm(t("discard"))) return;
   dirty = false;
   lang = lang === "ar" ? "en" : "ar";
   try { localStorage.setItem("maestro-lang", lang); } catch (e) {}
-  render();
+  render(false);
 });
-render();
+window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+render(false);
 </script>
 </body>
 </html>
