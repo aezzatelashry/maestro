@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.4.2 (2026-11-30)
+
+- **Inventory accuracy** (`scripts/inventory.py`, found on the owner's Windows machine). It no longer counts temporary folders (`.staging`, `.trash`) as plugins, and older generation copies of one plugin (`~g2`, `~g3`) are counted once, with the number skipped; before, five plugins showed twice and the session-start hook count was doubled. It now also sees plugins installed from the terminal (under `plugins/cache`, through `installed_plugins.json` when it is there), marks them on or off from `settings.json` when that says so, lists plugins that are installed from two sources, and counts MCP servers per source by name only (no command, argument, environment value or address is ever printed). Marketplace catalogs are never counted. Still read-only.
+- **Tested** on fake config folders, including one laid out like the owner's listing; 9 new tests, among them that nothing under the config folder is created or changed and that a secret placed in a server definition never reaches the output.
+- **Not verified:** the real shapes of `installed_plugins.json` and `enabledPlugins`, and of plugin MCP declarations, on a real install (the script falls back or reports unknown when they differ); which generation copy the app actually loads; Windows.
+
 ## 3.4.1 (2026-11-30)
 
 - **Choices, not typing.** The owner asked that anything the Maestro offers be a clickable choice, not a sentence to type back. The rule in `SKILL.md` section 6 now says so explicitly (every question and every offered next step goes through the structured question tool, recommendation first; numbered choices when the tool is not available), and the session-start hook puts the same instruction in the model's context at the start of every session. One test checks both texts.
