@@ -212,8 +212,9 @@ Say "maestro" or «المايسترو», or run the command for the way you inst
 | `skills/maestro/references/evidence.md` | Evidence for each kind of task | الدليل لكل نوع مهمة |
 | `skills/maestro/references/routing.md`, `briefs.md`, `verify.md` | Routing, briefs and verification details | تفاصيل التوجيه والبريف والتحقق |
 | `skills/maestro/references/watch.md`, `dashboard.md`, `audit.md` | Spend and quality, live dashboard, audit of installed skills | الاستهلاك والجودة، واللوحة الحيّة، وجرد الإضافات |
-| `skills/maestro/references/menu.md`, `owner.md`, `evolve.md`, `capabilities.md` | Menu, owner profile, updating from evidence, what the environment offers | القائمة، وملف المالك، والتحديث من الأدلة، واللي البيئة بتوفّره |
+| `skills/maestro/references/menu.md`, `owner.md`, `evolve.md`, `capabilities.md`, `ui.md` | Menu, owner profile, updating from evidence, what the environment offers | القائمة، وملف المالك، والتحديث من الأدلة، واللي البيئة بتوفّره |
 | `agents/` | Bundled agents: `runner`, `builder`, `reviewer`, `deep-reviewer`, `expert` (plugin only) | المنفّذين الجاهزين (في الـ plugin بس) |
+| `scripts/ui.py`, `scripts/ui/index.html` | Local control page on 127.0.0.1: status, ledger, ideas, seats, your rules, agents (plugin only) | صفحة إدارة محلية: الحالة والسجل والأفكار والمقاعد وقواعدك والوكلاء (في الـ plugin بس) |
 | `scripts/inventory.py` | Read-only inventory of installed skills, plugins and hooks | جرد للقراءة بس للمهارات والـ plugins والـ hooks المركّبة |
 | `skills/maestro/references/templates/` | Empty templates for lessons and the run log | قوالب فاضية للدروس والسجل |
 | `hooks/hooks.json`, `scripts/` | Hooks and the local ledger scripts (plugin only) | الـ hooks وسكربتات السجل المحلي (في الـ plugin بس) |
