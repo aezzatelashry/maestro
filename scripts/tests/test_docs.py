@@ -143,3 +143,26 @@ def test_project_session_hook_command_survives_a_path_with_spaces():
         "an unquoted path breaks when the user folder has a space in its name"
     )
     assert (REPO / ".claude" / "hooks" / "session-start.sh").is_file()
+
+
+def test_release_notes_are_the_top_changelog_entry_plus_install():
+    import release_notes
+
+    changelog = (REPO / "CHANGELOG.md").read_text(encoding="utf-8")
+    version, body = release_notes.top_entry(changelog)
+    plugin = json.loads((REPO / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
+    assert version == plugin["version"]
+    text = release_notes.notes(changelog)
+    assert text.startswith(body[:40]) and "## Install" in text and "/plugin install elashry-maestro@maestro" in text
+    assert "five bundled agents" in text and len(list((REPO / "agents").glob("*.md"))) == 5
+    assert not re.search(r"^## \d+\.\d+\.\d+", text, re.MULTILINE), "only one entry, without its version heading"
+    fake = "# Changelog\n\n## 9.9.9 (x)\n\nnew thing\n\n## 9.9.8 (y)\n\nold thing\n"
+    assert release_notes.top_entry(fake) == ("9.9.9", "new thing")
+    workflow = (REPO / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    assert "scripts/release_notes.py" in workflow and "--notes-file release-notes.md" in workflow
+
+
+def test_release_text_has_no_private_machine_details():
+    top = (REPO / "CHANGELOG.md").read_text(encoding="utf-8").split("## 3.1.0")[0]
+    for needle in ("owner's machine", "the owner moved", "forgotten"):
+        assert needle not in top, needle

@@ -69,13 +69,8 @@ jobs:
             echo "release $TAG already exists; bump the version in plugin.json first" >&2
             exit 1
           fi
-          notes="**Plugin (recommended, includes the hooks and the four bundled agents):** \`/plugin marketplace add aezzatelashry/maestro\`, then \`/plugin install elashry-maestro@maestro\`.
-
-          **Standalone skill (no hooks, no bundled agents):** download \`elashry-pro-maestro-skill.zip\`, unzip it into \`~/.claude/skills/\`, then run \`/elashry-pro-maestro-skill\`. LICENSE and NOTICE are inside the zip.
-
-          See CHANGELOG.md."
+          python3 scripts/release_notes.py > release-notes.md
           gh release create "$TAG" elashry-pro-maestro-skill.zip \
             --target "$GITHUB_SHA" \
             --title "Maestro $VERSION" \
-            --notes "$notes" \
-            --generate-notes
+            --notes-file release-notes.md
