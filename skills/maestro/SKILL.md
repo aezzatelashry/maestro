@@ -181,6 +181,8 @@ description: The strongest available model plans, directs and reviews; smaller m
 
 الأوامر (المسار الكامل لـ `ledger.py` بيجي في رسالة الـ hook):
 
+**على ويندوز** اكتب `py -3` بدل `python3` في أي أمر فيه `python3` (هنا وفي `references/`). رسالة الـ hook بتديك الأمر الصح لجهازك.
+
 - `ledger.py unrated`: الصفوف اللي لسه من غير تقييم.
 - `ledger.py rate --agent-id ID --outcome pass|rework|escalated|fail`: تقييم صف.
 - `ledger.py report` و`report --prices FILE`: ملخص حسب الموديل والنوع، ومعاه تقدير تكلفة لو فيه ملف أسعار.

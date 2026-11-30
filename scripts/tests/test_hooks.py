@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 import hooklib
 from helpers import (
@@ -122,6 +123,7 @@ def test_session_start_full(tmp_path):
     assert "2.4.0" in out["systemMessage"]
     assert "المايسترو شغّال هنا" in out["systemMessage"]
     assert "بدون تقييم" in out["systemMessage"]
+    assert "Maestro 2.4.0 is on" in out["systemMessage"] and "unrated" in out["systemMessage"]
     ctx = out["hookSpecificOutput"]["additionalContext"]
     assert out["hookSpecificOutput"]["hookEventName"] == "SessionStart"
     assert "The Maestro plugin (elashry-maestro) is active" in ctx
@@ -244,3 +246,16 @@ def test_log_task_text_default_keeps_80_chars(tmp_path):
     tx = write_tx(tmp_path / "t.jsonl", transcript())
     hook("subagent_stop", stop_payload(tx), tmp_path)
     assert len(ledger_rows_of(c / "ledger.jsonl")[0]["task"]) == 80
+
+
+def test_python_cmd_picks_the_launcher_for_the_platform():
+    assert hooklib.python_cmd("linux") == "python3" and hooklib.python_cmd("darwin") == "python3"
+    assert hooklib.python_cmd("win32", which=lambda n: "C:/Windows/py.exe") == "py -3"
+    assert hooklib.python_cmd("win32", which=lambda n: None) == "python"
+
+
+def test_user_message_has_no_invisible_direction_marks():
+    assert hooklib.ltr(3) == "3" and hooklib.ltr("1,234") == "1,234"
+    for name in ("hooklib.py", "session_start.py", "subagent_stop.py"):
+        src = (Path(hooklib.__file__).parent / name).read_text(encoding="utf-8")
+        assert chr(0x2066) not in src and chr(0x2069) not in src, name

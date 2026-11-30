@@ -18,9 +18,9 @@ def test_hooks_json_shape():
                 cmd = h["command"]
                 assert "${CLAUDE_PLUGIN_ROOT}/scripts/hooks/" in cmd
                 names = re.findall(r"/scripts/hooks/(\w+\.py)", cmd)
-                assert len(names) == 2 and names[0] == names[1]
+                assert len(names) == 3 and len(set(names)) == 1
                 assert (SCRIPTS / "hooks" / names[0]).is_file()
-                assert cmd.startswith("python3 ") and " || python " in cmd
+                assert cmd.startswith("python3 ") and " || python " in cmd and " || py -3 " in cmd
 
 
 def test_plugin_version_matches_changelog():
@@ -65,6 +65,22 @@ def test_council_mode_is_wired():
     step7 = council.split("### 7.")[1].split("### 8.")[0]
     assert "ideas.md" in step7, "the run stops at step 7, so the ideas bank must be written there"
     assert missing_paths(ref / "council.md") == [] and missing_paths(ref / "council-roster.md") == []
+
+
+def test_every_roster_seat_has_a_question_and_no_name_repeats():
+    roster = (REPO / "skills" / "maestro" / "references" / "council-roster.md").read_text(encoding="utf-8")
+    names = []
+    for line in roster.splitlines():
+        if not line.startswith("|"):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if cells[0] == "المقعد" or set(cells[0]) <= {"-"}:
+            continue
+        assert len(cells) == 3, line
+        names.append(cells[0])
+        assert cells[1] and cells[2].endswith("؟"), cells[0]
+    assert len(names) >= 30 and len(names) == len(set(names)), [n for n in names if names.count(n) > 1]
+    assert {"مراجع submittals", "متابع الاستشاري", "مهندس مكتب فني", "مستخدم ميداني"} <= set(names)
 
 
 def test_menu_has_at_most_four_choices_per_question():
