@@ -465,14 +465,17 @@ def same_plugin_twice(rows):
     """Plugin names present in more than one source (for example synced and terminal-installed)."""
     seen = defaultdict(list)
     for r in rows:
-        if r["kind"] in ("plugin", "cli plugin"):
+        if r["kind"] in ("plugin", "cli plugin") and r["enabled"] is not False:
             seen[r["name"]].append(r["kind"])
     return {name: sorted(kinds) for name, kinds in sorted(seen.items()) if len(kinds) > 1}
 
 
 def duplicates(rows):
+    """Skill names found in more than one source that is not switched off (an off plugin loads nothing)."""
     seen = defaultdict(set)
     for row in rows:
+        if row["enabled"] is False:
+            continue
         for skill in row["skill_names"]:
             seen[skill.lower()].add(row["name"])
     return {skill: sorted(owners) for skill, owners in sorted(seen.items()) if len(owners) > 1}
