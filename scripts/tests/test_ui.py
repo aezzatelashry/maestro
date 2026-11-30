@@ -252,3 +252,119 @@ def test_child_scripts_run_with_utf8_output(monkeypatch):
     monkeypatch.setattr(ui.subprocess, "run", fake_run)
     ui.run_script("inventory.py", "--json")
     assert seen["PYTHONIOENCODING"] == "utf-8" and seen["PYTHONUTF8"] == "1"
+
+
+def test_empty_ledger_is_not_an_error_and_big_ledgers_show_all_rows(served):
+    s = served
+    (s["home"] / "ledger.jsonl").write_text("", encoding="utf-8")
+    code, data, _ = call(s, "GET", "/api/ledger")
+    assert code == 200 and data["empty"] is True and data["rows"] == []
+    rows = [
+        {
+            "ts": "2026-11-30T08:00:00+00:00",
+            "model": "haiku",
+            "role": "r",
+            "kind": "t",
+            "tokens": 1,
+            "duration_ms": 1,
+            "outcome": "unrated" if i < 100 else "pass",
+            "task": f"t{i}",
+            "agent_id": f"a{i}",
+        }
+        for i in range(120)
+    ]
+    (s["home"] / "ledger.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+    code, data, _ = call(s, "GET", "/api/ledger")
+    assert code == 200 and len(data["rows"]) == 120 and data["unrated"] == 100
+
+
+def test_rating_a_rated_or_missing_row_is_a_conflict(served):
+    s = served
+    row = {
+        "ts": "2026-11-30T08:00:00+00:00",
+        "model": "haiku",
+        "role": "r",
+        "kind": "t",
+        "tokens": 1,
+        "duration_ms": 1,
+        "outcome": "pass",
+        "task": "t",
+        "agent_id": "done-1",
+    }
+    (s["home"] / "ledger.jsonl").write_text(json.dumps(row) + "\n", encoding="utf-8")
+    assert call(s, "POST", "/api/rate", {"agent_id": "done-1", "outcome": "fail"})[0] == 409
+    assert call(s, "POST", "/api/rate", {"agent_id": "ghost", "outcome": "fail"})[0] == 409
+    assert json.loads((s["home"] / "ledger.jsonl").read_text(encoding="utf-8"))["outcome"] == "pass"
+
+
+def test_save_with_a_stale_etag_is_a_conflict_and_loses_nothing(served):
+    s = served
+    (s["home"] / "lessons.md").write_text("mine\n", encoding="utf-8")
+    etag = call(s, "GET", "/api/file?name=lessons.md")[1]["etag"]
+    (s["home"] / "lessons.md").write_text("mine\nadded by a session\n", encoding="utf-8")
+    code, data, _ = call(s, "PUT", "/api/file", {"name": "lessons.md", "text": "mine\nmy edit\n", "etag": etag})
+    assert code == 409 and "changed on disk" in data["error"]
+    assert (s["home"] / "lessons.md").read_text(encoding="utf-8") == "mine\nadded by a session\n"
+    fresh = call(s, "GET", "/api/file?name=lessons.md")[1]["etag"]
+    assert call(s, "PUT", "/api/file", {"name": "lessons.md", "text": "ok\n", "etag": fresh})[0] == 200
+    assert call(s, "PUT", "/api/file", {"name": "new.md", "text": "x", "etag": ""})[0] == 404
+    assert (
+        call(s, "PUT", "/api/file", {"name": "owner.md", "text": "x", "etag": ""})[0] == 200
+    )  # a file that did not exist yet
+
+
+def test_save_keeps_file_permissions_and_refuses_big_and_broken_files(served):
+    import os
+    import sys
+
+    s = served
+    f = s["home"] / "rules.md"
+    f.write_text("a", encoding="utf-8")
+    if sys.platform != "win32":
+        f.chmod(0o644)
+        assert call(s, "PUT", "/api/file", {"name": "rules.md", "text": "b"})[0] == 200
+        assert (f.stat().st_mode & 0o777) == 0o644
+    (s["home"] / "lessons.md").write_text("x" * (ui.MAX_BYTES + 10), encoding="utf-8")
+    assert call(s, "GET", "/api/file?name=lessons.md")[0] == 413
+    link = s["home"] / "owner.md"
+    try:
+        os.symlink(s["home"] / "no-such-dir" / "owner.md", link)
+    except (OSError, NotImplementedError):
+        return
+    assert call(s, "PUT", "/api/file", {"name": "owner.md", "text": "x"})[0] == 409
+
+
+def test_concurrent_saves_to_one_file_leave_no_temp_files(served):
+    s = served
+    threads = [
+        threading.Thread(target=lambda i=i: call(s, "PUT", "/api/file", {"name": "ideas.md", "text": f"v{i}"}))
+        for i in range(15)
+    ]
+    [th.start() for th in threads]
+    [th.join() for th in threads]
+    assert (s["home"] / "ideas.md").read_text(encoding="utf-8") in {f"v{i}" for i in range(15)}
+    assert not list(s["home"].glob(".ideas.md.*.tmp"))
+
+
+def test_page_checks_host_and_sets_hardening_headers(served):
+    s = served
+    assert call(s, "GET", f"/?t={s['token']}", headers={}, host="evil.example:80")[0] == 403
+    _, _, r = call(s, "GET", f"/?t={s['token']}", headers={})
+    assert r.getheader("Referrer-Policy") == "no-referrer" and r.getheader("X-Content-Type-Options") == "nosniff"
+    script_src = next(d for d in r.getheader("Content-Security-Policy").split(";") if "script-src" in d)
+    assert "unsafe-inline" not in script_src and "unsafe-eval" not in script_src
+
+
+def test_status_shows_the_last_hook_row(served):
+    s = served
+    rows = [
+        {"ts": "2026-11-29T10:00:00+00:00", "model": "m", "source": "manual"},
+        {"ts": "2026-11-30T09:00:00+00:00", "model": "m", "source": "hook"},
+        {"ts": "2026-11-30T10:00:00+00:00", "model": "m", "source": "manual"},
+    ]
+    (s["home"] / "ledger.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+    assert call(s, "GET", "/api/status")[1]["last_hook_row"] == "2026-11-30T09:00:00+00:00"
+
+
+def test_server_does_not_reuse_the_port_address():
+    assert ui.Server.allow_reuse_address is False

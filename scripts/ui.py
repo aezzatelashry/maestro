@@ -11,11 +11,13 @@ this computer: the server never opens an outbound connection. Standard library o
 
 import argparse
 import datetime as dt
+import hashlib
 import json
 import os
 import re
 import secrets
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -36,6 +38,7 @@ import ledger
 EDITABLE = ("rules.md", "owner.md", "lessons.md", "ideas.md")
 OUTCOMES = ("pass", "rework", "escalated", "fail")
 MAX_BYTES = 200_000
+MAX_ROWS = 500  # rows sent to the page; ledger.py report --json itself returns only the last 50
 KEEP_BACKUPS = 20
 WRITE_LOCK = threading.Lock()  # one write at a time: saves and ratings rewrite whole files
 PLAN_NAME = re.compile(r"^[\w.-]{1,100}\.md$")
@@ -116,6 +119,11 @@ def status():
         p = d / name
         files[name] = p.stat().st_size if p.is_file() else None
     hooks = hook_commands()
+    last_hook = None
+    for row in reversed(ledger_rows(d / "ledger.jsonl")):
+        if row.get("source") == "hook":
+            last_hook = row.get("ts")
+            break
     return {
         "version": hooklib.version(),
         "plugin_layout": hooklib.is_plugin_layout(),
@@ -129,7 +137,24 @@ def status():
             "launchers": {n: bool(shutil.which(n)) for n in ("python3", "python", "py")},
         },
         "agents": bundled_agents(),
+        "last_hook_row": last_hook,
     }
+
+
+def ledger_rows(path):
+    rows = []
+    try:
+        lines = path.read_bytes().splitlines()
+    except OSError:
+        return rows
+    for raw in lines:
+        try:
+            row = json.loads(raw.decode("utf-8"))
+        except ValueError:
+            continue
+        if isinstance(row, dict):
+            rows.append(row)
+    return rows[-MAX_ROWS:]
 
 
 def ledger_report():
@@ -140,9 +165,21 @@ def ledger_report():
     if code != 0:
         raise HttpError(500, (err or out).strip()[:300] or "ledger report failed")
     try:
-        return json.loads(out)
-    except ValueError as exc:
-        raise HttpError(500, f"ledger report is not JSON: {exc}") from exc
+        report = json.loads(out)
+    except ValueError:
+        # ledger.py prints a plain sentence, with exit 0, when there are no dispatches yet
+        return {
+            "missing": False,
+            "empty": True,
+            "ledger": str(path),
+            "dispatches": 0,
+            "rows": [],
+            "unrated": 0,
+            "note": out.strip(),
+        }
+    report["rows"] = ledger_rows(path)
+    report.setdefault("unrated", 0)
+    return report
 
 
 def rate(agent_id, outcome):
@@ -154,7 +191,10 @@ def rate(agent_id, outcome):
         code, out, err = run_script("ledger.py", "rate", "--agent-id", agent_id, "--outcome", outcome)
     if code != 0:
         raise HttpError(500, (err or out).strip()[:300])
-    return {"message": out.strip().splitlines()[-1] if out.strip() else ""}
+    message = out.strip().splitlines()[-1] if out.strip() else ""
+    if not message.endswith("1 row(s) changed"):  # also "nothing matched" and "0 row(s) changed"
+        raise HttpError(409, "nothing to rate: the row is already rated or no longer in the ledger")
+    return {"message": message}
 
 
 def roster():
@@ -180,27 +220,35 @@ def plans():
     return out
 
 
+def etag_of(text):
+    """A fingerprint of the file as the page loaded it; "" for a file that does not exist yet."""
+    return "" if text is None else hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
 def file_payload(name):
     if name not in EDITABLE:
         raise HttpError(404, "unknown file")
     p = data_dir() / name
     try:
-        text = p.read_bytes().decode("utf-8")
+        raw = p.read_bytes()
+        if len(raw) > MAX_BYTES:
+            raise HttpError(413, f"{name} is larger than the page can save ({MAX_BYTES} bytes); edit it in an editor")
+        text = raw.decode("utf-8")
     except FileNotFoundError:
         text = None
     except UnicodeDecodeError as exc:
         raise HttpError(415, f"{name} is not UTF-8; open it in an editor and save it as UTF-8 first") from exc
     except OSError as exc:
         raise HttpError(500, str(exc)) from exc
-    return {"name": name, "path": str(p), "exists": text is not None, "text": text or ""}
+    return {"name": name, "path": str(p), "exists": text is not None, "text": text or "", "etag": etag_of(text)}
 
 
-def save_file(name, text):
+def save_file(name, text, etag=None):
     with WRITE_LOCK:
-        return _save_file(name, text)
+        return _save_file(name, text, etag)
 
 
-def _save_file(name, text):
+def _save_file(name, text, etag):
     if name not in EDITABLE:
         raise HttpError(404, "unknown file")
     if not isinstance(text, str):
@@ -213,6 +261,13 @@ def _save_file(name, text):
     target = d / name
     if target.is_symlink():
         target = target.resolve()  # keep the link: write through it
+        if not target.parent.is_dir():
+            raise HttpError(409, f"{name} is a broken link")
+    if etag is not None:
+        current = file_payload(name)["etag"]
+        if current != etag:
+            raise HttpError(409, f"{name} changed on disk after you opened it; reload it and apply your edit again")
+    mode = stat.S_IMODE(target.stat().st_mode) if target.is_file() else None
     backup = None
     if target.is_file():
         folder = d / "backups"
@@ -227,11 +282,18 @@ def _save_file(name, text):
     try:
         with os.fdopen(fd, "wb") as fh:
             fh.write(data)
+        if mode is not None:
+            os.chmod(tmp, mode)  # mkstemp creates 0600; keep the file's own permissions
         os.replace(tmp, target)
     finally:
         if os.path.exists(tmp):
             os.unlink(tmp)
-    return {"saved": name, "bytes": len(data), "backup": str(backup) if backup else None}
+    return {
+        "saved": name,
+        "bytes": len(data),
+        "backup": str(backup) if backup else None,
+        "etag": etag_of(data.decode("utf-8")),
+    }
 
 
 def inventory():
@@ -345,7 +407,7 @@ def make_handler(token, nonce, port):
                 path = urlsplit(self.path).path
                 data = self.body()
                 if self.command == "PUT" and path == "/api/file":
-                    return self.send_json(200, save_file(data.get("name"), data.get("text")))
+                    return self.send_json(200, save_file(data.get("name"), data.get("text"), data.get("etag")))
                 if self.command == "POST" and path == "/api/rate":
                     return self.send_json(200, rate(data.get("agent_id"), data.get("outcome")))
                 raise HttpError(404, "not found")
@@ -357,9 +419,14 @@ def make_handler(token, nonce, port):
     return Handler
 
 
+class Server(ThreadingHTTPServer):
+    allow_reuse_address = False  # on Windows SO_REUSEADDR would let another local process share the port
+    daemon_threads = True
+
+
 def make_server(port=0):
     token, nonce = secrets.token_urlsafe(24), secrets.token_urlsafe(12)
-    server = ThreadingHTTPServer(("127.0.0.1", port), lambda *a, **k: None)
+    server = Server(("127.0.0.1", port), lambda *a, **k: None)
     real_port = server.server_address[1]
     server.RequestHandlerClass = make_handler(token, nonce, real_port)
     return server, f"http://127.0.0.1:{real_port}/?t={token}"

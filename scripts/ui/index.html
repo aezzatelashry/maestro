@@ -69,8 +69,12 @@ const I18N = {
  ar: {
   status:"الحالة", usage:"الاستهلاك", council:"المجلس والأفكار", seats:"المقاعد", rules:"قواعدي", agents:"الوكلاء والإضافات",
   langBtn:"English", loading:"جارٍ التحميل…", error:"حصل خطأ", retry:"حدّث",
-  running:"المايسترو شغّال", partial:"المايسترو شغّال بس فيه ملاحظات", notrunning:"المايسترو مش شغّال",
-  statusSub:"فحص مباشر للتركيب على الجهاز ده.",
+  running:"التركيب سليم", partial:"التركيب سليم، وفيه ملاحظات", notrunning:"التركيب فيه مشكلة",
+  statusSub:"فحص مباشر لملفات المايسترو وبايثون على الجهاز ده.",
+  proofNote:"ده فحص للملفات والأوامر. الدليل إن Claude Code حمّل الـ plugin فعلًا هو سطر «المايسترو شغّال هنا» أول الجلسة.",
+  lastHook:"آخر تكليف سجّله الـ hook", noHookRow:"لسه مفيش تكليف اتسجّل بالـ hook (بيتسجّل لما منفّذ يخلّص شغله).",
+  discard:"فيه تعديل مش محفوظ. تسيبه؟", reload:"حمّل تاني", emptyLedger:"الـ ledger موجود بس لسه فاضي.",
+  rowsNote:"بتعرض آخر 500 صف، والمجاميع من الـ ledger كله.",
   chkLayout:"مركّب كـ plugin (الـ hooks شغّالة بس بالشكل ده)", chkHooks:"الـ hooks المسجّلة", chkPy:"launcher بايثون يشتغل",
   chkPyNote:"الأمر بيجرّب python3 ثم python ثم py -3، ويكفي واحد منهم.", chkData:"مجلد البيانات", chkLedger:"ملف السجل (ledger.jsonl)",
   yes:"موجود", no:"مش موجود", version:"الإصدار", dataDir:"مجلد البيانات", pythonRun:"بايثون اللي شغّل الصفحة",
@@ -94,8 +98,12 @@ const I18N = {
  en: {
   status:"Status", usage:"Usage", council:"Council & ideas", seats:"Seats", rules:"My rules", agents:"Agents & plugins",
   langBtn:"العربية", loading:"Loading…", error:"Something went wrong", retry:"Refresh",
-  running:"Maestro is running", partial:"Maestro is running, with notes", notrunning:"Maestro is not running",
-  statusSub:"A live check of the install on this computer.",
+  running:"Install looks healthy", partial:"Install looks healthy, with notes", notrunning:"Install has a problem",
+  statusSub:"A live check of the Maestro files and Python on this computer.",
+  proofNote:"This checks files and commands. The proof that Claude Code loaded the plugin is the line «المايسترو شغّال هنا» / «Maestro … is on» at the start of a session.",
+  lastHook:"Last dispatch logged by the hook", noHookRow:"No dispatch logged by the hook yet (it logs one when an agent finishes).",
+  discard:"You have unsaved changes. Discard them?", reload:"Reload", emptyLedger:"The ledger exists but is still empty.",
+  rowsNote:"Shows the last 500 rows; totals cover the whole ledger.",
   chkLayout:"Installed as a plugin (hooks only run this way)", chkHooks:"Registered hooks", chkPy:"A Python launcher works",
   chkPyNote:"The command tries python3, then python, then py -3; one is enough.", chkData:"Data folder", chkLedger:"Ledger file (ledger.jsonl)",
   yes:"found", no:"not found", version:"Version", dataDir:"Data folder", pythonRun:"Python running this page",
@@ -150,7 +158,7 @@ const table = (heads, rows) => h("div", { class: "wrap" }, h("table", {}, h("the
 
 function renderNav() {
   const nav = document.getElementById("nav");
-  nav.replaceChildren(...TABS.map(k => h("button", { class: k === tab ? "on" : "", onclick: () => { tab = k; location.hash = k; render(); } }, t(k))));
+  nav.replaceChildren(...TABS.map(k => h("button", { class: k === tab ? "on" : "", onclick: () => { if (dirty && !confirm(t("discard"))) return; dirty = false; tab = k; location.hash = k; render(); } }, t(k))));
   document.getElementById("lang").textContent = t("langBtn");
 }
 function head(title, sub) { return [h("h1", {}, title), h("p", { class: "sub" }, sub)]; }
@@ -173,7 +181,7 @@ async function viewStatus(root) {
   const level = bad ? "bad" : warn ? "warn" : "ok";
   root.append(
     ...head(t("status"), t("statusSub")),
-    h("div", { class: "card hero" }, h("span", { class: "dot " + level }), h("div", {}, h("b", {}, t(bad ? "notrunning" : warn ? "partial" : "running")), h("div", { class: "mute" }, t("version") + " ", h("code", {}, s.version)))),
+    h("div", { class: "card hero" }, h("span", { class: "dot " + level }), h("div", {}, h("b", {}, t(bad ? "notrunning" : warn ? "partial" : "running")), h("div", { class: "mute" }, t("version") + " ", h("code", {}, s.version)), h("div", { class: "mute" }, t("proofNote")), h("div", { class: "mute" }, s.last_hook_row ? t("lastHook") + ": " : t("noHookRow"), s.last_hook_row ? h("code", {}, s.last_hook_row) : null))),
     h("div", { class: "card" }, checks.map(c => h("div", { class: "check" }, h("span", { class: "s " + c[0] }, c[0] === "ok" ? "✓" : c[0] === "warn" ? "!" : "✗"), h("div", {}, h("b", {}, c[1]), h("div", { class: "mute mono" }, c[2]))))),
     h("div", { class: "card" }, h("div", {}, t("pythonRun") + ": ", h("code", {}, s.python.running)), h("div", {}, t("platform") + ": ", h("code", {}, s.python.platform))),
     h("h2", {}, t("hookList")),
@@ -189,8 +197,9 @@ async function viewUsage(root) {
   const r = await api("/api/ledger");
   root.append(...head(t("usage"), t("ledgerNote")));
   if (r.missing) { root.append(h("div", { class: "card mute" }, t("noLedger"), " ", h("code", {}, r.ledger))); return; }
+  if (r.empty) { root.append(h("div", { class: "card mute" }, t("emptyLedger"), " ", h("code", {}, r.ledger))); return; }
   const rows = r.rows || [];
-  const unrated = rows.filter(x => x.outcome === "unrated").length;
+  const unrated = r.unrated || 0;
   root.append(h("div", { class: "tiles" },
     [[t("dispatches"), fmt(r.dispatches)], [t("tokens"), fmt(r.total_tokens)], [t("firstPass"), pct(r.first_pass_rate)], [t("unrated"), fmt(unrated)]].map(([l, n]) => h("div", { class: "tile" }, h("div", { class: "n" }, n), h("div", { class: "l" }, l)))));
   if ((r.flags || []).length) root.append(h("h2", {}, t("flagsT")), h("div", { class: "card" }, r.flags.map(f => h("div", {}, typeof f === "string" ? f : JSON.stringify(f)))));
@@ -201,7 +210,7 @@ async function viewUsage(root) {
   const fo = h("select", {}, h("option", { value: "" }, t("outcome") + ": " + t("all")), outcomes.map(m => h("option", { value: m }, m)));
   const holder = h("div", { class: "card" }), msg = h("div", { class: "msg" });
   const draw = () => {
-    const shown = rows.filter(x => (!fm.value || x.model === fm.value) && (!fo.value || x.outcome === fo.value)).slice(-200).reverse();
+    const shown = rows.filter(x => (!fm.value || x.model === fm.value) && (!fo.value || x.outcome === fo.value)).reverse();
     holder.replaceChildren(table([t("when"), t("model"), t("kind"), t("task"), t("tokens"), t("dur"), t("outcome")], shown.map(x => [
       h("span", { class: "mono" }, (x.ts || "").replace("T", " ").slice(0, 16)), x.model, x.kind || x.role, x.task || "", fmt(x.tokens), x.duration_ms != null ? (x.duration_ms / 1000).toFixed(1) : "",
       x.outcome === "unrated" ? (x.agent_id ? OUTCOMES.map(o => h("button", { class: "btn ghost small", title: t("rate"), onclick: async () => { try { const res = await api("/api/rate", { method: "POST", body: { agent_id: x.agent_id, outcome: o } }); msg.className = "msg ok"; msg.textContent = t("rateDone") + ": " + (res.message || o); x.outcome = o; draw(); } catch (e) { msg.className = "msg bad"; msg.textContent = e.message; } } }, o)) : h("span", { class: "chip warn" }, "unrated · " + t("cantRate"))) : h("span", { class: "chip " + (x.outcome === "pass" ? "ok" : "bad") }, x.outcome)
@@ -209,27 +218,31 @@ async function viewUsage(root) {
   };
   const OUTCOMES = ["pass", "rework", "escalated", "fail"];
   fm.addEventListener("change", draw); fo.addEventListener("change", draw);
-  root.append(h("h2", {}, t("rowsT")), h("div", { class: "row" }, fm, fo), msg, holder);
+  root.append(h("h2", {}, t("rowsT")), h("p", { class: "mute" }, t("rowsNote")), h("div", { class: "row" }, fm, fo), msg, holder);
   draw();
 }
 
+let dirty = false;
 function editor(name, root) {
-  const area = h("textarea", { spellcheck: "false" }), msg = h("div", { class: "msg" }), meta = h("div", { class: "mute mono" });
-  const btn = h("button", { class: "btn", disabled: true }, t("save"));
-  let loaded = "";
+  const area = h("textarea", { spellcheck: "false", disabled: true }), msg = h("div", { class: "msg" }), meta = h("div", { class: "mute mono" });
+  const btn = h("button", { class: "btn", disabled: true }, t("save")), again = h("button", { class: "btn ghost" }, t("reload"));
+  let loaded = "", etag = null;
   const load = async () => {
+    dirty = false; area.disabled = true; btn.disabled = true;
     const f = await api("/api/file?name=" + encodeURIComponent(name));
-    loaded = f.text; area.value = f.text; btn.disabled = true;
+    loaded = f.text; etag = f.etag; area.value = f.text; area.disabled = false;
     meta.textContent = f.path; msg.className = "msg mute"; msg.textContent = f.exists ? "" : t("notCreated");
   };
-  area.addEventListener("input", () => { const dirty = area.value !== loaded; btn.disabled = !dirty; msg.className = "msg warn"; msg.textContent = dirty ? t("unsaved") : ""; });
+  const fail = e => { msg.className = "msg bad"; msg.textContent = e.message; };
+  area.addEventListener("input", () => { dirty = area.value !== loaded; btn.disabled = !dirty; msg.className = "msg warn"; msg.textContent = dirty ? t("unsaved") : ""; });
+  again.addEventListener("click", () => { if (dirty && !confirm(t("discard"))) return; load().catch(fail); });
   btn.addEventListener("click", async () => {
     btn.disabled = true;
-    try { const r = await api("/api/file", { method: "PUT", body: { name, text: area.value } }); loaded = area.value; msg.className = "msg ok"; msg.textContent = t("saved") + (r.backup ? " · " + t("backup") + ": " + r.backup : ""); }
-    catch (e) { msg.className = "msg bad"; msg.textContent = e.message; btn.disabled = false; }
+    try { const r = await api("/api/file", { method: "PUT", body: { name, text: area.value, etag } }); loaded = area.value; etag = r.etag; dirty = false; msg.className = "msg ok"; msg.textContent = t("saved") + (r.backup ? " · " + t("backup") + ": " + r.backup : ""); }
+    catch (e) { fail(e); btn.disabled = false; }
   });
-  root.append(meta, area, h("div", { class: "row" }, btn), msg);
-  return load().catch(e => { msg.className = "msg bad"; msg.textContent = e.message; });
+  root.append(meta, area, h("div", { class: "row" }, btn, again), msg);
+  return load().catch(fail);
 }
 
 async function viewCouncil(root) {
@@ -266,7 +279,7 @@ async function viewRules(root) {
   root.append(...head(t("rules"), t("rulesSub")));
   const names = ["rules.md", "owner.md", "lessons.md"], body = h("div", { class: "card" });
   const seg = h("div", { class: "seg row" });
-  const open = async n => { seg.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.n === n)); body.replaceChildren(); await editor(n, body); };
+  const open = async n => { if (dirty && !confirm(t("discard"))) return; seg.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.n === n)); body.replaceChildren(); await editor(n, body); };
   names.forEach(n => seg.append(h("button", { "data-n": n, onclick: () => open(n) }, n)));
   root.append(seg, body); await open(names[0]);
 }
@@ -296,6 +309,8 @@ async function render() {
   main.replaceChildren(body, h("p", { class: "mute" }, t("footer")));
 }
 document.getElementById("lang").addEventListener("click", () => {
+  if (dirty && !confirm(t("discard"))) return;
+  dirty = false;
   lang = lang === "ar" ? "en" : "ar";
   try { localStorage.setItem("maestro-lang", lang); } catch (e) {}
   render();
