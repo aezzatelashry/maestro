@@ -19,7 +19,9 @@ def intro():
         "«فكرة:» or `idea:`, or asks for a council («مجلس») or for ideas, use the skill's council mode. Subagent runs are "
         "logged automatically by a hook: do not log them by hand; rate them with "
         f"`{h.ledger_cmd()} rate --agent-id ID --outcome pass|rework|escalated|fail` once you "
-        "have judged them."
+        "have judged them. Whenever you ask the user anything or offer a next step (merge, run, delete, continue), "
+        "use the structured question tool with clickable choices, the recommended one first, instead of asking "
+        "them to type a reply; if that tool is unavailable, number the choices."
     )
 
 

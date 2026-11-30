@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.4.1 (2026-11-30)
+
+- **Choices, not typing.** The owner asked that anything the Maestro offers be a clickable choice, not a sentence to type back. The rule in `SKILL.md` section 6 now says so explicitly (every question and every offered next step goes through the structured question tool, recommendation first; numbered choices when the tool is not available), and the session-start hook puts the same instruction in the model's context at the start of every session. One test checks both texts.
+- **Not verified:** that the model follows it in a real session. It is an instruction, not an enforcement: a hook cannot make the model use a tool.
+
 ## 3.4.0 (2026-11-30)
 
 - **Ratings no longer lose rows.** `ledger.py rate` used to rewrite the whole `ledger.jsonl`, so a row appended at the same moment by the SubagentStop hook or `ledger.py add` was dropped (measured on the old code: 200 concurrent adds with 20 ratings lost 8 to 11 rows in each of three runs; the new code lost none). A rating is now an appended row (`type: rating`, with the target's line, time stamp and agent id) and the ledger file is never rewritten.

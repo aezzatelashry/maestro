@@ -259,3 +259,14 @@ def test_user_message_has_no_invisible_direction_marks():
     for name in ("hooklib.py", "session_start.py", "subagent_stop.py"):
         src = (Path(hooklib.__file__).parent / name).read_text(encoding="utf-8")
         assert chr(0x2066) not in src and chr(0x2069) not in src, name
+
+
+def test_session_context_tells_the_model_to_offer_choices_not_typing(tmp_path):
+    conductor_fixture(tmp_path)
+    ctx = json.loads(hook("session_start", {}, tmp_path).stdout)["hookSpecificOutput"]["additionalContext"]
+    assert "clickable choices" in ctx and "instead of asking them to type" in ctx
+    assert len(ctx) <= 3000
+    skill = (Path(hooklib.__file__).resolve().parents[2] / "skills" / "maestro" / "SKILL.md").read_text(
+        encoding="utf-8"
+    )
+    assert "بأداة الأسئلة المنظّمة" in skill and "ما تكتبش «قولّي كذا وأنا أعمل»" in skill
