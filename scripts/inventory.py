@@ -24,7 +24,8 @@ Skipped: folders whose name starts with "." (.staging, .trash), anything inside
 them, cache versions named *.tmp*, and older generation copies (<id>~g2, <id>~g3)
 inside one bucket: only the highest generation is counted, the rest are reported
 as stale_copies. The script cannot know which copy the app actually loads.
-"enabled" on a cli plugin comes from settings.json "enabledPlugins" when present,
+"enabled" on a plugin comes from settings.json "enabledPlugins" when present (key name@marketplace, or
+name@synced for a synced plugin; seen on a real install); a plugin without a key is counted as on,
 otherwise it is null (unknown).
 
 "worth a look" lists things that are easy to forget and that change what runs or where
@@ -395,13 +396,16 @@ def mcp_names(folder):
 def collect(home):
     home = Path(home)
     sources = []  # (kind, name, folder, extra row fields)
-    synced = home / "plugins" / "synced"
-    for bucket in safe_dirs(synced):
-        for folder, base, stale in newest_generations(safe_dirs(bucket)):
-            sources.append(("plugin", plugin_name(folder, base), folder, {"stale_copies": stale}))
     enabled_map = read_json(home / "settings.json").get("enabledPlugins")
     if not isinstance(enabled_map, dict):
         enabled_map = {}
+    synced = home / "plugins" / "synced"
+    for bucket in safe_dirs(synced):
+        for folder, base, stale in newest_generations(safe_dirs(bucket)):
+            name = plugin_name(folder, base)
+            flag = enabled_map.get(f"{name}@synced")  # the key Claude Code writes for a synced plugin
+            extra = {"stale_copies": stale, "enabled": flag if isinstance(flag, bool) else None}
+            sources.append(("plugin", name, folder, extra))
     installed = installed_paths(home)
     cli = {k: (v, 0) for k, v in installed.items()} if installed else cached_plugins(home)
     for key, (folder, other) in sorted(cli.items()):
@@ -431,6 +435,10 @@ def collect(home):
     user_servers = read_json(home.parent / ".claude.json").get("mcpServers")
     if isinstance(user_servers, dict) and user_servers:
         rows.append(row("user mcp", "user settings", [], [], sorted(n for n in user_servers if isinstance(n, str)), {}))
+    for name, data in settings_files(home):
+        servers = data.get("mcpServers")
+        if isinstance(servers, dict) and servers:
+            rows.append(row("user mcp", name, [], [], sorted(n for n in servers if isinstance(n, str)), {}))
     return sorted(rows, key=lambda r: (-r["desc_chars"], r["name"]))
 
 
@@ -492,6 +500,9 @@ def main(argv=None):
         "mcp_servers": sum(r["mcp_servers"] for r in rows),
         "session_start_hooks": len(starters),
     }
+    on = [r for r in rows if r["enabled"] is not False]  # None means settings do not say: counted as on
+    totals["on"] = {k: sum(r[k] for r in on) for k in ("skills", "desc_chars", "mcp_servers")}
+    totals["switched_off"] = sorted(r["name"] for r in rows if r["enabled"] is False)
     if args.json:
         print(
             json.dumps(
@@ -518,6 +529,12 @@ def main(argv=None):
         if r["hook_programs"]:
             print("    programs: " + ", ".join(f"{p['program']} ({p['events']})" for p in r["hook_programs"]))
     print(f"{'TOTAL':<34} {'':<15} {totals['skills']:>6} {totals['desc_chars']:>10} {totals['mcp_servers']:>4}")
+    if totals["switched_off"]:
+        on_t = totals["on"]
+        print(
+            f"{'not switched off':<34} {'':<15} {on_t['skills']:>6} {on_t['desc_chars']:>10} {on_t['mcp_servers']:>4}"
+        )
+        print(f"\nswitched off in settings ({len(totals['switched_off'])}): {', '.join(totals['switched_off'])}")
     if stale:
         print(
             f"\n{stale} older generation copies (~gN) were skipped; which copy the app loads is not visible from here."

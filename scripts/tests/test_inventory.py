@@ -57,6 +57,8 @@ def test_json_shape_counts_and_duplicates(tmp_path):
         "desc_chars": 11 + 20 + 10 + 5,
         "mcp_servers": 0,
         "session_start_hooks": 1,
+        "on": {"skills": 4, "desc_chars": 11 + 20 + 10 + 5, "mcp_servers": 0},
+        "switched_off": [],
     }
     assert data["duplicates"] == {"review": ["alpha", "beta"]}
     assert data["sources"][0]["name"] == "alpha"  # largest descriptions first
@@ -440,3 +442,28 @@ def test_read_only_with_settings_files(tmp_path):
     inv(tmp_path, home)
     inv(tmp_path, home, "--json")
     assert snapshot(tmp_path) == before
+
+
+def test_synced_plugin_switched_off_in_settings_is_marked_and_left_out_of_the_on_totals(tmp_path):
+    # shape seen on a real install: enabledPlugins = {"data@synced": false, "claude-mem@thedotmack": true, ...}
+    home = tmp_path / "h" / ".claude"
+    bucket = home / "plugins" / "synced" / "b1"
+    for name, n_servers in (("data", 2), ("figma", 1)):
+        folder = bucket / name
+        skill(folder, f"{name}-skill", "x" * 10)
+        put(folder / "plugin.json", {"name": name})
+        put(folder / ".mcp.json", {"mcpServers": {f"{name}-{i}": {"command": "c"} for i in range(n_servers)}})
+        hooked(folder)
+    put(
+        home / "settings.json",
+        {"enabledPlugins": {"data@synced": False}, "mcpServers": {"from-settings": {"url": "u"}}},
+    )
+    data, text = rows_of(tmp_path, home)[0], inv(tmp_path, home)
+    by = {r["name"]: r for r in data["sources"]}
+    assert by["data"]["enabled"] is False and by["figma"]["enabled"] is None
+    assert data["totals"]["skills"] == 2 and data["totals"]["mcp_servers"] == 4
+    assert data["totals"]["on"] == {"skills": 1, "desc_chars": 10, "mcp_servers": 2}
+    assert data["totals"]["switched_off"] == ["data"]
+    assert data["totals"]["session_start_hooks"] == 1, "a switched-off plugin does not run its hooks"
+    assert by["settings.json"]["kind"] == "user mcp" and by["settings.json"]["mcp_names"] == ["from-settings"]
+    assert "data (off)" in text and "switched off in settings (1): data" in text and "not switched off" in text

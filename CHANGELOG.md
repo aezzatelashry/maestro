@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.5.0 (2026-11-30)
+
+- **The inventory now looks at `settings.json` itself**, where the things that mattered most on the owner's machine were hiding. A new row lists the hooks registered there, by event, with short program labels (for example `orca-agent-hook.exe`, `node billion-context/claude-native-bootstrap.js`); a full command line is never printed. A new block, «worth a look», reports: an environment setting that redirects API traffic or sets a proxy (variable name and scheme, host and port only), a user-level MCP server that points at this computer (name, host and port), hooks in settings that run on every tool call, and a status-line command. A forgotten tool that had routed all API traffic through a local proxy would have been listed by this block.
+- **Switched-off plugins:** the inventory reads `enabledPlugins` for synced plugins too (key `name@synced`, the shape seen on the owner's machine), marks them `(off)`, and prints a second total for what is not switched off. MCP servers declared in `settings.json` are counted.
+- **3.4.2 on Windows, tried once** (owner's machine): the inventory listed terminal-installed plugins, counted MCP servers and skipped stale copies. After the owner moved 111 personal skills to an archive folder and switched off six plugins, the skills on disk went from 433 to 322 and the plugin MCP servers loaded by the app from 38 to 5 (the app's own reload line). These are counts, not a token measurement.
+- **Tested** on fake config folders, including one built from the owner's real examples; 10 new tests, among them that a password, a query key and a token planted in a URL and a hook command never reach the output.
+- **Not verified:** this version on Windows; single-quoted and PowerShell-style hook commands (the label may fall back to the first word); plugins without an `enabledPlugins` key are counted as on, which is an assumption.
+
 ## 3.4.2 (2026-11-30)
 
 - **Inventory accuracy** (`scripts/inventory.py`, found on the owner's Windows machine). It no longer counts temporary folders (`.staging`, `.trash`) as plugins, and older generation copies of one plugin (`~g2`, `~g3`) are counted once, with the number skipped; before, five plugins showed twice and the session-start hook count was doubled. It now also sees plugins installed from the terminal (under `plugins/cache`, through `installed_plugins.json` when it is there), marks them on or off from `settings.json` when that says so, lists plugins that are installed from two sources, and counts MCP servers per source by name only (no command, argument, environment value or address is ever printed). Marketplace catalogs are never counted. Still read-only.
