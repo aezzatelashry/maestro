@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.3.0 (2026-11-30)
+
+- **Control page** (`scripts/ui.py`, `scripts/ui/index.html`, `skills/maestro/references/ui.md`): a local web page to see and manage Maestro, started with `python3 scripts/ui.py` (`py -3 scripts\ui.py` on Windows) or by saying «لوحة الإدارة». Tabs: status (is it running: version, hooks, Python launcher, data folder, other plugins that run at session start), usage (the ledger, with filters and rating of unrated rows), council and ideas (edit `ideas.md`, read saved execution prompts), seats, your rules (edit `rules.md`, `owner.md`, `lessons.md`), agents and plugin inventory. Arabic right-to-left by default with an English switch.
+- **Local and narrow by design:** standard library only; the server listens on 127.0.0.1, needs a random token in the link, checks host and origin, sends a strict content-security policy, makes no outbound connection, writes only the four files above (a backup of the last 20 versions is kept before each save) and changes the ledger only by rating an unrated row through `ledger.py rate`.
+- **Tested:** 11 new tests (token, host and origin checks, file whitelist and traversal, backups, rate, roster, plans, no outbound code) and screenshots of every tab in both languages in Chromium on Linux.
+- **Not verified:** Windows (the page and `ui.py` have not been run there); a long session with the server left open; more than one project's ledger; the page in browsers other than Chromium.
+
 ## 3.2.0 (2026-11-29)
 
 - **Office seats** in `council-roster.md`, under «شغل المكتب»: submittals reviewer, consultant follow-up, ICT and low-current engineer, technical-office engineer, field user. The tender, client-evaluator and contracts seats already existed under documents and tenders and were not duplicated. A test checks that every seat has a question and no seat name repeats.

@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maestro</title>
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--ink:#1d1d1b;--mute:#6b6a65;--line:#e1dfd8;--accent:#c4552b;--ok:#2e7d4f;--warn:#b7791f;--bad:#c0392b;--chip:#efede7}
+@media (prefers-color-scheme:dark){:root{--bg:#171715;--card:#21211e;--ink:#f2f0ea;--mute:#a09e96;--line:#34332f;--accent:#e8774d;--ok:#5fbf86;--warn:#e0a94a;--bad:#ee7466;--chip:#2b2a26}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,"Segoe UI",Tahoma,sans-serif}
+header{position:sticky;top:0;background:var(--card);border-bottom:1px solid var(--line);z-index:2}
+.bar{max-width:1100px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{font-weight:700;font-size:18px;display:flex;align-items:center;gap:8px}
+.brand i{width:12px;height:12px;border-radius:50%;background:var(--accent);display:inline-block}
+nav{display:flex;gap:4px;flex-wrap:wrap;flex:1}
+nav button,.seg button{border:0;background:none;color:var(--mute);padding:7px 12px;border-radius:8px;font:inherit;cursor:pointer}
+nav button.on,.seg button.on{background:var(--chip);color:var(--ink);font-weight:600}
+nav button:hover,.seg button:hover{color:var(--ink)}
+.lang{border:1px solid var(--line);background:none;color:var(--ink);padding:5px 12px;border-radius:8px;cursor:pointer;font:inherit}
+main{max-width:1100px;margin:0 auto;padding:22px 16px 60px}
+h1{font-size:28px;margin:0 0 4px}
+h2{font-size:17px;margin:26px 0 10px}
+.sub{color:var(--mute);margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:14px}
+.hero{display:flex;gap:14px;align-items:center}
+.dot{width:16px;height:16px;border-radius:50%;flex:none}
+.dot.ok{background:var(--ok)}.dot.warn{background:var(--warn)}.dot.bad{background:var(--bad)}
+.hero b{font-size:20px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.tile .n{font-size:26px;font-weight:700}.tile .l{color:var(--mute);font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:start;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:600;font-size:13px}
+.wrap{overflow-x:auto}
+code,.mono{font-family:ui-monospace,Consolas,monospace;font-size:13px;direction:ltr;unicode-bidi:plaintext}
+.chip{display:inline-block;background:var(--chip);border-radius:999px;padding:1px 10px;font-size:12px;margin:1px 2px}
+.chip.ok{color:var(--ok)}.chip.bad{color:var(--bad)}.chip.warn{color:var(--warn)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+input[type=search],select,textarea{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit}
+input[type=search]{min-width:240px}
+textarea{width:100%;min-height:340px;font-family:ui-monospace,Consolas,monospace;font-size:13px;line-height:1.55;direction:auto}
+.btn{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:8px 16px;font:inherit;cursor:pointer}
+.btn.ghost{background:none;color:var(--ink);border:1px solid var(--line)}
+.btn.small{padding:2px 10px;font-size:12px}
+.btn:disabled{opacity:.5;cursor:default}
+.msg{margin:8px 0;font-size:14px}.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}.msg.warn{color:var(--warn)}
+.mute{color:var(--mute)}
+pre.plan{white-space:pre-wrap;direction:auto;font:13px/1.6 ui-monospace,Consolas,monospace;margin:0}
+.group{margin-top:20px}
+.check{display:flex;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.check:last-child{border:0}
+.check .s{width:20px;flex:none;font-weight:700}
+.s.ok{color:var(--ok)}.s.warn{color:var(--warn)}.s.bad{color:var(--bad)}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <div class="brand"><i></i>Maestro</div>
+  <nav id="nav"></nav>
+  <button class="lang" id="lang"></button>
+</div></header>
+<main id="main"></main>
+<script nonce="__NONCE__">
+"use strict";
+const TOKEN = "__TOKEN__";
+const I18N = {
+ ar: {
+  status:"الحالة", usage:"الاستهلاك", council:"المجلس والأفكار", seats:"المقاعد", rules:"قواعدي", agents:"الوكلاء والإضافات",
+  langBtn:"English", loading:"جارٍ التحميل…", error:"حصل خطأ", retry:"حدّث",
+  running:"المايسترو شغّال", partial:"المايسترو شغّال بس فيه ملاحظات", notrunning:"المايسترو مش شغّال",
+  statusSub:"فحص مباشر للتركيب على الجهاز ده.",
+  chkLayout:"مركّب كـ plugin (الـ hooks شغّالة بس بالشكل ده)", chkHooks:"الـ hooks المسجّلة", chkPy:"launcher بايثون يشتغل",
+  chkPyNote:"الأمر بيجرّب python3 ثم python ثم py -3، ويكفي واحد منهم.", chkData:"مجلد البيانات", chkLedger:"ملف السجل (ledger.jsonl)",
+  yes:"موجود", no:"مش موجود", version:"الإصدار", dataDir:"مجلد البيانات", pythonRun:"بايثون اللي شغّل الصفحة",
+  platform:"النظام", hookList:"أوامر الـ hooks", event:"الحدث", command:"الأمر",
+  otherSS:"إضافات تانية بتشتغل في بداية الجلسة", otherSSNote:"دي مش من المايسترو. بتضيف سطورها لبداية كل جلسة، وبعضها بيسجّل محتوى شغلك.",
+  noInv:"ما قدرتش أجرد الإضافات.",
+  dispatches:"التكليفات", tokens:"Tokens المنفّذين", firstPass:"نجاح من أول مرة", unrated:"بدون تقييم",
+  byTier:"حسب الموديل", byKind:"حسب الموديل والنوع", rowsT:"آخر الصفوف", model:"الموديل", kind:"النوع", n:"العدد", avg:"المتوسط",
+  outcome:"النتيجة", task:"المهمة", when:"الوقت", dur:"المدة (ث)", all:"الكل", rate:"قيّم", flagsT:"تنبيهات الـ ledger",
+  ledgerNote:"السجل بيعدّ شغل المنفّذين بس. tokens المايسترو نفسه مش فيه.", noLedger:"لسه مفيش ledger في مجلد البيانات.",
+  rateDone:"اتقيّم", cantRate:"من غير agent id",
+  ideas:"بنك الأفكار", plans:"برومبتات التنفيذ المحفوظة", noPlans:"مفيش برومبتات محفوظة.", pick:"اختار برومبت",
+  seatsSub:"المقاعد من references/council-roster.md. للإضافة والتعديل استخدم rules.md تحت «مقاعد المجلس».", search:"ابحث في المقاعد…",
+  seatName:"المقعد", looks:"بيبص على إيه", question:"سؤاله", seatCount:"مقعد",
+  rulesSub:"ملفاتك الشخصية في مجلد البيانات. كل حفظ بيعمل نسخة احتياطية الأول.",
+  save:"احفظ", saved:"اتحفظ", backup:"نسخة احتياطية", notCreated:"الملف لسه مش موجود، هيتنشأ أول مرة تحفظ.", unsaved:"فيه تعديل مش محفوظ",
+  agentsT:"الوكلاء المرفقين", agentName:"الاسم", effort:"المجهود", tools:"الأدوات", descr:"الوصف",
+  invT:"جرد المهارات والإضافات", src:"المصدر", skillsN:"المهارات", descChars:"حروف الأوصاف", hooksCol:"hooks",
+  footer:"الصفحة محلية على 127.0.0.1 ومفيش حاجة بتخرج من جهازك."
+ },
+ en: {
+  status:"Status", usage:"Usage", council:"Council & ideas", seats:"Seats", rules:"My rules", agents:"Agents & plugins",
+  langBtn:"العربية", loading:"Loading…", error:"Something went wrong", retry:"Refresh",
+  running:"Maestro is running", partial:"Maestro is running, with notes", notrunning:"Maestro is not running",
+  statusSub:"A live check of the install on this computer.",
+  chkLayout:"Installed as a plugin (hooks only run this way)", chkHooks:"Registered hooks", chkPy:"A Python launcher works",
+  chkPyNote:"The command tries python3, then python, then py -3; one is enough.", chkData:"Data folder", chkLedger:"Ledger file (ledger.jsonl)",
+  yes:"found", no:"not found", version:"Version", dataDir:"Data folder", pythonRun:"Python running this page",
+  platform:"Platform", hookList:"Hook commands", event:"Event", command:"Command",
+  otherSS:"Other plugins that run at session start", otherSSNote:"These are not part of Maestro. They add lines to every session start, and some record what you work on.",
+  noInv:"Could not inventory plugins.",
+  dispatches:"Dispatches", tokens:"Agent tokens", firstPass:"First-time pass", unrated:"Unrated",
+  byTier:"By model", byKind:"By model and kind", rowsT:"Latest rows", model:"Model", kind:"Kind", n:"Count", avg:"Average",
+  outcome:"Outcome", task:"Task", when:"When", dur:"Duration (s)", all:"All", rate:"Rate", flagsT:"Ledger flags",
+  ledgerNote:"The ledger counts subagent work only. Maestro's own tokens are not in it.", noLedger:"No ledger in the data folder yet.",
+  rateDone:"Rated", cantRate:"no agent id",
+  ideas:"Ideas bank", plans:"Saved execution prompts", noPlans:"No saved prompts.", pick:"Pick a prompt",
+  seatsSub:"Seats come from references/council-roster.md. To add or change seats use rules.md under «council seats».", search:"Search seats…",
+  seatName:"Seat", looks:"Looks at", question:"Its question", seatCount:"seats",
+  rulesSub:"Your personal files in the data folder. Every save makes a backup first.",
+  save:"Save", saved:"Saved", backup:"Backup", notCreated:"This file does not exist yet; it is created on the first save.", unsaved:"Unsaved changes",
+  agentsT:"Bundled agents", agentName:"Name", effort:"Effort", tools:"Tools", descr:"Description",
+  invT:"Skills and plugins inventory", src:"Source", skillsN:"Skills", descChars:"Description chars", hooksCol:"Hooks",
+  footer:"This page is local on 127.0.0.1; nothing leaves your computer."
+ }
+};
+let lang = "ar";
+try { lang = localStorage.getItem("maestro-lang") || "ar"; } catch (e) {}
+const t = k => (I18N[lang] && I18N[lang][k]) || k;
+const TABS = ["status", "usage", "council", "seats", "rules", "agents"];
+let tab = "status";
+try { tab = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "status"; } catch (e) {}
+
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === "class") el.className = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  return el;
+}
+async function api(path, opts) {
+  const o = Object.assign({ headers: {} }, opts);
+  o.headers["X-Maestro-Token"] = TOKEN;
+  if (o.body) { o.headers["Content-Type"] = "application/json"; o.body = JSON.stringify(o.body); }
+  const r = await fetch(path, o);
+  let data = {};
+  try { data = await r.json(); } catch (e) {}
+  if (!r.ok) throw new Error(data.error || r.status);
+  return data;
+}
+const fmt = n => (n == null ? "" : Number(n).toLocaleString("en-US"));
+const pct = x => (x == null ? "" : Math.round(x * 100) + "%");
+const table = (heads, rows) => h("div", { class: "wrap" }, h("table", {}, h("thead", {}, h("tr", {}, heads.map(x => h("th", {}, x)))), h("tbody", {}, rows.map(r => h("tr", {}, r.map(c => h("td", {}, c)))))));
+
+function renderNav() {
+  const nav = document.getElementById("nav");
+  nav.replaceChildren(...TABS.map(k => h("button", { class: k === tab ? "on" : "", onclick: () => { tab = k; location.hash = k; render(); } }, t(k))));
+  document.getElementById("lang").textContent = t("langBtn");
+}
+function head(title, sub) { return [h("h1", {}, title), h("p", { class: "sub" }, sub)]; }
+function errorBox(e) { return h("div", { class: "card" }, h("div", { class: "msg bad" }, t("error") + ": " + e.message)); }
+
+async function viewStatus(root) {
+  const s = await api("/api/status");
+  let inv = null;
+  try { inv = await api("/api/inventory"); } catch (e) {}
+  const hooksOk = ["SessionStart", "SubagentStop", "Stop"].every(ev => s.hooks.some(x => x.event === ev));
+  const pyOk = Object.values(s.python.launchers).some(Boolean);
+  const checks = [
+    [s.plugin_layout ? "ok" : "bad", t("chkLayout"), s.plugin_layout ? t("yes") : t("no")],
+    [hooksOk ? "ok" : "bad", t("chkHooks"), s.hooks.map(x => x.event).join(" · ")],
+    [pyOk ? "ok" : "bad", t("chkPy"), Object.entries(s.python.launchers).map(([k, v]) => k + (v ? " ✓" : " ✗")).join("   ") + "  " + t("chkPyNote")],
+    [s.data_dir_exists ? "ok" : "warn", t("chkData"), s.data_dir],
+    [s.files["ledger.jsonl"] != null ? "ok" : "warn", t("chkLedger"), s.files["ledger.jsonl"] != null ? fmt(s.files["ledger.jsonl"]) + " B" : t("no")]
+  ];
+  const bad = checks.some(c => c[0] === "bad"), warn = checks.some(c => c[0] === "warn");
+  const level = bad ? "bad" : warn ? "warn" : "ok";
+  root.append(
+    ...head(t("status"), t("statusSub")),
+    h("div", { class: "card hero" }, h("span", { class: "dot " + level }), h("div", {}, h("b", {}, t(bad ? "notrunning" : warn ? "partial" : "running")), h("div", { class: "mute" }, t("version") + " ", h("code", {}, s.version)))),
+    h("div", { class: "card" }, checks.map(c => h("div", { class: "check" }, h("span", { class: "s " + c[0] }, c[0] === "ok" ? "✓" : c[0] === "warn" ? "!" : "✗"), h("div", {}, h("b", {}, c[1]), h("div", { class: "mute mono" }, c[2]))))),
+    h("div", { class: "card" }, h("div", {}, t("pythonRun") + ": ", h("code", {}, s.python.running)), h("div", {}, t("platform") + ": ", h("code", {}, s.python.platform))),
+    h("h2", {}, t("hookList")),
+    h("div", { class: "card" }, table([t("event"), t("command")], s.hooks.map(x => [x.event, h("code", {}, x.command)])))
+  );
+  if (inv) {
+    const withSS = (inv.sources || []).filter(x => (x.hooks || []).some(hk => /SessionStart/i.test(typeof hk === "string" ? hk : JSON.stringify(hk))) && !/maestro/i.test(x.name));
+    if (withSS.length) root.append(h("h2", {}, t("otherSS")), h("p", { class: "mute" }, t("otherSSNote")), h("div", { class: "card" }, withSS.map(x => h("span", { class: "chip warn" }, x.name))));
+  }
+}
+
+async function viewUsage(root) {
+  const r = await api("/api/ledger");
+  root.append(...head(t("usage"), t("ledgerNote")));
+  if (r.missing) { root.append(h("div", { class: "card mute" }, t("noLedger"), " ", h("code", {}, r.ledger))); return; }
+  const rows = r.rows || [];
+  const unrated = rows.filter(x => x.outcome === "unrated").length;
+  root.append(h("div", { class: "tiles" },
+    [[t("dispatches"), fmt(r.dispatches)], [t("tokens"), fmt(r.total_tokens)], [t("firstPass"), pct(r.first_pass_rate)], [t("unrated"), fmt(unrated)]].map(([l, n]) => h("div", { class: "tile" }, h("div", { class: "n" }, n), h("div", { class: "l" }, l)))));
+  if ((r.flags || []).length) root.append(h("h2", {}, t("flagsT")), h("div", { class: "card" }, r.flags.map(f => h("div", {}, typeof f === "string" ? f : JSON.stringify(f)))));
+  root.append(h("h2", {}, t("byKind")), h("div", { class: "card" }, table([t("model"), t("kind"), t("n"), "pass", "rework", "escalated", "fail", t("tokens"), t("avg")],
+    (r.by_kind || []).map(k => [k.model, k.kind, k.n, k.pass, k.rework, k.escalated, k.fail, fmt(k.tokens), fmt(k.avg_tokens)]))));
+  const outcomes = [...new Set(rows.map(x => x.outcome))], models = [...new Set(rows.map(x => x.model))];
+  const fm = h("select", {}, h("option", { value: "" }, t("model") + ": " + t("all")), models.map(m => h("option", { value: m }, m)));
+  const fo = h("select", {}, h("option", { value: "" }, t("outcome") + ": " + t("all")), outcomes.map(m => h("option", { value: m }, m)));
+  const holder = h("div", { class: "card" }), msg = h("div", { class: "msg" });
+  const draw = () => {
+    const shown = rows.filter(x => (!fm.value || x.model === fm.value) && (!fo.value || x.outcome === fo.value)).slice(-200).reverse();
+    holder.replaceChildren(table([t("when"), t("model"), t("kind"), t("task"), t("tokens"), t("dur"), t("outcome")], shown.map(x => [
+      h("span", { class: "mono" }, (x.ts || "").replace("T", " ").slice(0, 16)), x.model, x.kind || x.role, x.task || "", fmt(x.tokens), x.duration_ms != null ? (x.duration_ms / 1000).toFixed(1) : "",
+      x.outcome === "unrated" ? (x.agent_id ? OUTCOMES.map(o => h("button", { class: "btn ghost small", title: t("rate"), onclick: async () => { try { const res = await api("/api/rate", { method: "POST", body: { agent_id: x.agent_id, outcome: o } }); msg.className = "msg ok"; msg.textContent = t("rateDone") + ": " + (res.message || o); x.outcome = o; draw(); } catch (e) { msg.className = "msg bad"; msg.textContent = e.message; } } }, o)) : h("span", { class: "chip warn" }, "unrated · " + t("cantRate"))) : h("span", { class: "chip " + (x.outcome === "pass" ? "ok" : "bad") }, x.outcome)
+    ])));
+  };
+  const OUTCOMES = ["pass", "rework", "escalated", "fail"];
+  fm.addEventListener("change", draw); fo.addEventListener("change", draw);
+  root.append(h("h2", {}, t("rowsT")), h("div", { class: "row" }, fm, fo), msg, holder);
+  draw();
+}
+
+function editor(name, root) {
+  const area = h("textarea", { spellcheck: "false" }), msg = h("div", { class: "msg" }), meta = h("div", { class: "mute mono" });
+  const btn = h("button", { class: "btn", disabled: true }, t("save"));
+  let loaded = "";
+  const load = async () => {
+    const f = await api("/api/file?name=" + encodeURIComponent(name));
+    loaded = f.text; area.value = f.text; btn.disabled = true;
+    meta.textContent = f.path; msg.className = "msg mute"; msg.textContent = f.exists ? "" : t("notCreated");
+  };
+  area.addEventListener("input", () => { const dirty = area.value !== loaded; btn.disabled = !dirty; msg.className = "msg warn"; msg.textContent = dirty ? t("unsaved") : ""; });
+  btn.addEventListener("click", async () => {
+    btn.disabled = true;
+    try { const r = await api("/api/file", { method: "PUT", body: { name, text: area.value } }); loaded = area.value; msg.className = "msg ok"; msg.textContent = t("saved") + (r.backup ? " · " + t("backup") + ": " + r.backup : ""); }
+    catch (e) { msg.className = "msg bad"; msg.textContent = e.message; btn.disabled = false; }
+  });
+  root.append(meta, area, h("div", { class: "row" }, btn), msg);
+  return load().catch(e => { msg.className = "msg bad"; msg.textContent = e.message; });
+}
+
+async function viewCouncil(root) {
+  root.append(...head(t("council"), ""));
+  root.append(h("h2", {}, t("ideas")));
+  const box = h("div", { class: "card" }); root.append(box);
+  await editor("ideas.md", box);
+  const p = await api("/api/plans");
+  root.append(h("h2", {}, t("plans")));
+  if (!p.plans.length) { root.append(h("div", { class: "card mute" }, t("noPlans"))); return; }
+  const pre = h("pre", { class: "plan" }), sel = h("select", {}, p.plans.map((x, i) => h("option", { value: i }, x.name)));
+  const show = () => { pre.textContent = p.plans[sel.value].text; };
+  sel.addEventListener("change", show); show();
+  root.append(h("div", { class: "card" }, h("div", { class: "row" }, sel), pre));
+}
+
+async function viewSeats(root) {
+  const r = await api("/api/roster");
+  const total = r.groups.reduce((a, g) => a + g.seats.length, 0);
+  root.append(...head(t("seats"), t("seatsSub") + " · " + total + " " + t("seatCount")));
+  const q = h("input", { type: "search", placeholder: t("search") }), out = h("div", {});
+  const draw = () => {
+    const needle = q.value.trim().toLowerCase();
+    out.replaceChildren(...r.groups.map(g => {
+      const seats = g.seats.filter(s => !needle || (s.name + s.looks_at + s.question).toLowerCase().includes(needle));
+      return seats.length ? h("div", { class: "group" }, h("h2", {}, g.group), h("div", { class: "card" }, table([t("seatName"), t("looks"), t("question")], seats.map(s => [h("b", {}, s.name), s.looks_at, s.question])))) : null;
+    }));
+  };
+  q.addEventListener("input", draw);
+  root.append(h("div", { class: "row" }, q), out); draw();
+}
+
+async function viewRules(root) {
+  root.append(...head(t("rules"), t("rulesSub")));
+  const names = ["rules.md", "owner.md", "lessons.md"], body = h("div", { class: "card" });
+  const seg = h("div", { class: "seg row" });
+  const open = async n => { seg.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.n === n)); body.replaceChildren(); await editor(n, body); };
+  names.forEach(n => seg.append(h("button", { "data-n": n, onclick: () => open(n) }, n)));
+  root.append(seg, body); await open(names[0]);
+}
+
+async function viewAgents(root) {
+  const s = await api("/api/status");
+  root.append(...head(t("agents"), ""), h("h2", {}, t("agentsT")),
+    h("div", { class: "card" }, table([t("agentName"), t("model"), t("effort"), t("tools"), t("descr")], s.agents.map(a => [h("code", {}, "elashry-maestro:" + a.name), a.model, a.effort, h("span", { class: "mono" }, a.tools || "—"), a.description]))));
+  root.append(h("h2", {}, t("invT")));
+  try {
+    const inv = await api("/api/inventory");
+    root.append(h("div", { class: "card" }, table([t("src"), t("skillsN"), t("descChars"), t("hooksCol")], (inv.sources || []).map(x => [x.name + " (" + x.kind + ")", fmt(x.skills), fmt(x.desc_chars), (x.hooks || []).map(hk => h("span", { class: "chip" }, typeof hk === "string" ? hk : (hk.event || JSON.stringify(hk))))]))));
+  } catch (e) { root.append(h("div", { class: "card mute" }, t("noInv") + " " + e.message)); }
+}
+
+const VIEWS = { status: viewStatus, usage: viewUsage, council: viewCouncil, seats: viewSeats, rules: viewRules, agents: viewAgents };
+let token = 0;
+async function render() {
+  document.documentElement.lang = lang; document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  renderNav();
+  const mine = ++token, root = h("div", {}, h("p", { class: "mute" }, t("loading")));
+  const main = document.getElementById("main");
+  main.replaceChildren(root);
+  const body = h("div", {});
+  try { await VIEWS[tab](body); } catch (e) { body.replaceChildren(errorBox(e)); }
+  if (mine !== token) return;
+  main.replaceChildren(body, h("p", { class: "mute" }, t("footer")));
+}
+document.getElementById("lang").addEventListener("click", () => {
+  lang = lang === "ar" ? "en" : "ar";
+  try { localStorage.setItem("maestro-lang", lang); } catch (e) {}
+  render();
+});
+render();
+</script>
+</body>
+</html>

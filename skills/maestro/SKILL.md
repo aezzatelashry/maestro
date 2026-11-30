@@ -200,6 +200,7 @@ description: The strongest available model plans, directs and reviews; smaller m
 | الخطة بس | «ورّيني الخطة الأول»: وقّف بعد التقسيم وجدول التوجيه، ما تصرفش على منفّذين، واستنى الموافقة | الفقرة 2 |
 | الاستهلاك | «صرفنا قد إيه» | `references/watch.md` |
 | اللوحة | «ورّيني اللوحة» | `references/dashboard.md` |
+| لوحة الإدارة | «لوحة الإدارة»، «افتح صفحة المايسترو»: صفحة محلية بتدير منها الحالة والسجل والأفكار والقواعد | `references/ui.md` |
 | الجرد | «جهّز الإضافات» أو «جرد الإضافات» | `references/audit.md` |
 | ملف المالك | «ورّيني ملفي» | `references/owner.md` |
 | التحديث | «حدّث المايسترو» | `references/evolve.md` |
