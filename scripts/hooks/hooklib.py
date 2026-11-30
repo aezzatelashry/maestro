@@ -121,27 +121,80 @@ def emit(obj):
     sys.stdout.flush()
 
 
-def ledger_lines(cdir):
+RATING = "rating"
+UNRATED = "unrated"
+OUTCOMES = ("pass", "rework", "escalated", "fail")
+
+
+def split_lines(data):
+    """Ledger lines, split on \\n only (a trailing newline adds no line), so line numbers are the same everywhere."""
+    if isinstance(data, bytes):
+        data = data.decode("utf-8", errors="replace")
+    lines = data.split("\n")
+    if lines and lines[-1] == "":
+        lines.pop()
+    return lines
+
+
+def read_ledger_lines(path):
     try:
-        return (cdir / "ledger.jsonl").read_text(encoding="utf-8", errors="replace").splitlines()
+        return split_lines(Path(path).read_bytes())
     except OSError:
         return None
 
 
-def ledger_rows(lines):
-    rows = []
-    for line in lines or []:
-        try:
-            r = json.loads(line)
-        except ValueError:
+def ledger_lines(cdir):
+    return read_ledger_lines(cdir / "ledger.jsonl")
+
+
+def merge_ledger(lines):
+    """The one merged view of a ledger, used by every reader.
+
+    Returns (entries, bad, applied). entries: [(line_number, row)] of dispatch rows only, rating rows left
+    out, each row a copy whose outcome is the merged outcome. bad: non-blank lines that are not JSON.
+    applied: {target_line: rating_line} for every dispatch row a rating row changed.
+
+    A rating row {"type": "rating", "line": N, "outcome": O, "agent_id"?} applies to the dispatch row at line N
+    when that row's own stored outcome is "unrated" and no earlier rating applied to it (first rating wins);
+    if both carry an agent_id and they differ, it is ignored. Unknown or malformed rating rows are ignored.
+    Rows rated in place (an old ledger) already carry their outcome and read as they always did.
+    """
+    entries, by_line, applied, bad = [], {}, {}, 0
+    for n, raw in enumerate(lines or [], 1):
+        if isinstance(raw, bytes):
+            raw = raw.decode("utf-8", errors="replace")
+        if not raw.strip():
             continue
-        if isinstance(r, dict):
-            rows.append(r)
-    return rows
+        try:
+            r = json.loads(raw)
+        except ValueError:
+            bad += 1
+            continue
+        if not isinstance(r, dict):
+            continue
+        if r.get("type") != RATING:
+            row = dict(r)
+            entries.append((n, row))
+            by_line[n] = row
+            continue
+        t = r.get("line")
+        target = by_line.get(t) if isinstance(t, int) and not isinstance(t, bool) else None
+        if target is None or r.get("outcome") not in OUTCOMES or target.get("outcome") != UNRATED:
+            continue
+        if target.get("agent_id") and r.get("agent_id") and target["agent_id"] != r["agent_id"]:
+            continue
+        target["outcome"] = r["outcome"]
+        applied[t] = n
+    return entries, bad, applied
+
+
+def ledger_rows(lines):
+    """Dispatch rows with their merged outcome (rating rows are not dispatches)."""
+    return [r for _, r in merge_ledger(lines)[0]]
 
 
 def count_unrated(lines):
-    return sum(1 for r in ledger_rows(lines) if r.get("outcome") == "unrated")
+    return sum(1 for r in ledger_rows(lines) if r.get("outcome") == UNRATED)
 
 
 def read_state(cdir):

@@ -239,7 +239,11 @@ def test_add_new_fields(tmp_path):
     assert row["cache_read_tokens"] == 4 and row["outcome"] == "unrated"
 
 
-def test_rate_changes_only_unrated_and_preserves_bytes(tmp_path):
+def merged_rows(f):
+    return json.loads(run(LEDGER, "report", "--json", "--file", f).stdout)["rows"]
+
+
+def test_rate_appends_rating_rows_and_never_rewrites(tmp_path):
     lines = [
         raw_row(1, "pass"),
         "not json at all",
@@ -249,20 +253,24 @@ def test_rate_changes_only_unrated_and_preserves_bytes(tmp_path):
         raw_row(4, "fail"),
     ]
     f = write_ledger(tmp_path, lines)
-    before = f.read_bytes().split(b"\n")
+    before = f.read_bytes()
     r = run(LEDGER, "rate", "--agent-id", "ag2", "--outcome", "rework", "--file", f)
-    assert r.returncode == 0 and "1 row(s) changed" in r.stdout
-    after = f.read_bytes().split(b"\n")
-    assert [i for i in range(len(before)) if before[i] != after[i]] == [2]
-    assert json.loads(after[2])["outcome"] == "rework"
+    assert r.returncode == 0 and "1 row(s) changed" in r.stdout and "rated rework: line 3" in r.stdout
+    after = f.read_bytes()
+    assert after.startswith(before) and len(after.splitlines()) == len(before.splitlines()) + 1
+    rating = json.loads(after[len(before) :])
+    assert rating["type"] == "rating" and rating["line"] == 3 and rating["outcome"] == "rework"
+    assert rating["agent_id"] == "ag2" and rating["ts"]
+    assert [x["outcome"] for x in merged_rows(f)] == ["pass", "rework", "unrated", "fail"]
     r = run(LEDGER, "rate", "--agent-id", "ag2", "--outcome", "pass", "--file", f)
-    assert "already rated" in r.stdout and "0 row(s) changed" in r.stdout
-    assert json.loads(f.read_bytes().split(b"\n")[2])["outcome"] == "rework"
+    assert "already rated rework" in r.stdout and "0 row(s) changed" in r.stdout
+    assert merged_rows(f)[1]["outcome"] == "rework"
     r = run(LEDGER, "rate", "--last", 3, "--outcome", "escalated", "--file", f)
     assert "1 row(s) changed" in r.stdout and "already rated" in r.stdout
-    assert json.loads(f.read_bytes().split(b"\n")[4])["outcome"] == "escalated"
+    assert [x["outcome"] for x in merged_rows(f)] == ["pass", "rework", "escalated", "fail"]
     r = run(LEDGER, "rate", "--agent-id", "nobody", "--outcome", "pass", "--file", f)
     assert r.returncode == 0 and "nothing matched" in r.stdout
+    assert list(tmp_path.glob("*.tmp")) == []
 
 
 def test_unrated_listing(tmp_path):

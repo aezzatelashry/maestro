@@ -18,7 +18,15 @@ Row fields. Always: ts, model, role, kind, tokens, duration_ms, outcome, task.
 Optional: project (folder name, set by the hooks), agent_id, source ("hook" | "manual"), input_tokens, output_tokens,
 cache_write_tokens, cache_read_tokens, final_context_tokens, messages.
 outcome is pass | rework | escalated | fail, or "unrated" (logged by a hook, not
-judged yet; `rate` changes it, `report` leaves it out of pass rates and flags).
+judged yet; `report` leaves it out of pass rates and flags).
+
+The ledger is append-only: `rate` never rewrites it (a rewrite could drop a row a hook appends at
+the same moment). It appends a rating row instead,
+  {"type": "rating", "ts": ..., "line": <1-based line of the dispatch row>, "outcome": ..., "agent_id": ...}
+and every reader merges it into the dispatch row (hooklib.merge_ledger): the first rating of an
+unrated row wins, a rating whose agent_id differs from the row's is ignored, and a rating row is
+never counted as a dispatch. Rows rated in place by older versions read as they always did.
+Hook rows may also carry session_id.
 
 `tokens` in a manual row (copied from a completion notice) is only the size of the
 subagent's FINAL request, not the work of the whole run. In a hook row `tokens` =
@@ -42,8 +50,12 @@ import tempfile
 from collections import defaultdict
 from pathlib import Path
 
-OUTCOMES = ("pass", "rework", "escalated", "fail")
-UNRATED = "unrated"
+sys.path.insert(0, str(Path(__file__).resolve().parent / "hooks"))  # same folder layout in both installs
+
+import hooklib  # the merge of ratings into dispatch rows lives there: one copy for hooks and CLI
+
+OUTCOMES = hooklib.OUTCOMES
+UNRATED = hooklib.UNRATED
 ADD_OUTCOMES = (*OUTCOMES, UNRATED)
 SOURCES = ("hook", "manual")
 NUM_FIELDS = (
@@ -134,14 +146,8 @@ def cmd_add(a):
 def load(path, last):
     if not path.exists():
         return [], 0
-    rows, bad = [], 0
-    for line in path.read_text(encoding="utf-8").splitlines():
-        if not line.strip():
-            continue
-        try:
-            rows.append(json.loads(line))
-        except json.JSONDecodeError:
-            bad += 1
+    entries, bad, _ = hooklib.merge_ledger(hooklib.split_lines(path.read_bytes()))
+    rows = [r for _, r in entries]
     return (rows[-last:] if last else rows), bad
 
 
@@ -391,19 +397,6 @@ def cmd_report(a):
         print(f"  none (rates are only judged from {MIN_SAMPLE} dispatches of a kind upward)")
 
 
-def parse_line(raw):
-    """Row dict from one ledger line (bytes or str), or None if blank/unreadable."""
-    if isinstance(raw, bytes):
-        raw = raw.decode("utf-8", errors="replace")
-    if not raw.strip():
-        return None
-    try:
-        row = json.loads(raw)
-    except json.JSONDecodeError:
-        return None
-    return row if isinstance(row, dict) else None
-
-
 def write_atomic(path, data):
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=path.name, suffix=".tmp")
     try:
@@ -416,34 +409,45 @@ def write_atomic(path, data):
         raise
 
 
+def append_line(path, line):
+    """Append one line with a single unbuffered write, so concurrent appends do not interleave."""
+    with path.open("ab", buffering=0) as f:
+        f.write(line)
+
+
 def cmd_rate(a):
     path = ledger_path(a.file)
     if not path.is_file():
         print(f"no ledger at {path}: nothing matched")
         return 0
-    lines = path.read_bytes().split(b"\n")
-    parsed = [(i, parse_line(raw)) for i, raw in enumerate(lines)]
-    parsed = [(i, r) for i, r in parsed if r is not None]
+    data = path.read_bytes()
+    entries, _, _ = hooklib.merge_ledger(hooklib.split_lines(data))
     if a.agent_id:
-        targets = [(i, r) for i, r in parsed if r.get("agent_id") == a.agent_id]
+        targets = [(n, r) for n, r in entries if r.get("agent_id") == a.agent_id]
     else:
-        targets = parsed[-a.last :] if a.last > 0 else []
+        targets = entries[-a.last :] if a.last > 0 else []
     if not targets:
         print("nothing matched: no row changed")
         return 0
     changed = 0
-    for i, r in targets:
-        who = f"line {i + 1} ({r.get('model', '?')}/{r.get('kind', '?')}, {r.get('agent_id') or 'no agent id'})"
+    glue = b"\n" if data and not data.endswith(b"\n") else b""  # a hand-edited file may lack the last newline
+    for n, r in targets:
+        who = f"line {n} ({r.get('model', '?')}/{r.get('kind', '?')}, {r.get('agent_id') or 'no agent id'})"
         if r.get("outcome") != UNRATED:
             print(f"already rated {r.get('outcome')}, left alone: {who}")
             continue
-        r["outcome"] = a.outcome
-        cr = b"\r" if lines[i].endswith(b"\r") else b""
-        lines[i] = json.dumps(r, ensure_ascii=False).encode("utf-8") + cr
+        rating = {
+            "type": hooklib.RATING,
+            "ts": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+            "line": n,
+            "outcome": a.outcome,
+        }
+        if r.get("agent_id"):
+            rating["agent_id"] = r["agent_id"]
+        append_line(path, glue + json.dumps(rating, ensure_ascii=False).encode("utf-8") + b"\n")
+        glue = b""
         changed += 1
         print(f"rated {a.outcome}: {who}")
-    if changed:
-        write_atomic(path, b"\n".join(lines))
     print(f"{changed} row(s) changed")
     return 0
 
@@ -452,9 +456,9 @@ def cmd_unrated(a):
     path = ledger_path(a.file)
     if not path.is_file():
         return 0
-    for n, raw in enumerate(path.read_bytes().split(b"\n"), 1):
-        r = parse_line(raw)
-        if r is None or r.get("outcome") != UNRATED:
+    entries, _, _ = hooklib.merge_ledger(hooklib.split_lines(path.read_bytes()))
+    for n, r in entries:
+        if r.get("outcome") != UNRATED:
             continue
         print(
             f"{n}  {r.get('ts', '?')}  {r.get('model', '?')}  {r.get('kind', '?')}  "
@@ -484,21 +488,22 @@ def cmd_export_store(a):
     state_path = path.parent / "state.json"
     state = read_state(state_path)
     synced = state.get("synced_lines", 0)
-    lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    lines = hooklib.split_lines(path.read_bytes())
     if a.all or not isinstance(synced, int) or not 0 <= synced <= len(lines):
         synced = 0
     fallback_project = path.resolve().parent.parent.parent.name
+    entries, _, applied = hooklib.merge_ledger(lines)
+    # new dispatch rows, plus older rows a newer rating row changed (same doc_id, so the store row is replaced)
+    due = {n for n, _ in entries if n > synced}
+    due |= {t for t, rating_line in applied.items() if t <= synced < rating_line}
     writes = []
-    for n, raw in enumerate(lines, 1):
-        if n <= synced:
-            continue
-        r = parse_line(raw)
-        if r is None:
+    for n, r in entries:
+        if n not in due:
             continue
         data = {"ts": r.get("ts", ""), "project": r.get("project") or fallback_project}
         for k in ("model", "role", "kind", "tokens", "duration_ms", "outcome", "task"):
             data[k] = r.get(k, 0 if k in ("tokens", "duration_ms") else "")
-        for k in ("agent_id", "source", *NUM_FIELDS):
+        for k in ("agent_id", "source", "session_id", *NUM_FIELDS):
             if k in r:
                 data[k] = r[k]
         writes.append(

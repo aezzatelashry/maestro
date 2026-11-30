@@ -3,6 +3,7 @@ import json
 import threading
 from urllib.parse import urlsplit
 
+import hooklib
 import pytest
 import ui
 
@@ -134,7 +135,9 @@ def test_ledger_missing_then_report_and_rate(served):
     assert call(s, "POST", "/api/rate", {"agent_id": "agent-1", "outcome": "bogus"})[0] == 400
     assert call(s, "POST", "/api/rate", {"agent_id": "a b;rm", "outcome": "pass"})[0] == 400
     assert call(s, "POST", "/api/rate", {"agent_id": "agent-1", "outcome": "pass"})[0] == 200
-    assert json.loads((s["home"] / "ledger.jsonl").read_text(encoding="utf-8"))["outcome"] == "pass"
+    code, data, _ = call(s, "GET", "/api/ledger")  # the merged view, not the stored row
+    assert data["dispatches"] == 1 and data["rows"][0]["outcome"] == "pass" and data["unrated"] == 0
+    assert len((s["home"] / "ledger.jsonl").read_text(encoding="utf-8").splitlines()) == 2
 
 
 def test_roster_and_plans(served):
@@ -232,9 +235,7 @@ def test_concurrent_ratings_and_saves_lose_nothing(served):
     threads = [threading.Thread(target=rate_one, args=(i,)) for i in range(20)]
     [th.start() for th in threads]
     [th.join() for th in threads]
-    saved = [
-        json.loads(line)["outcome"] for line in (s["home"] / "ledger.jsonl").read_text(encoding="utf-8").splitlines()
-    ]
+    saved = [r["outcome"] for r in hooklib.ledger_rows(hooklib.read_ledger_lines(s["home"] / "ledger.jsonl"))]
     assert results == [200] * 20 and saved == ["pass"] * 20
 
 

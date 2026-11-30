@@ -39,6 +39,9 @@ def main(payload, cdir):
     }
     if agent_id:
         row["agent_id"] = agent_id
+    session_id = payload.get("session_id")
+    if isinstance(session_id, str) and session_id:
+        row["session_id"] = session_id
     row["source"] = "hook"
     for k in (
         "input_tokens",

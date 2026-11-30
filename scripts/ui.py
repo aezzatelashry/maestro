@@ -40,7 +40,7 @@ OUTCOMES = ("pass", "rework", "escalated", "fail")
 MAX_BYTES = 200_000
 MAX_ROWS = 500  # rows sent to the page; ledger.py report --json itself returns only the last 50
 KEEP_BACKUPS = 20
-WRITE_LOCK = threading.Lock()  # one write at a time: saves and ratings rewrite whole files
+WRITE_LOCK = threading.Lock()  # one write at a time: saves rewrite whole files, ratings append
 PLAN_NAME = re.compile(r"^[\w.-]{1,100}\.md$")
 AGENT_ID = re.compile(r"^[\w.-]{1,80}$")
 
@@ -142,19 +142,8 @@ def status():
 
 
 def ledger_rows(path):
-    rows = []
-    try:
-        lines = path.read_bytes().splitlines()
-    except OSError:
-        return rows
-    for raw in lines:
-        try:
-            row = json.loads(raw.decode("utf-8"))
-        except ValueError:
-            continue
-        if isinstance(row, dict):
-            rows.append(row)
-    return rows[-MAX_ROWS:]
+    """Dispatch rows with their merged outcome (rating rows are not dispatches), the last MAX_ROWS."""
+    return (hooklib.ledger_rows(hooklib.read_ledger_lines(path)))[-MAX_ROWS:]
 
 
 def ledger_report():
