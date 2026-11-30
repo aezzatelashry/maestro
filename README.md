@@ -476,7 +476,7 @@ On Windows the launcher is `py -3`: `"command":"py -3 \"<path to plugin>/scripts
 From the 3.6.0 changelog:
 
 - **Tests:** 156 automated tests on Linux, plus `ruff check` and `ruff format --check`.
-- **Windows:** exercised on one Windows 11 machine only (hooks, session-start line, ledger rating, inventory). The control page was started there but not systematically tested. Concurrent appends to the ledger from several processes are not guaranteed to be atomic on Windows.
+- **Windows:** exercised on one Windows 11 machine only (hooks, session-start line, ledger rating, inventory). The control page has not been tested on Windows. Concurrent appends to the ledger from several processes are not guaranteed to be atomic on Windows.
 - **Not verified:** the control page in browsers other than Chromium or over a long session; the acceptance reviewer of the full council size; the Fable coverage figure on a ledger with many sessions; hook commands written in PowerShell syntax or with single quotes in the inventory (the label may fall back to the first word); the SessionStart hook in a fresh cloud session.
 - **By design:** hooks record and inform; they cannot make the model use a tool or follow a rule.
 
@@ -488,7 +488,7 @@ Listed as not verified in earlier releases, and not reported as checked since: h
 من CHANGELOG بتاع 3.6.0:
 
 - **الاختبارات:** 156 اختبار آلي على Linux، ومعاهم `ruff check` و`ruff format --check`.
-- **ويندوز:** اتجرّب على جهاز Windows 11 واحد بس (الـ hooks وسطر أول الجلسة وتقييم السجل والجرد). صفحة الإدارة اشتغلت هناك بس ما اتختبرتش بشكل منظّم. الإضافة للسجل من أكتر من عملية في نفس الوقت مش مضمون إنها atomic على ويندوز.
+- **ويندوز:** اتجرّب على جهاز Windows 11 واحد بس (الـ hooks وسطر أول الجلسة وتقييم السجل والجرد). صفحة الإدارة ما اتجرّبتش على ويندوز. الإضافة للسجل من أكتر من عملية في نفس الوقت مش مضمون إنها atomic على ويندوز.
 - **ما اتجرّبش:** صفحة الإدارة في متصفحات غير Chromium أو في جلسة طويلة؛ مراجع القبول في حجم المجلس الكامل؛ رقم تغطية Fable على سجل فيه جلسات كتير؛ أوامر hooks مكتوبة بصيغة PowerShell أو بعلامات اقتباس مفردة في الجرد (الاسم ممكن يرجع لأول كلمة)؛ hook بداية الجلسة في جلسة سحابية جديدة.
 - **بالتصميم:** الـ hooks بتسجّل وبتبلّغ، لكن ما تقدرش تخلّي الموديل يستخدم أداة أو يمشي على قاعدة.
 

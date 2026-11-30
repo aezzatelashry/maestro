@@ -35,7 +35,7 @@ The first release since 3.1.0. It adds a local control page, makes the dispatch 
 ### Verification and known limitations
 
 - **Tests:** 156 automated tests on Linux, plus `ruff check` and `ruff format --check`.
-- **Windows:** the hooks, the session-start line, ledger rating and the inventory were each exercised on one Windows 11 machine with Claude Code 2.1.332. The control page was started there but not systematically tested. Concurrent appends to the ledger from several processes are not guaranteed to be atomic on Windows.
+- **Windows:** the hooks, the session-start line, ledger rating and the inventory were each exercised on one Windows 11 machine with Claude Code 2.1.332. The control page has not been tested on Windows. Concurrent appends to the ledger from several processes are not guaranteed to be atomic on Windows.
 - **Not verified:** the control page in browsers other than Chromium or over a long session; the acceptance reviewer of the full council size; the coverage figure on a ledger with many sessions; hook commands written in PowerShell syntax or with single quotes in the inventory (the label may fall back to the first word); the SessionStart hook in a fresh cloud session.
 - **By design:** hooks record and inform, they cannot make the model use a tool or follow a rule. The coverage line reads zero when the session itself runs on the strongest model or uses the advisor.
 
