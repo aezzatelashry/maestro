@@ -19,6 +19,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -36,6 +37,7 @@ EDITABLE = ("rules.md", "owner.md", "lessons.md", "ideas.md")
 OUTCOMES = ("pass", "rework", "escalated", "fail")
 MAX_BYTES = 200_000
 KEEP_BACKUPS = 20
+WRITE_LOCK = threading.Lock()  # one write at a time: saves and ratings rewrite whole files
 PLAN_NAME = re.compile(r"^[\w.-]{1,100}\.md$")
 AGENT_ID = re.compile(r"^[\w.-]{1,80}$")
 
@@ -52,8 +54,9 @@ def data_dir():
 
 def run_script(name, *args):
     cmd = [sys.executable, str(SCRIPTS / name), *args]
+    env = {**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}  # Windows stdout is ANSI by default
     try:
-        p = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", timeout=30, check=False)
+        p = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", timeout=30, check=False, env=env)
     except (OSError, subprocess.SubprocessError) as exc:
         return 1, "", str(exc)
     return p.returncode, p.stdout, p.stderr
@@ -147,7 +150,8 @@ def rate(agent_id, outcome):
         raise HttpError(400, "bad agent id")
     if outcome not in OUTCOMES:
         raise HttpError(400, "bad outcome")
-    code, out, err = run_script("ledger.py", "rate", "--agent-id", agent_id, "--outcome", outcome)
+    with WRITE_LOCK:
+        code, out, err = run_script("ledger.py", "rate", "--agent-id", agent_id, "--outcome", outcome)
     if code != 0:
         raise HttpError(500, (err or out).strip()[:300])
     return {"message": out.strip().splitlines()[-1] if out.strip() else ""}
@@ -180,11 +184,23 @@ def file_payload(name):
     if name not in EDITABLE:
         raise HttpError(404, "unknown file")
     p = data_dir() / name
-    text = read_text(p)
+    try:
+        text = p.read_bytes().decode("utf-8")
+    except FileNotFoundError:
+        text = None
+    except UnicodeDecodeError as exc:
+        raise HttpError(415, f"{name} is not UTF-8; open it in an editor and save it as UTF-8 first") from exc
+    except OSError as exc:
+        raise HttpError(500, str(exc)) from exc
     return {"name": name, "path": str(p), "exists": text is not None, "text": text or ""}
 
 
 def save_file(name, text):
+    with WRITE_LOCK:
+        return _save_file(name, text)
+
+
+def _save_file(name, text):
     if name not in EDITABLE:
         raise HttpError(404, "unknown file")
     if not isinstance(text, str):
@@ -195,6 +211,8 @@ def save_file(name, text):
     d = data_dir()
     d.mkdir(parents=True, exist_ok=True)
     target = d / name
+    if target.is_symlink():
+        target = target.resolve()  # keep the link: write through it
     backup = None
     if target.is_file():
         folder = d / "backups"
@@ -205,7 +223,7 @@ def save_file(name, text):
         old = sorted(folder.glob(f"{name}.*.bak"))
         for extra in old[:-KEEP_BACKUPS]:
             extra.unlink(missing_ok=True)
-    fd, tmp = tempfile.mkstemp(dir=d, prefix=f".{name}.", suffix=".tmp")
+    fd, tmp = tempfile.mkstemp(dir=target.parent, prefix=f".{name}.", suffix=".tmp")
     try:
         with os.fdopen(fd, "wb") as fh:
             fh.write(data)
@@ -274,6 +292,8 @@ def make_handler(token, nonce, port):
                 size = int(self.headers.get("Content-Length", "0"))
             except ValueError as exc:
                 raise HttpError(400, "bad length") from exc
+            if size < 0:
+                raise HttpError(400, "bad length")
             if size > MAX_BYTES * 2:
                 raise HttpError(413, "too large")
             try:

@@ -170,3 +170,85 @@ def test_server_makes_no_outbound_connections():
         'src="http',
     ):
         assert needle not in src, needle
+
+
+def test_symlinked_file_is_written_through_and_stays_a_link(served, tmp_path_factory):
+    import os
+
+    real = tmp_path_factory.mktemp("dotfiles") / "owner.md"
+    real.write_text("old\n", encoding="utf-8")
+    link = served["home"] / "owner.md"
+    try:
+        os.symlink(real, link)
+    except (OSError, NotImplementedError):
+        pytest.skip("symlinks not available")
+    assert call(served, "PUT", "/api/file", {"name": "owner.md", "text": "new\n"})[0] == 200
+    assert link.is_symlink() and real.read_text(encoding="utf-8") == "new\n"
+
+
+def test_non_utf8_file_is_refused_not_corrupted(served):
+    (served["home"] / "rules.md").write_bytes("قاعدة".encode("cp1256"))
+    code, data, _ = call(served, "GET", "/api/file?name=rules.md")
+    assert code == 415 and "UTF-8" in data["error"]
+
+
+def test_negative_content_length_is_rejected(served):
+    conn = http.client.HTTPConnection("127.0.0.1", served["port"], timeout=5)
+    conn.putrequest("PUT", "/api/file")
+    for k, v in {
+        "Host": f"127.0.0.1:{served['port']}",
+        "X-Maestro-Token": served["token"],
+        "Content-Type": "application/json",
+        "Content-Length": "-1",
+    }.items():
+        conn.putheader(k, v)
+    conn.endheaders()
+    assert conn.getresponse().status == 400
+    conn.close()
+
+
+def test_concurrent_ratings_and_saves_lose_nothing(served):
+    s = served
+    rows = [
+        {
+            "ts": "2026-11-30T08:00:00+00:00",
+            "model": "haiku",
+            "role": "runner",
+            "kind": "t",
+            "tokens": 1,
+            "duration_ms": 1,
+            "outcome": "unrated",
+            "task": f"t{i}",
+            "agent_id": f"a{i}",
+        }
+        for i in range(20)
+    ]
+    (s["home"] / "ledger.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+    results = []
+
+    def rate_one(i):
+        results.append(call(s, "POST", "/api/rate", {"agent_id": f"a{i}", "outcome": "pass"})[0])
+
+    threads = [threading.Thread(target=rate_one, args=(i,)) for i in range(20)]
+    [th.start() for th in threads]
+    [th.join() for th in threads]
+    saved = [
+        json.loads(line)["outcome"] for line in (s["home"] / "ledger.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    assert results == [200] * 20 and saved == ["pass"] * 20
+
+
+def test_child_scripts_run_with_utf8_output(monkeypatch):
+    seen = {}
+
+    def fake_run(cmd, **kw):
+        seen.update(kw["env"])
+
+        class R:
+            returncode, stdout, stderr = 0, "{}", ""
+
+        return R()
+
+    monkeypatch.setattr(ui.subprocess, "run", fake_run)
+    ui.run_script("inventory.py", "--json")
+    assert seen["PYTHONIOENCODING"] == "utf-8" and seen["PYTHONUTF8"] == "1"
