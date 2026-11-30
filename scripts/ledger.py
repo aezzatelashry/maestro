@@ -28,6 +28,10 @@ unrated row wins, a rating whose agent_id differs from the row's is ignored, and
 never counted as a dispatch. Rows rated in place by older versions read as they always did.
 Hook rows may also carry session_id.
 
+`report` also prints (and --json carries as `fable_coverage` and `priorities`): how many sessions with 2+
+dispatch rows had a Fable agent row (rows without a session_id are counted apart), and up to 5 (model, kind)
+groups with the highest rework-or-worse rate among those with MIN_SAMPLE rated dispatches.
+
 `tokens` in a manual row (copied from a completion notice) is only the size of the
 subagent's FINAL request, not the work of the whole run. In a hook row `tokens` =
 input + output + cache_write (new work; cache reads excluded) and cache_read is kept
@@ -234,6 +238,60 @@ def by_project(rows):
     ]
 
 
+def fable_coverage(rows):
+    """How often a Fable agent row appeared, per session. Counts rows, not whether a decision was followed."""
+    per_session = defaultdict(list)
+    without = 0
+    fable_n = fable_tokens = 0
+    for r in rows:
+        is_fable = str(r.get("model", "")).lower() == "fable"
+        if is_fable:
+            fable_n += 1
+            fable_tokens += int(r.get("tokens") or 0)
+        sid = r.get("session_id")
+        if not sid or not isinstance(sid, str):
+            without += 1
+            continue
+        per_session[sid].append(is_fable)
+    multi = [flags_ for flags_ in per_session.values() if len(flags_) >= 2]
+    return {
+        "sessions": len(multi),
+        "sessions_with_fable": sum(1 for f in multi if any(f)),
+        "fable_dispatches": fable_n,
+        "fable_tokens": fable_tokens,
+        "rows_without_session": without,
+    }
+
+
+COVERAGE_CAVEAT = (
+    "  (counts Fable agent rows, not whether a decision was followed; "
+    "a session that itself runs on Fable, or uses the advisor, shows none)"
+)
+
+
+def priorities(summary, limit=5):
+    """Per (model, kind) groups with enough rated dispatches, worst rework-or-worse rate first."""
+    out = []
+    for s in summary:
+        if s["n"] < MIN_SAMPLE:
+            continue
+        bad = s["rework"] + s["escalated"] + s["fail"]
+        out.append(
+            {
+                "model": s["model"],
+                "kind": s["kind"],
+                "n": s["n"],
+                "rework_or_worse_rate": round(bad / s["n"], 2),
+                "tokens_per_pass": s["tokens"] // s["pass"] if s["pass"] else None,
+                "_raw": bad / s["n"],
+            }
+        )
+    out.sort(key=lambda p: (-p["_raw"], -(p["tokens_per_pass"] or 0)))
+    for p in out:
+        del p["_raw"]
+    return out[:limit]
+
+
 def load_prices(path):
     """Model -> number (blended $/M) or {category: $/M} from a JSON file; ValueError if unusable."""
     try:
@@ -312,6 +370,8 @@ def cmd_report(a):
         t["tokens"] += int(r.get("tokens") or 0)
     total_tokens = sum(t["tokens"] for t in by_tier.values())
     passed = sum(1 for r in rated if r.get("outcome") == "pass")
+    coverage = fable_coverage(rows)
+    prio = priorities(summary)
     unpriced_rows = 0
     if prices is not None:
         unpriced = sorted(m for m in by_tier if m not in prices)
@@ -343,6 +403,8 @@ def cmd_report(a):
             "by_tier": by_tier,
             "by_kind": summary,
             "flags": notes,
+            "fable_coverage": coverage,
+            "priorities": prio,
             "rows": rows[-50:],
             "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         }
@@ -395,6 +457,30 @@ def cmd_report(a):
             print(f"  - {n}")
     else:
         print(f"  none (rates are only judged from {MIN_SAMPLE} dispatches of a kind upward)")
+    print()
+    if coverage["sessions"]:
+        line = (
+            f"fable coverage: {coverage['sessions_with_fable']}/{coverage['sessions']} sessions with 2+ dispatches "
+            f"had a Fable agent"
+        )
+        line += f" \u00b7 {coverage['fable_dispatches']} Fable dispatches, {coverage['fable_tokens']:,} tokens"
+        if coverage["rows_without_session"]:
+            line += f" \u00b7 {coverage['rows_without_session']} rows without a session id"
+    else:
+        line = "fable coverage: no session with 2+ dispatches yet"
+    print(line)
+    print(COVERAGE_CAVEAT)
+    print()
+    if prio:
+        print("priorities (highest rework-or-worse rate first)")
+        for p in prio:
+            tpp = f"{p['tokens_per_pass']:,}" if p["tokens_per_pass"] is not None else "no pass"
+            print(
+                f"  {p['model']:<8} {p['kind']:<14} n={p['n']}  rework-or-worse {round(100 * p['rework_or_worse_rate'])}%"
+                f"  tokens/pass {tpp}"
+            )
+    else:
+        print(f"priorities: none yet (needs {MIN_SAMPLE} rated dispatches of one kind)")
 
 
 def write_atomic(path, data):

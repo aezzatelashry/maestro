@@ -354,3 +354,123 @@ def test_prices_object_and_numeric(tmp_path):
     plain.write_text('{"haiku": 1.5, "opus": 5}')
     j = json.loads(run(LEDGER, "report", "--json", "--prices", plain, "--file", f).stdout)
     assert "unpriced_rows" not in j and j["by_tier"]["haiku"]["cost"] == 3.0
+
+
+# --- Fable coverage and priorities in the report ---
+
+CAVEAT = "  (counts Fable agent rows, not whether a decision was followed; a session that itself runs on Fable, or uses the advisor, shows none)"
+
+
+def _row(model="sonnet", kind="builder", tokens=100, outcome="pass", session=None, **extra):
+    r = {"ts": "2026-01-01T00:00:00+00:00", "model": model, "role": kind, "kind": kind, "tokens": tokens}
+    r.update({"outcome": outcome, "task": "t"})
+    if session:
+        r["session_id"] = session
+    r.update(extra)
+    return r
+
+
+def _write(path, rows):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+    return path
+
+
+def _rep(*args):
+    r = run(LEDGER, "report", *args)
+    assert r.returncode == 0, r.stderr
+    return r.stdout
+
+
+def _cov(f, *extra):
+    return json.loads(_rep("--json", "--file", f, *extra))["fable_coverage"]
+
+
+def test_coverage_zero_sessions(tmp_path):
+    f = _write(tmp_path / "l.jsonl", [_row(session="a"), _row()])
+    assert _cov(f) == {
+        "sessions": 0,
+        "sessions_with_fable": 0,
+        "fable_dispatches": 0,
+        "fable_tokens": 0,
+        "rows_without_session": 1,
+    }
+    out = _rep("--file", f)
+    assert "fable coverage: no session with 2+ dispatches yet" in out
+    assert CAVEAT in out.splitlines()
+
+
+def test_coverage_mixed_sessions_and_tokens(tmp_path):
+    rows = [
+        _row("fable", "Explore", 300, "unrated", "s1"),
+        _row("sonnet", session="s1"),
+        _row("sonnet", session="s2"),
+        _row("haiku", session="s2"),
+        _row("fable", tokens=50, session="s3"),  # single dispatch: not a qualifying session
+        _row("fable", tokens=7),  # no session id: counted in fable totals, not in the ratio
+        {"type": "rating", "ts": "x", "line": 1, "outcome": "pass"},
+    ]
+    f = _write(tmp_path / "l.jsonl", rows)
+    assert _cov(f) == {
+        "sessions": 2,
+        "sessions_with_fable": 1,
+        "fable_dispatches": 3,
+        "fable_tokens": 357,
+        "rows_without_session": 1,
+    }
+    out = _rep("--file", f)
+    assert (
+        "fable coverage: 1/2 sessions with 2+ dispatches had a Fable agent"
+        " · 3 Fable dispatches, 357 tokens · 1 rows without a session id"
+    ) in out
+    assert CAVEAT in out.splitlines()
+
+
+def test_coverage_last_n(tmp_path):
+    rows = [_row("fable", session="s1"), _row(session="s1"), _row(session="s2"), _row(session="s2")]
+    f = _write(tmp_path / "l.jsonl", rows)
+    assert _cov(f)["sessions_with_fable"] == 1
+    c = _cov(f, "--last", "2")
+    assert (c["sessions"], c["sessions_with_fable"], c["fable_dispatches"]) == (1, 0, 0)
+
+
+def test_coverage_all_dir(tmp_path):
+    _write(tmp_path / "a" / ".claude" / "conductor" / "ledger.jsonl", [_row("fable", session="s1"), _row(session="s1")])
+    _write(tmp_path / "b" / ".claude" / "conductor" / "ledger.jsonl", [_row(session="s2"), _row(session="s2")])
+    data = json.loads(_rep("--all", tmp_path, "--json"))
+    assert data["fable_coverage"]["sessions"] == 2
+    assert data["fable_coverage"]["sessions_with_fable"] == 1
+    assert CAVEAT in _rep("--all", tmp_path).splitlines()
+
+
+def test_report_json_has_priorities_key(tmp_path):
+    f = _write(tmp_path / "l.jsonl", [_row()])
+    data = json.loads(_rep("--json", "--file", f))
+    assert data["priorities"] == []
+    assert "priorities: none yet (needs 4 rated dispatches of one kind)" in _rep("--file", f)
+
+
+def test_priorities_order_threshold_and_null(tmp_path):
+    rows = (
+        [_row("sonnet", "a", 100, "pass")] * 3
+        + [_row("sonnet", "a", 100, "fail")]  # 25%, tokens/pass 100
+        + [_row("opus", "b", 900, "pass")] * 3
+        + [_row("opus", "b", 900, "rework")]  # 25%, tokens/pass 900 (ranks above a)
+        + [_row("haiku", "c", 10, "fail")] * 4  # 100%, no pass
+        + [_row("sonnet", "d", 10, "fail")] * 3  # below MIN_SAMPLE
+        + [_row("sonnet", "e", 10, "pass")] * 3
+        + [_row("sonnet", "e", 10, "unrated")] * 5  # unrated never counts as rated
+    )
+    f = _write(tmp_path / "l.jsonl", rows)
+    p = json.loads(_rep("--json", "--file", f))["priorities"]
+    assert [(x["model"], x["kind"]) for x in p] == [("haiku", "c"), ("opus", "b"), ("sonnet", "a")]
+    assert p[0] == {"model": "haiku", "kind": "c", "n": 4, "rework_or_worse_rate": 1.0, "tokens_per_pass": None}
+    assert p[1]["tokens_per_pass"] == 3600 // 3 and p[1]["rework_or_worse_rate"] == 0.25
+    out = _rep("--file", f)
+    assert "priorities (highest" in out and "no pass" in out
+
+
+def test_priorities_max_five(tmp_path):
+    rows = [_row("sonnet", f"k{i}", 10, "rework" if j else "pass") for i in range(7) for j in range(4)]
+    f = _write(tmp_path / "l.jsonl", rows)
+    assert len(json.loads(_rep("--json", "--file", f))["priorities"]) == 5
