@@ -99,7 +99,10 @@ def test_plugin_layout_hooks_end_to_end(tmp_path):
     assert "a1" in r.stdout
     r = run(scripts / "ledger.py", "rate", "--agent-id", "a1", "--outcome", "pass", home=home)
     assert "1 row(s) changed" in r.stdout
-    assert ledger_rows_of(ledger_file)[0]["outcome"] == "pass"
+    assert ledger_rows_of(ledger_file)[0]["outcome"] == "unrated"  # the row itself is never rewritten
+    assert ledger_rows_of(ledger_file)[1]["type"] == "rating"
+    merged = json.loads(run(scripts / "ledger.py", "report", "--json", home=home).stdout)
+    assert merged["dispatches"] == 1 and merged["rows"][0]["outcome"] == "pass" and "unrated" not in merged
     rep = run(scripts / "ledger.py", "report", home=home).stdout
     assert str(ledger_file) in rep and "by project" in rep and "my-project" in rep
     # session start now shows the count

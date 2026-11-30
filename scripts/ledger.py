@@ -18,7 +18,19 @@ Row fields. Always: ts, model, role, kind, tokens, duration_ms, outcome, task.
 Optional: project (folder name, set by the hooks), agent_id, source ("hook" | "manual"), input_tokens, output_tokens,
 cache_write_tokens, cache_read_tokens, final_context_tokens, messages.
 outcome is pass | rework | escalated | fail, or "unrated" (logged by a hook, not
-judged yet; `rate` changes it, `report` leaves it out of pass rates and flags).
+judged yet; `report` leaves it out of pass rates and flags).
+
+The ledger is append-only: `rate` never rewrites it (a rewrite could drop a row a hook appends at
+the same moment). It appends a rating row instead,
+  {"type": "rating", "ts": ..., "line": <1-based line of the dispatch row>, "outcome": ..., "agent_id": ...}
+and every reader merges it into the dispatch row (hooklib.merge_ledger): the first rating of an
+unrated row wins, a rating whose agent_id differs from the row's is ignored, and a rating row is
+never counted as a dispatch. Rows rated in place by older versions read as they always did.
+Hook rows may also carry session_id.
+
+`report` also prints (and --json carries as `fable_coverage` and `priorities`): how many sessions with 2+
+dispatch rows had a Fable agent row (rows without a session_id are counted apart), and up to 5 (model, kind)
+groups with the highest rework-or-worse rate among those with MIN_SAMPLE rated dispatches.
 
 `tokens` in a manual row (copied from a completion notice) is only the size of the
 subagent's FINAL request, not the work of the whole run. In a hook row `tokens` =
@@ -42,8 +54,12 @@ import tempfile
 from collections import defaultdict
 from pathlib import Path
 
-OUTCOMES = ("pass", "rework", "escalated", "fail")
-UNRATED = "unrated"
+sys.path.insert(0, str(Path(__file__).resolve().parent / "hooks"))  # same folder layout in both installs
+
+import hooklib  # the merge of ratings into dispatch rows lives there: one copy for hooks and CLI
+
+OUTCOMES = hooklib.OUTCOMES
+UNRATED = hooklib.UNRATED
 ADD_OUTCOMES = (*OUTCOMES, UNRATED)
 SOURCES = ("hook", "manual")
 NUM_FIELDS = (
@@ -134,14 +150,8 @@ def cmd_add(a):
 def load(path, last):
     if not path.exists():
         return [], 0
-    rows, bad = [], 0
-    for line in path.read_text(encoding="utf-8").splitlines():
-        if not line.strip():
-            continue
-        try:
-            rows.append(json.loads(line))
-        except json.JSONDecodeError:
-            bad += 1
+    entries, bad, _ = hooklib.merge_ledger(hooklib.split_lines(path.read_bytes()))
+    rows = [r for _, r in entries]
     return (rows[-last:] if last else rows), bad
 
 
@@ -228,6 +238,60 @@ def by_project(rows):
     ]
 
 
+def fable_coverage(rows):
+    """How often a Fable agent row appeared, per session. Counts rows, not whether a decision was followed."""
+    per_session = defaultdict(list)
+    without = 0
+    fable_n = fable_tokens = 0
+    for r in rows:
+        is_fable = str(r.get("model", "")).lower() == "fable"
+        if is_fable:
+            fable_n += 1
+            fable_tokens += int(r.get("tokens") or 0)
+        sid = r.get("session_id")
+        if not sid or not isinstance(sid, str):
+            without += 1
+            continue
+        per_session[sid].append(is_fable)
+    multi = [flags_ for flags_ in per_session.values() if len(flags_) >= 2]
+    return {
+        "sessions": len(multi),
+        "sessions_with_fable": sum(1 for f in multi if any(f)),
+        "fable_dispatches": fable_n,
+        "fable_tokens": fable_tokens,
+        "rows_without_session": without,
+    }
+
+
+COVERAGE_CAVEAT = (
+    "  (counts Fable agent rows, not whether a decision was followed; "
+    "a session that itself runs on Fable, or uses the advisor, shows none)"
+)
+
+
+def priorities(summary, limit=5):
+    """Per (model, kind) groups with enough rated dispatches, worst rework-or-worse rate first."""
+    out = []
+    for s in summary:
+        if s["n"] < MIN_SAMPLE:
+            continue
+        bad = s["rework"] + s["escalated"] + s["fail"]
+        out.append(
+            {
+                "model": s["model"],
+                "kind": s["kind"],
+                "n": s["n"],
+                "rework_or_worse_rate": round(bad / s["n"], 2),
+                "tokens_per_pass": s["tokens"] // s["pass"] if s["pass"] else None,
+                "_raw": bad / s["n"],
+            }
+        )
+    out.sort(key=lambda p: (-p["_raw"], -(p["tokens_per_pass"] or 0)))
+    for p in out:
+        del p["_raw"]
+    return out[:limit]
+
+
 def load_prices(path):
     """Model -> number (blended $/M) or {category: $/M} from a JSON file; ValueError if unusable."""
     try:
@@ -306,6 +370,8 @@ def cmd_report(a):
         t["tokens"] += int(r.get("tokens") or 0)
     total_tokens = sum(t["tokens"] for t in by_tier.values())
     passed = sum(1 for r in rated if r.get("outcome") == "pass")
+    coverage = fable_coverage(rows)
+    prio = priorities(summary)
     unpriced_rows = 0
     if prices is not None:
         unpriced = sorted(m for m in by_tier if m not in prices)
@@ -337,6 +403,8 @@ def cmd_report(a):
             "by_tier": by_tier,
             "by_kind": summary,
             "flags": notes,
+            "fable_coverage": coverage,
+            "priorities": prio,
             "rows": rows[-50:],
             "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         }
@@ -389,19 +457,31 @@ def cmd_report(a):
             print(f"  - {n}")
     else:
         print(f"  none (rates are only judged from {MIN_SAMPLE} dispatches of a kind upward)")
-
-
-def parse_line(raw):
-    """Row dict from one ledger line (bytes or str), or None if blank/unreadable."""
-    if isinstance(raw, bytes):
-        raw = raw.decode("utf-8", errors="replace")
-    if not raw.strip():
-        return None
-    try:
-        row = json.loads(raw)
-    except json.JSONDecodeError:
-        return None
-    return row if isinstance(row, dict) else None
+    print()
+    if coverage["sessions"]:
+        line = (
+            f"fable coverage: {coverage['sessions_with_fable']}/{coverage['sessions']} sessions with 2+ dispatches "
+            f"had a Fable agent"
+        )
+    else:
+        line = "fable coverage: no session with 2+ dispatches yet"
+    # plain ASCII separators: this output is also read on Windows consoles and through pipes
+    line += f"; {coverage['fable_dispatches']} Fable dispatches, {coverage['fable_tokens']:,} tokens"
+    if coverage["rows_without_session"]:
+        line += f"; {coverage['rows_without_session']} rows without a session id"
+    print(line)
+    print(COVERAGE_CAVEAT)
+    print()
+    if prio:
+        print("priorities (highest rework-or-worse rate first)")
+        for p in prio:
+            tpp = f"{p['tokens_per_pass']:,}" if p["tokens_per_pass"] is not None else "no pass"
+            print(
+                f"  {p['model']:<8} {p['kind']:<14} n={p['n']}  rework-or-worse {round(100 * p['rework_or_worse_rate'])}%"
+                f"  tokens/pass {tpp}"
+            )
+    else:
+        print(f"priorities: none yet (needs {MIN_SAMPLE} rated dispatches of one kind)")
 
 
 def write_atomic(path, data):
@@ -416,34 +496,58 @@ def write_atomic(path, data):
         raise
 
 
+def append_line(path, line):
+    """Append one line with a single unbuffered write, so concurrent appends do not interleave."""
+    with path.open("ab", buffering=0) as f:
+        f.write(line)
+
+
 def cmd_rate(a):
     path = ledger_path(a.file)
     if not path.is_file():
         print(f"no ledger at {path}: nothing matched")
         return 0
-    lines = path.read_bytes().split(b"\n")
-    parsed = [(i, parse_line(raw)) for i, raw in enumerate(lines)]
-    parsed = [(i, r) for i, r in parsed if r is not None]
+    data = path.read_bytes()
+    entries, _, _ = hooklib.merge_ledger(hooklib.split_lines(data))
     if a.agent_id:
-        targets = [(i, r) for i, r in parsed if r.get("agent_id") == a.agent_id]
+        targets = [(n, r) for n, r in entries if r.get("agent_id") == a.agent_id]
     else:
-        targets = parsed[-a.last :] if a.last > 0 else []
+        targets = entries[-a.last :] if a.last > 0 else []
     if not targets:
         print("nothing matched: no row changed")
         return 0
-    changed = 0
-    for i, r in targets:
-        who = f"line {i + 1} ({r.get('model', '?')}/{r.get('kind', '?')}, {r.get('agent_id') or 'no agent id'})"
+    glue = b"\n" if data and not data.endswith(b"\n") else b""  # a hand-edited file may lack the last newline
+    written = []
+    for n, r in targets:
+        who = f"line {n} ({r.get('model', '?')}/{r.get('kind', '?')}, {r.get('agent_id') or 'no agent id'})"
         if r.get("outcome") != UNRATED:
             print(f"already rated {r.get('outcome')}, left alone: {who}")
             continue
-        r["outcome"] = a.outcome
-        cr = b"\r" if lines[i].endswith(b"\r") else b""
-        lines[i] = json.dumps(r, ensure_ascii=False).encode("utf-8") + cr
-        changed += 1
-        print(f"rated {a.outcome}: {who}")
-    if changed:
-        write_atomic(path, b"\n".join(lines))
+        rating = {
+            "type": hooklib.RATING,
+            "ts": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+            "line": n,
+            "outcome": a.outcome,
+            "target_ts": r.get("ts", ""),  # so a rating can never land on another row if lines are edited by hand
+        }
+        if r.get("agent_id"):
+            rating["agent_id"] = r["agent_id"]
+        text = json.dumps(rating, ensure_ascii=False)
+        append_line(path, glue + text.encode("utf-8") + b"\n")
+        glue = b""
+        written.append((n, who, text))
+    changed = 0
+    if written:  # another rate may have rated the same row first: report what the ledger now says
+        lines = hooklib.split_lines(path.read_bytes())
+        entries, _, applied = hooklib.merge_ledger(lines)
+        merged = dict(entries)
+        for n, who, text in written:
+            won = applied.get(n)
+            if won and lines[won - 1].rstrip("\r") == text:
+                changed += 1
+                print(f"rated {a.outcome}: {who}")
+            else:
+                print(f"already rated {merged.get(n, {}).get('outcome')}, left alone: {who}")
     print(f"{changed} row(s) changed")
     return 0
 
@@ -452,9 +556,9 @@ def cmd_unrated(a):
     path = ledger_path(a.file)
     if not path.is_file():
         return 0
-    for n, raw in enumerate(path.read_bytes().split(b"\n"), 1):
-        r = parse_line(raw)
-        if r is None or r.get("outcome") != UNRATED:
+    entries, _, _ = hooklib.merge_ledger(hooklib.split_lines(path.read_bytes()))
+    for n, r in entries:
+        if r.get("outcome") != UNRATED:
             continue
         print(
             f"{n}  {r.get('ts', '?')}  {r.get('model', '?')}  {r.get('kind', '?')}  "
@@ -484,21 +588,22 @@ def cmd_export_store(a):
     state_path = path.parent / "state.json"
     state = read_state(state_path)
     synced = state.get("synced_lines", 0)
-    lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    lines = hooklib.split_lines(path.read_bytes())
     if a.all or not isinstance(synced, int) or not 0 <= synced <= len(lines):
         synced = 0
     fallback_project = path.resolve().parent.parent.parent.name
+    entries, _, applied = hooklib.merge_ledger(lines)
+    # new dispatch rows, plus older rows a newer rating row changed (same doc_id, so the store row is replaced)
+    due = {n for n, _ in entries if n > synced}
+    due |= {t for t, rating_line in applied.items() if t <= synced < rating_line}
     writes = []
-    for n, raw in enumerate(lines, 1):
-        if n <= synced:
-            continue
-        r = parse_line(raw)
-        if r is None:
+    for n, r in entries:
+        if n not in due:
             continue
         data = {"ts": r.get("ts", ""), "project": r.get("project") or fallback_project}
         for k in ("model", "role", "kind", "tokens", "duration_ms", "outcome", "task"):
             data[k] = r.get(k, 0 if k in ("tokens", "duration_ms") else "")
-        for k in ("agent_id", "source", *NUM_FIELDS):
+        for k in ("agent_id", "source", "session_id", *NUM_FIELDS):
             if k in r:
                 data[k] = r[k]
         writes.append(
