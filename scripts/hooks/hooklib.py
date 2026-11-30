@@ -3,11 +3,11 @@
 import datetime as dt
 import json
 import os
+import shutil
 import sys
 import time
 from pathlib import Path
 
-LRI, PDI = chr(0x2066), chr(0x2069)  # keep numbers left-to-right inside Arabic text
 LOG_LIMIT = 200
 RETRIES = 3
 RETRY_DELAY = 0.5
@@ -15,7 +15,8 @@ MANIFEST = (".claude-plugin", "plugin.json")
 
 
 def ltr(value):
-    return f"{LRI}{value}{PDI}"
+    """A number inside Arabic text. Plain on purpose: invisible direction marks show as boxes in some terminals."""
+    return str(value)
 
 
 def hooks_dir():
@@ -26,9 +27,16 @@ def scripts_dir():
     return hooks_dir().parent
 
 
+def python_cmd(platform=None, which=shutil.which):
+    """The Python launcher to put in commands the model runs: python3, or the py launcher on Windows."""
+    if (platform or sys.platform) == "win32":
+        return "py -3" if which("py") else "python"
+    return "python3"
+
+
 def ledger_cmd():
     """The command that runs this install's ledger.py, with its real absolute path."""
-    return f'python3 "{scripts_dir() / "ledger.py"}"'
+    return f'{python_cmd()} "{scripts_dir() / "ledger.py"}"'
 
 
 def manifest_path(scripts=None):
