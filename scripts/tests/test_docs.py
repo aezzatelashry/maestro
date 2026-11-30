@@ -71,9 +71,12 @@ def test_every_roster_seat_has_a_question_and_no_name_repeats():
     roster = (REPO / "skills" / "maestro" / "references" / "council-roster.md").read_text(encoding="utf-8")
     names = []
     for line in roster.splitlines():
-        cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if not line.startswith("|") or len(cells) != 3 or cells[0] in ("المقعد",) or set(cells[0]) <= {"-"}:
+        if not line.startswith("|"):
             continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if cells[0] == "المقعد" or set(cells[0]) <= {"-"}:
+            continue
+        assert len(cells) == 3, line
         names.append(cells[0])
         assert cells[1] and cells[2].endswith("؟"), cells[0]
     assert len(names) >= 30 and len(names) == len(set(names)), [n for n in names if names.count(n) > 1]
