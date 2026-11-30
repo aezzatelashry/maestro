@@ -15,6 +15,9 @@ Where it looks (all under the config directory, --home):
                                      file is missing or odd, plugins/cache/<market>/<plugin>/<version>
   skills/<folder>                    personal skills
   ../.claude.json                    user-level MCP servers (one "user mcp" row)
+  settings.json, settings.local.json hooks registered directly in them (one "settings hooks"
+                                     row per file, with a short program label per hook, never the
+                                     command line) and a "worth a look" block
 plugins/marketplaces holds catalogs, not installs, and is never counted.
 
 Skipped: folders whose name starts with "." (.staging, .trash), anything inside
@@ -23,6 +26,14 @@ inside one bucket: only the highest generation is counted, the rest are reported
 as stale_copies. The script cannot know which copy the app actually loads.
 "enabled" on a cli plugin comes from settings.json "enabledPlugins" when present,
 otherwise it is null (unknown).
+
+"worth a look" lists things that are easy to forget and that change what runs or where
+traffic goes: an env var in settings that redirects the API or a proxy (api_redirect), a
+user-level MCP server on a loopback address (local_mcp), settings hooks on PreToolUse or
+PostToolUse, which run on every tool call (settings_hook_every_tool), and a statusLine
+command (status_line). They are facts to check, not verdicts. Only program names (never a
+command line or its arguments) and scheme://host:port (never a path, query or credentials)
+are printed.
 """
 
 import argparse
@@ -31,6 +42,7 @@ import re
 import sys
 from collections import defaultdict
 from pathlib import Path
+from urllib.parse import urlsplit
 
 DESCRIPTION = re.compile(r"^description:\s*(.*?)(?=^[A-Za-z][\w-]*:|^---)", re.DOTALL | re.MULTILINE)
 NAME = re.compile(r"^name:\s*(.+)$", re.MULTILINE)
@@ -105,6 +117,204 @@ def hook_events(folder):
         if isinstance(data, dict):
             events.update(event for event, value in data.items() if value)
     return sorted(events)
+
+
+INTERPRETERS = {
+    "node",
+    "python",
+    "python3",
+    "py",
+    "bash",
+    "sh",
+    "cmd",
+    "powershell",
+    "pwsh",
+    "npx",
+    "uv",
+    "bun",
+    "deno",
+}
+PACKAGE_RUNNERS = {"npx", "uv", "bun", "deno"}
+SUBCOMMANDS = {"run", "x", "exec", "tool", "dlx", "tsx", "eval"}
+INLINE_FLAGS = {"-c", "-e", "-command", "/c", "-p", "--eval"}
+SCRIPT_PATH = re.compile(r"[^\n;|&<>]{1,260}\.(?:js|mjs|cjs|ts|py|sh|ps1|bat|cmd|exe|jar)$", re.IGNORECASE)
+LABEL_MAX = 80
+LOOPBACK = {"127.0.0.1", "::1", "localhost"}
+REDIRECT_VARS = {
+    "ANTHROPIC_BASE_URL",
+    "ANTHROPIC_API_URL",
+    "ANTHROPIC_BEDROCK_BASE_URL",
+    "ANTHROPIC_VERTEX_BASE_URL",
+    "HTTP_PROXY",
+    "HTTPS_PROXY",
+    "ALL_PROXY",
+}
+EVERY_TOOL = ("PreToolUse", "PostToolUse")
+
+
+def split_command(text):
+    """Tolerant splitter for a command line: double quotes group, \\" is a literal quote, any other
+    backslash is kept as is (Windows paths). Single quotes group only at the start of a word."""
+    tokens, cur, quote, started, i = [], [], None, False, 0
+    while i < len(text):
+        ch = text[i]
+        if ch == "\\" and text[i + 1 : i + 2] == '"':
+            cur.append('"')
+            started = True
+            i += 2
+            continue
+        if quote:
+            if ch == quote:
+                quote = None
+            else:
+                cur.append(ch)
+        elif ch == '"' or (ch == "'" and not started):
+            quote = ch
+            started = True
+        elif ch.isspace():
+            if started:
+                tokens.append("".join(cur))
+                cur, started = [], False
+        else:
+            cur.append(ch)
+            started = True
+        i += 1
+    if started:
+        tokens.append("".join(cur))
+    return tokens
+
+
+def basename(path):
+    return path.replace("\\", "/").rstrip("/").rsplit("/", 1)[-1]
+
+
+def path_hint(path):
+    parts = path.replace("\\", "/").split("/")
+    base = parts[-1]
+    if "node_modules" in parts[:-1]:
+        i = len(parts) - 2 - parts[:-1][::-1].index("node_modules")  # last node_modules
+        pkg = parts[i + 1 : i + 3] if parts[i + 1 : i + 2] and parts[i + 1].startswith("@") else parts[i + 1 : i + 2]
+        if pkg and "/".join(pkg) != base:
+            return "/".join(pkg) + "/" + base
+    return base
+
+
+def program_label(command, args=None):
+    """Short, safe label for a hook or status line command: the program, plus a file or package hint
+    for interpreters. Never the arguments, never the whole line."""
+    if not isinstance(command, str) or not command.strip():
+        return None
+    command = command.strip()
+    tokens = split_command(command)
+    # an unquoted Windows or POSIX path that contains spaces: the program ends at its first extension
+    if tokens and re.match(r"([A-Za-z]:[\\/]|\\\\|/)", command) and not command.startswith(('"', "'")):
+        found = re.search(r"\.(?:exe|bat|cmd|ps1|sh|py|js)(?=\s|$)", command, re.IGNORECASE)
+        if found and " " in command[: found.start()]:
+            tokens = [command[: found.end()]] + split_command(command[found.end() :])
+    if isinstance(args, list):
+        tokens += [a for a in args if isinstance(a, str)]
+    if not tokens:
+        return None
+    first = tokens[0]
+    name = basename(first)
+    stem = name[:-4] if name.lower().endswith(".exe") else name
+    label, hint = name, None
+    if stem.lower() in INTERPRETERS:
+        later = tokens[1:]
+        for token in later:
+            if token.lower() in INLINE_FLAGS:
+                break
+            if SCRIPT_PATH.match(token):
+                hint = path_hint(token)
+                break
+        if hint is None and stem.lower() in PACKAGE_RUNNERS:
+            for token in later:
+                if not token.startswith("-") and token.lower() not in SUBCOMMANDS:
+                    hint = token if len(token) <= 60 and not re.search(r"\s", token) else None
+                    break
+        if hint:
+            label = f"{name} {hint}"
+    has_sep = "/" in first or "\\" in first
+    if len(command) > 200 and not has_sep and hint is None:
+        return f"inline script ({len(command)} chars)"
+    return label[:LABEL_MAX]
+
+
+def settings_hooks(data):
+    """{event: [program labels]} for hooks registered in a settings file's "hooks" mapping."""
+    hooks = data.get("hooks")
+    found = {}
+    if not isinstance(hooks, dict):
+        return found
+    for event, entries in hooks.items():
+        if not isinstance(event, str) or not isinstance(entries, list) or not entries:
+            continue
+        labels = found.setdefault(event, [])
+        for entry in entries:
+            inner = entry.get("hooks") if isinstance(entry, dict) else None
+            for hook in inner if isinstance(inner, list) else []:
+                if isinstance(hook, dict):
+                    label = program_label(hook.get("command"), hook.get("args"))
+                    if label:
+                        labels.append(label)
+    return found
+
+
+def settings_files(home):
+    return [(name, read_json(home / name)) for name in ("settings.json", "settings.local.json")]
+
+
+def host_port(value):
+    """(scheme, host, port) of a URL-ish value, or None. Never returns a path, query or userinfo."""
+    if not isinstance(value, str):
+        return None
+    try:
+        parts = urlsplit(value.strip() if "://" in value else "//" + value.strip())
+        host, port = parts.hostname, parts.port
+    except ValueError:
+        return None
+    if not host:
+        return None
+    return (parts.scheme if "://" in value else ""), host, port
+
+
+def show_host(parsed):
+    scheme, host, port = parsed
+    shown = f"[{host}]" if ":" in host else host
+    return (f"{scheme}://" if scheme else "") + shown + (f":{port}" if port else "")
+
+
+def warnings_for(home, settings, user_servers):
+    found = []
+    for where, data in settings:
+        env = data.get("env")
+        for var, value in sorted(env.items()) if isinstance(env, dict) else []:
+            if not isinstance(var, str) or var.upper() not in REDIRECT_VARS:
+                continue
+            parsed = host_port(value)
+            if parsed:
+                what = f"{var} points to {show_host(parsed)}" + (" (local)" if parsed[1] in LOOPBACK else "")
+            else:
+                what = f"{var} is set (value not shown)"
+            found.append({"kind": "api_redirect", "what": what, "where": where})
+        events = settings_hooks(data)
+        every = []
+        for event in EVERY_TOOL:
+            if event in events:
+                every.append(f"{event}: {', '.join(sorted(set(events[event]))) or 'no command'}")
+        if every:
+            found.append({"kind": "settings_hook_every_tool", "what": "; ".join(every), "where": where})
+        status = data.get("statusLine")
+        label = program_label(status.get("command"), status.get("args")) if isinstance(status, dict) else None
+        if label:
+            found.append({"kind": "status_line", "what": label, "where": where})
+    for name, server in sorted(user_servers.items()) if isinstance(user_servers, dict) else []:
+        parsed = host_port(server.get("url")) if isinstance(server, dict) else None
+        if isinstance(name, str) and parsed and parsed[1] in LOOPBACK:
+            found.append(
+                {"kind": "local_mcp", "what": f"{name} at {show_host(('',) + parsed[1:])}", "where": ".claude.json"}
+            )
+    return found
 
 
 def newest_generations(folders):
@@ -209,6 +419,15 @@ def collect(home):
         if not skills and not events and not servers:
             continue
         rows.append(row(kind, name, skills, events, servers, extra))
+    for name, data in settings_files(home):
+        events = settings_hooks(data)
+        if events:
+            counts = defaultdict(int)
+            for labels in events.values():
+                for label in set(labels):
+                    counts[label] += 1
+            programs = [{"program": p, "events": n} for p, n in sorted(counts.items())]
+            rows.append(row("settings hooks", name, [], sorted(events), [], {"hook_programs": programs}))
     user_servers = read_json(home.parent / ".claude.json").get("mcpServers")
     if isinstance(user_servers, dict) and user_servers:
         rows.append(row("user mcp", "user settings", [], [], sorted(n for n in user_servers if isinstance(n, str)), {}))
@@ -228,6 +447,7 @@ def row(kind, name, skills, events, servers, extra):
         "stale_copies": 0,
         "enabled": None,
         "other_versions": 0,
+        "hook_programs": [],
     }
     base.update(extra)
     return base
@@ -256,7 +476,10 @@ def main(argv=None):
     parser.add_argument("--home", default=str(Path.home() / ".claude"), help="Claude config directory")
     args = parser.parse_args(argv)
 
-    rows = collect(Path(args.home))
+    home = Path(args.home)
+    rows = collect(home)
+    user_servers = read_json(home.parent / ".claude.json").get("mcpServers")
+    warnings = warnings_for(home, settings_files(home), user_servers)
     dupes = duplicates(rows)
     twice = same_plugin_twice(rows)
     # a plugin switched off in settings does not run its hooks
@@ -272,7 +495,13 @@ def main(argv=None):
     if args.json:
         print(
             json.dumps(
-                {"totals": totals, "sources": rows, "duplicates": dupes, "same_plugin_twice": twice},
+                {
+                    "totals": totals,
+                    "sources": rows,
+                    "duplicates": dupes,
+                    "same_plugin_twice": twice,
+                    "warnings": warnings,
+                },
                 ensure_ascii=False,
                 indent=2,
             )
@@ -286,6 +515,8 @@ def main(argv=None):
             f"{label:<34} {r['kind']:<15} {r['skills']:>6} {r['desc_chars']:>10} {r['mcp_servers']:>4}  "
             + ", ".join(r["hooks"])
         )
+        if r["hook_programs"]:
+            print("    programs: " + ", ".join(f"{p['program']} ({p['events']})" for p in r["hook_programs"]))
     print(f"{'TOTAL':<34} {'':<15} {totals['skills']:>6} {totals['desc_chars']:>10} {totals['mcp_servers']:>4}")
     if stale:
         print(
@@ -298,6 +529,9 @@ def main(argv=None):
     print(f"\nskill names found in more than one source ({len(dupes)})")
     for skill, owners in dupes.items():
         print(f"  {skill}: {', '.join(owners)}")
+    print(f"\nworth a look ({len(warnings)})")
+    for w in warnings:
+        print(f"  {w['kind']}: {w['what']}  [{w['where']}]")
     print("\nThe totals are what is on disk. How much of it the app loads into each session is not visible from here.")
     return 0
 

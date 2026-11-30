@@ -45,7 +45,7 @@ def test_json_shape_counts_and_duplicates(tmp_path):
     r = run(INVENTORY, "--json", "--home", home, cwd=tmp_path)
     assert r.returncode == 0, r.stderr
     data = json.loads(r.stdout)
-    assert set(data) == {"totals", "sources", "duplicates", "same_plugin_twice"}
+    assert set(data) == {"totals", "sources", "duplicates", "same_plugin_twice", "warnings"}
     by = {s["name"]: s for s in data["sources"]}
     assert set(by) == {"alpha", "beta", "mine"}
     assert by["alpha"]["skills"] == 2 and by["alpha"]["desc_chars"] == 11 + 20
@@ -250,6 +250,192 @@ def test_read_only_with_everything_present(tmp_path):
     put(home / "plugins" / "synced" / "mkt" / "p" / ".mcp.json", {"a": {}})
     put(home / "settings.json", {"enabledPlugins": {"alpha@mk": True}})
     put(home.parent / ".claude.json", {"mcpServers": {"u": {}}})
+    before = snapshot(tmp_path)
+    inv(tmp_path, home)
+    inv(tmp_path, home, "--json")
+    assert snapshot(tmp_path) == before
+
+
+TOKEN = "TOKEN-SECRET"
+WIN_EXE = "C:\\Users\\Ahmed Elashry\\.orca\\agent-hooks\\orca-agent-hook.exe"
+NODE_CMD = (
+    'node "C:/Users/Ahmed Elashry/AppData/Roaming/npm/node_modules/billion-context/dist/claude-native-bootstrap.js"'
+)
+
+
+def cmd(command, **extra):
+    return [{"hooks": [{"type": "command", "command": command, **extra}]}]
+
+
+def settings_home(tmp_path, settings, local=None):
+    home = tmp_path / "claude"
+    put(home / "settings.json", settings)
+    if local is not None:
+        put(home / "settings.local.json", local)
+    return home
+
+
+def test_settings_hooks_row_and_labels(tmp_path):
+    hooks = {
+        "SessionStart": cmd(NODE_CMD),
+        "Stop": cmd(WIN_EXE, args=["--event", "stop", "--token", TOKEN]),
+        "Notification": cmd(WIN_EXE),
+        "UserPromptSubmit": cmd(f"rtk hook claude --token {TOKEN}"),
+        "SubagentStop": cmd('"C:\\Program Files\\My Tool\\tool.exe" --x'),
+        "PreCompact": cmd("echo " + "a" * 400),
+        "Empty": [],
+    }
+    home = settings_home(tmp_path, {"hooks": hooks}, {"hooks": {"Stop": cmd("python3 /x/y/run.py --key " + TOKEN)}})
+    data, by = rows_of(tmp_path, home)
+    row = by[("settings hooks", "settings.json")]
+    assert row["hooks"] == sorted(h for h in hooks if h != "Empty")
+    assert (row["skills"], row["desc_chars"], row["mcp_servers"]) == (0, 0, 0)
+    progs = {p["program"]: p["events"] for p in row["hook_programs"]}
+    assert progs == {
+        "orca-agent-hook.exe": 2,
+        "node billion-context/claude-native-bootstrap.js": 1,
+        "rtk": 1,
+        "tool.exe": 1,
+        "inline script (405 chars)": 1,
+    }
+    assert [p["program"] for p in row["hook_programs"]] == sorted(progs)
+    local = by[("settings hooks", "settings.local.json")]
+    assert local["hook_programs"] == [{"program": "python3 run.py", "events": 1}]
+    assert by.get(("plugin", "x")) is None
+    for text in (inv(tmp_path, home, "--json"), inv(tmp_path, home)):
+        assert TOKEN not in text and "Ahmed" not in text and "a" * 100 not in text
+    assert "orca-agent-hook.exe (2)" in inv(tmp_path, home)
+    assert data["totals"]["session_start_hooks"] == 1
+
+
+def test_label_rules():
+    label = inventory.program_label
+    assert label('node "a b/node_modules/@scope/pkg/dist/x.js"') == "node @scope/pkg/x.js"
+    assert label("node ./local.js --t 1") == "node local.js"
+    assert label("npx -y some-tool --flag") == "npx some-tool"
+    assert label("bash -c 'echo /a/b.sh'") == "bash"
+    assert label("python3", ["-m", "x", "/p/q.py"]) == "python3 q.py"
+    assert label('node "C:\\a\\x \\"q\\".js"') == 'node x "q".js'
+    assert label("") is None and label(None) is None and label(5) is None
+    assert len(label("node " + "d" * 100 + "/" + "f" * 100 + ".js")) == 80
+
+
+def test_settings_session_start_counts(tmp_path):
+    home = settings_home(tmp_path, {"hooks": {"SessionStart": cmd("rtk x")}})
+    assert "run at every session start (1): settings.json" in inv(tmp_path, home)
+    assert rows_of(tmp_path, home)[0]["totals"]["session_start_hooks"] == 1
+
+
+def test_settings_missing_or_malformed(tmp_path):
+    home = tmp_path / "claude"
+    data, by = rows_of(tmp_path, home)
+    assert data["warnings"] == [] and not by
+    out = inv(tmp_path, home)
+    assert "worth a look (0)" in out
+    assert out.strip().splitlines()[-1].endswith("not visible from here.")
+    for bad in (
+        "{nope",
+        "[1]",
+        json.dumps({"hooks": "x", "env": 3, "statusLine": 4}),
+        json.dumps({"hooks": {"A": [5, {"hooks": 1}]}}),
+    ):
+        put(home / "settings.json", bad)
+        put(home / "settings.local.json", bad)
+        data, by = rows_of(tmp_path, home)
+        assert data["warnings"] == []
+        assert all(k[0] != "settings hooks" or v["hook_programs"] == [] for k, v in by.items())
+
+
+def test_warning_api_redirect_prints_only_host_port(tmp_path):
+    url = "http://user:PASSWORD-SECRET@127.0.0.1:18787/bili/https://api.anthropic.com?key=QUERY-SECRET"
+    home = settings_home(
+        tmp_path,
+        {"env": {"ANTHROPIC_BASE_URL": url, "OTHER": "x"}},
+        {"env": {"https_proxy": "http://proxy.corp:3128/p", "HTTP_PROXY": 5}},
+    )
+    data, _ = rows_of(tmp_path, home)
+    w = data["warnings"]
+    assert {x["kind"] for x in w} == {"api_redirect"}
+    assert (
+        w[0]["what"] == "ANTHROPIC_BASE_URL points to http://127.0.0.1:18787 (local)"
+        and w[0]["where"] == "settings.json"
+    )
+    local = {x["what"] for x in w if x["where"] == "settings.local.json"}
+    assert local == {"https_proxy points to http://proxy.corp:3128", "HTTP_PROXY is set (value not shown)"}
+    for text in (inv(tmp_path, home, "--json"), inv(tmp_path, home)):
+        for banned in ("PASSWORD-SECRET", "QUERY-SECRET", "/bili/", "api.anthropic.com", "3128/p"):
+            assert banned not in text
+    out = inv(tmp_path, home)
+    assert "worth a look (3)" in out and "http://127.0.0.1:18787" in out
+    assert out.index("worth a look") < out.index("on disk")
+
+
+def test_warning_local_mcp(tmp_path):
+    home = tmp_path / "claude"
+    put(
+        home.parent / ".claude.json",
+        {
+            "mcpServers": {
+                "magpie": {"url": f"http://127.0.0.1:3425/mcp/magpie/hub/claude?k={TOKEN}"},
+                "v6": {"url": "http://[::1]:9/x"},
+                "remote": {"url": "https://example.com/mcp"},
+                "stdio": {"command": "node", "args": [TOKEN]},
+            }
+        },
+    )
+    data, _ = rows_of(tmp_path, home)
+    assert [(w["kind"], w["what"], w["where"]) for w in data["warnings"]] == [
+        ("local_mcp", "magpie at 127.0.0.1:3425", ".claude.json"),
+        ("local_mcp", "v6 at [::1]:9", ".claude.json"),
+    ]
+    for text in (inv(tmp_path, home, "--json"), inv(tmp_path, home)):
+        assert TOKEN not in text and "/mcp/" not in text and "example.com" not in text
+
+
+def test_warning_every_tool_and_status_line(tmp_path):
+    inline = "echo " + "z" * 300
+    home = settings_home(
+        tmp_path,
+        {
+            "hooks": {
+                "PreToolUse": cmd(WIN_EXE) + cmd("rtk hook claude"),
+                "PostToolUse": cmd(NODE_CMD),
+                "Stop": cmd("x"),
+            },
+            "statusLine": {"type": "command", "command": inline},
+        },
+        {"statusLine": {"command": f"python3 /a/status.py --token {TOKEN}"}},
+    )
+    data, _ = rows_of(tmp_path, home)
+    got = {(w["kind"], w["where"]): w["what"] for w in data["warnings"]}
+    assert got[("settings_hook_every_tool", "settings.json")] == (
+        "PreToolUse: orca-agent-hook.exe, rtk; PostToolUse: node billion-context/claude-native-bootstrap.js"
+    )
+    assert got[("status_line", "settings.json")] == "inline script (305 chars)"
+    assert got[("status_line", "settings.local.json")] == "python3 status.py"
+    assert len(data["warnings"]) == 3  # Stop alone does not warn
+    for text in (inv(tmp_path, home, "--json"), inv(tmp_path, home)):
+        assert TOKEN not in text and "z" * 50 not in text
+
+
+def test_no_warnings_when_nothing_to_flag(tmp_path):
+    home = settings_home(tmp_path, {"hooks": {"Stop": cmd("rtk x")}, "env": {"FOO": "http://127.0.0.1:1"}})
+    put(home.parent / ".claude.json", {"mcpServers": {"r": {"url": "https://example.com/m"}}})
+    data, _ = rows_of(tmp_path, home)
+    assert data["warnings"] == []
+
+
+def test_read_only_with_settings_files(tmp_path):
+    home = settings_home(
+        tmp_path,
+        {
+            "hooks": {"PreToolUse": cmd("rtk x")},
+            "env": {"HTTPS_PROXY": "http://127.0.0.1:1"},
+            "statusLine": {"command": "x"},
+        },
+        {"hooks": {"Stop": cmd("y")}},
+    )
+    put(home.parent / ".claude.json", {"mcpServers": {"m": {"url": "http://localhost:1/x"}}})
     before = snapshot(tmp_path)
     inv(tmp_path, home)
     inv(tmp_path, home, "--json")
