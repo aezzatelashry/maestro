@@ -467,3 +467,16 @@ def test_synced_plugin_switched_off_in_settings_is_marked_and_left_out_of_the_on
     assert data["totals"]["session_start_hooks"] == 1, "a switched-off plugin does not run its hooks"
     assert by["settings.json"]["kind"] == "user mcp" and by["settings.json"]["mcp_names"] == ["from-settings"]
     assert "data (off)" in text and "switched off in settings (1): data" in text and "not switched off" in text
+
+
+def test_duplicates_ignore_switched_off_plugins(tmp_path):
+    home = tmp_path / "h" / ".claude"
+    bucket = home / "plugins" / "synced" / "b1"
+    for name in ("on-one", "on-two", "off-one"):
+        skill(bucket / name / "skills" / "shared", "shared", "d")
+        put(bucket / name / "plugin.json", {"name": name})
+    skill(bucket / "off-one" / "skills" / "x", "only-with-off", "d")
+    skill(bucket / "on-one" / "skills" / "x", "only-with-off", "d")
+    put(home / "settings.json", {"enabledPlugins": {"off-one@synced": False}})
+    data = rows_of(tmp_path, home)[0]
+    assert data["duplicates"] == {"shared": ["on-one", "on-two"]}

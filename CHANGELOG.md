@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.5.1 (2026-11-30)
+
+- **Inventory:** the lists of skill names found in more than one source, and of plugins installed more than once, now leave out plugins that are switched off (they load nothing). On the owner's machine 9 of the 11 duplicates listed came from switched-off plugins.
+- **3.5.0 on Windows, tried once** (owner's machine): the `settings hooks` row listed `orca-agent-hook.exe` on 16 events and `rtk` on one; «worth a look» reported the hooks that run on every tool call and the status-line script, and no API redirect and no local MCP server (both had been removed earlier that day); the six switched-off plugins were marked. Not switched off after the day's cleanup: 228 skills, 81,060 description characters and 8 MCP servers, down from 433, 144,795 and 49 on disk in the morning. These are counts on disk, not a token measurement.
+
 ## 3.5.0 (2026-11-30)
 
 - **The inventory now looks at `settings.json` itself**, where the things that mattered most on the owner's machine were hiding. A new row lists the hooks registered there, by event, with short program labels (for example `orca-agent-hook.exe`, `node billion-context/claude-native-bootstrap.js`); a full command line is never printed. A new block, «worth a look», reports: an environment setting that redirects API traffic or sets a proxy (variable name and scheme, host and port only), a user-level MCP server that points at this computer (name, host and port), hooks in settings that run on every tool call, and a status-line command. A forgotten tool that had routed all API traffic through a local proxy would have been listed by this block.
