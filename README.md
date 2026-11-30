@@ -76,6 +76,8 @@ flowchart LR
 - **Council mode:** start a message with «فكرة:» or `idea:`. Specialist seats chosen for the task propose independently, the proposals are criticised, and you get three alternatives (safe, strong, unconventional), then an execution prompt with acceptance criteria. Three sizes, so a small idea does not pay for a full council.
 - **Bundled agents** with a pinned model: `runner` (Haiku), `builder`, `reviewer` and `expert` (Sonnet), `deep-reviewer` (Opus, for money, data, auth, security, migrations and concurrency).
 - **Modes**, picked in plain words: a menu of choices, plan only, spend and quality (watch), a live dashboard of the ledger, an audit of installed skills and plugins, and an update of the plugin from evidence.
+- **Control page.** `python3 scripts/ui.py` opens a local page (127.0.0.1 only) for install status, the ledger, council ideas and seats, your rules files and the plugin inventory.
+- **Inventory of your setup.** A read-only script lists installed plugins, skills, MCP servers and hooks, including those set directly in `settings.json`, and points out anything that redirects API traffic.
 - **Owner profile.** Your corrections and standing preferences are kept as dated lines in `~/.claude/maestro/owner.md`; you can show, edit or delete them.
 
 </td>
@@ -94,6 +96,8 @@ flowchart LR
 - **وضع المجلس:** ابدأ الرسالة بـ «فكرة:». مقاعد متخصصة حسب المهمة بتقترح كل واحد لوحده، والمقترحات بتتنقد، وبيطلع لك 3 بدائل (الآمن، والقوي، والخارج عن المألوف)، وبعدها برومبت تنفيذ بمعايير قبول. 3 أحجام، فالفكرة الصغيرة ما تدفعش تمن مجلس كامل.
 - **منفّذين جاهزين** بموديل مثبّت: `runner` (Haiku)، و`builder` و`reviewer` و`expert` (Sonnet)، و`deep-reviewer` (Opus، للفلوس وسلامة البيانات والصلاحيات والأمان والهجرات والتزامن).
 - **أوضاع** بتتختار بكلام عادي: قائمة خيارات، والخطة بس، والاستهلاك والجودة (watch)، ولوحة حيّة للسجل، وجرد الإضافات المركّبة، وتحديث الـ plugin من الأدلة.
+- **لوحة إدارة.** `python3 scripts/ui.py` بيفتح صفحة محلية (على 127.0.0.1 بس) للحالة والسجل وأفكار المجلس ومقاعده وملفات قواعدك وجرد الإضافات.
+- **جرد لإعداداتك.** سكريبت للقراءة بس بيعرض الإضافات والمهارات وسيرفرات MCP والـ hooks المركّبة، ومنها اللي في `settings.json` نفسه، وبينبّه لأي حاجة بتحوّل اتصالات الـ API.
 - **ملف المالك.** تصحيحاتك وتفضيلاتك الدايمة بتتحفظ كسطور بتاريخ في `~/.claude/maestro/owner.md`، وتقدر تشوفها أو تعدّلها أو تمسحها.
 
 </td>
