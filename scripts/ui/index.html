@@ -80,7 +80,7 @@ td.nb{white-space:nowrap}
 .chip{display:inline-block;background:var(--raised);border-radius:999px;padding:0 10px;font-size:12px;margin:1px 2px;line-height:1.7;overflow-wrap:anywhere}
 .chip.ok{color:var(--ok)}.chip.bad{color:var(--bad)}.chip.warn{color:var(--warn)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
-input[type=search],select,textarea{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font:inherit;max-width:100%}
+input[type=search],input[type=text],select,textarea{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font:inherit;max-width:100%}
 input[type=search]{min-width:min(260px,100%)}
 textarea{width:100%;min-height:340px;font-family:Consolas,ui-monospace,monospace;font-size:13px;line-height:1.6;text-align:start}
 .msg{margin:8px 0;font-size:14px;min-height:1px}.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}.msg.warn{color:var(--warn)}.msg.mute{color:var(--muted)}
@@ -90,6 +90,17 @@ pre.plan{white-space:pre-wrap;overflow-wrap:anywhere;unicode-bidi:plaintext;font
 .seg button{border:1px solid var(--line);background:none;color:var(--muted);padding:6px 16px;border-radius:999px;font:inherit;font-size:14px;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--raised);color:var(--text);border-color:var(--accent)}
 .purpose{margin:0 0 14px;color:var(--muted)}
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:12px;max-width:560px}
+.field label{font-size:13px;color:var(--muted)}
+.field input,.field select{width:100%}
+.ideas{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));margin-bottom:16px}
+.idea{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.idea .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:6px}
+.idea .btn.small[aria-pressed=true]{border-color:var(--accent);color:var(--text)}
+.ri{padding:10px 0;border-bottom:1px solid var(--line)}
+.sech{font-size:14px;color:var(--muted);margin:18px 0 2px}
+.rawl{color:var(--muted);font-size:13px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.fail{margin:2px 0;font-size:13px}
 .empty{border:1px dashed var(--line);border-radius:14px;padding:22px 24px;margin-bottom:16px;background:var(--surface)}
 .empty h3{font-size:18px;margin-bottom:6px}
 .empty p{margin:0 0 14px;color:var(--muted);max-width:68ch}
@@ -306,7 +317,46 @@ ul.plain{margin:0;padding:0}
 "col_agent":"الاسم",
 "col_effort":"المجهود",
 "col_tools":"الأدوات",
-"col_descr":"الوصف"
+"col_descr":"الوصف",
+"edit_text":"عدّل كنص",
+"add_idea":"أضف فكرة",
+"add_rule":"أضف قاعدة",
+"add_owner":"أضف تفضيل",
+"add_lesson":"أضف درس",
+"add":"أضف",
+"cancel":"إلغاء",
+"f_idea":"الفكرة",
+"f_status":"الحالة",
+"f_reason":"السبب أو ملاحظة (اختياري)",
+"f_text":"النص",
+"f_scope":"النطاق (اختياري)",
+"f_interp":"تفسيرك (اختياري)",
+"need_text":"اكتب النص الأول.",
+"filter_status":"فلتر الحالة",
+"status_set":"غيّر الحالة",
+"status_unknown":"الحالة دي مش معروفة. غيّرها من «عدّل كنص».",
+"empty_ideas_filtered":"مفيش فكرة بالحالة دي.",
+"lbl_scope":"النطاق",
+"lbl_interp":"تفسيري",
+"other_lines":"سطور تانية في الملف ({n})",
+"sec_rules":"القواعد",
+"sec_owner":"تفضيلاتي",
+"sec_lessons":"الدروس",
+"conflict_reloaded":"اتحمّل الملف من تاني، وكرّر التعديل.",
+"verify_failed":"الحفظ اتبعت، بس اللي على القرص مش زي اللي اتبعت. ما تعتبرش إنه اتحفظ.",
+"no_backup":"مفيش نسخة احتياطية لأن الملف كان جديد.",
+"crlf_note":"الملف بنهايات سطور ويندوز. السيرفر بيحوّلها لنهايات يونكس مع أي حفظ.",
+"st_h1":"اختبار ذاتي",
+"st_sub":"بيشغّل دوال القراءة والكتابة على ملفات تجريبية، ومفيش حاجة بتتكتب على جهازك.",
+"st_ok":"كل الفحوص نجحت",
+"st_bad":"فيه فحوص فشلت",
+"st_pass":"نجح",
+"st_fail":"فشل",
+"st_fixtures":"ملفات تجريبية",
+"st_checks":"فحوص",
+"st_name":"الملف",
+"st_kind":"النوع",
+"st_result":"النتيجة"
 },
 "en":{
 "skip":"Skip to content",
@@ -473,7 +523,46 @@ ul.plain{margin:0;padding:0}
 "col_agent":"Name",
 "col_effort":"Effort",
 "col_tools":"Tools",
-"col_descr":"Description"
+"col_descr":"Description",
+"edit_text":"Edit as text",
+"add_idea":"Add an idea",
+"add_rule":"Add a rule",
+"add_owner":"Add a preference",
+"add_lesson":"Add a lesson",
+"add":"Add",
+"cancel":"Cancel",
+"f_idea":"Idea",
+"f_status":"Status",
+"f_reason":"Reason or note (optional)",
+"f_text":"Text",
+"f_scope":"Scope (optional)",
+"f_interp":"Your reading (optional)",
+"need_text":"Write the text first.",
+"filter_status":"Filter by status",
+"status_set":"Change status",
+"status_unknown":"This status is not recognised. Change it with «Edit as text».",
+"empty_ideas_filtered":"No idea has this status.",
+"lbl_scope":"Scope",
+"lbl_interp":"My reading",
+"other_lines":"Other lines in the file ({n})",
+"sec_rules":"Rules",
+"sec_owner":"My preferences",
+"sec_lessons":"Lessons",
+"conflict_reloaded":"The file was reloaded; apply your change again.",
+"verify_failed":"The save was sent, but what is on disk differs from what was sent. Do not treat it as saved.",
+"no_backup":"No backup, because the file was new.",
+"crlf_note":"This file uses Windows line endings. The server converts them to Unix line endings on any save.",
+"st_h1":"Self test",
+"st_sub":"Runs the read and write functions on sample files. Nothing is written on your computer.",
+"st_ok":"All checks passed",
+"st_bad":"Some checks failed",
+"st_pass":"Passed",
+"st_fail":"Failed",
+"st_fixtures":"sample files",
+"st_checks":"checks",
+"st_name":"File",
+"st_kind":"Kind",
+"st_result":"Result"
 }}
 </script>
 <script nonce="__NONCE__">
@@ -487,11 +576,12 @@ const OLD_HASHES = { status: "setup", seats: "setup", agents: "setup", council: 
 const OUTCOMES = ["pass", "rework", "escalated", "fail"];
 const SHOW_FIRST = 60;
 const FILES = {
-  "ideas.md": { purpose: "purpose_ideas", empty: "empty_ideas", start: "start_ideas", prefill: IDEAS_TEMPLATE },
-  "rules.md": { purpose: "purpose_rules", empty: "empty_rules", start: "start_rules", prefill: "" },
-  "owner.md": { purpose: "purpose_owner", empty: "empty_owner", start: "start_owner", prefill: "" },
-  "lessons.md": { purpose: "purpose_lessons", empty: "empty_lessons", start: "start_lessons", prefill: "" }
+  "ideas.md": { purpose: "purpose_ideas", empty: "empty_ideas", start: "start_ideas", add: "add_idea", prefill: IDEAS_TEMPLATE },
+  "rules.md": { purpose: "purpose_rules", empty: "empty_rules", start: "start_rules", add: "add_rule", prefill: "" },
+  "owner.md": { purpose: "purpose_owner", empty: "empty_owner", start: "start_owner", add: "add_owner", prefill: "" },
+  "lessons.md": { purpose: "purpose_lessons", empty: "empty_lessons", start: "start_lessons", add: "add_lesson", prefill: "" }
 };
+const KINDS = { "ideas.md": "ideas", "rules.md": "rules", "owner.md": "owner", "lessons.md": "lessons" };
 const WARN_KINDS = {
   api_redirect: ["kind_api_redirect", "hint_api_redirect"],
   local_mcp: ["kind_local_mcp", "hint_local_mcp"],
@@ -502,6 +592,334 @@ const WARN_KINDS = {
 let lang = "ar";
 try { const saved = localStorage.getItem("maestro-lang"); if (saved === "ar" || saved === "en") lang = saved; } catch (e) {}
 const t = k => (I18N[lang] && I18N[lang][k]) || k;
+
+/* DOC-MODEL-BEGIN
+   Line-preserving document model for ideas.md, rules.md, owner.md and lessons.md. Pure functions: no DOM, no
+   network. Every line keeps its exact text and its exact terminator, so serializeDoc(parseDoc(k, x)) === x for
+   any x. A line that does not confidently match a known item shape stays "raw" and is never rewritten. */
+const STATUSES = ["parked", "rejected", "done"];
+const ISO_DATE = /^\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/;
+const todayISO = () => {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+};
+const oneLine = s => String(s == null ? "" : s).replace(/[\r\n\u2028\u2029]+/g, " ").trim();
+
+function splitLines(text) {
+  const out = [];
+  let i = 0;
+  while (i < text.length) {
+    const j = text.indexOf("\n", i);
+    if (j < 0) { out.push({ raw: text.slice(i), eol: "" }); break; }
+    const crlf = j > i && text[j - 1] === "\r";
+    out.push({ raw: text.slice(i, crlf ? j - 1 : j), eol: crlf ? "\r\n" : "\n" });
+    i = j + 1;
+  }
+  return out;
+}
+function dominantEol(lines) {
+  let crlf = 0, lf = 0;
+  for (const l of lines) { if (l.eol === "\r\n") crlf++; else if (l.eol === "\n") lf++; }
+  return crlf > lf ? "\r\n" : "\n";
+}
+function trimSpan(s, a, b) {
+  while (a < b && /\s/.test(s[a])) a++;
+  while (b > a && /\s/.test(s[b - 1])) b--;
+  return [a, b];
+}
+/* A Markdown table row: starts with a pipe, ends with an unescaped pipe. Cell spans are offsets into s. */
+function pipeRow(s) {
+  const m = /^(\s*)\|/.exec(s);
+  if (!m) return null;
+  const end = s.replace(/\s+$/, "").length;
+  if (end <= m[1].length + 1 || s[end - 1] !== "|" || s[end - 2] === "\\") return null;
+  const pipes = [];
+  for (let i = m[1].length; i < end; i++) if (s[i] === "|" && s[i - 1] !== "\\") pipes.push(i);
+  if (pipes.length < 2) return null;
+  return { lead: m[1], cells: pipes.slice(1).map((p, k) => ({ start: pipes[k] + 1, end: p })) };
+}
+const isSepRow = (s, row) => row.cells.every(c => { const [a, b] = trimSpan(s, c.start, c.end); return /^:?-+:?$/.test(s.slice(a, b)); });
+const unescapeCell = x => x.replace(/\\\|/g, "|");
+const headerCol = (heads, needles) => { const i = heads.findIndex(x => needles.some(n => x.includes(n))); return i < 0 ? null : i; };
+
+function ideaFromRow(s, base, row, map) {
+  const cells = row.cells.map(c => { const [a, b] = trimSpan(s, c.start, c.end); return { a: a + base, b: b + base, text: s.slice(a, b) }; });
+  const known = x => STATUSES.includes(x.toLowerCase());
+  let sc = map.status;
+  if (sc == null) for (let k = cells.length - 1; k >= 0; k--) if (known(cells[k].text)) { sc = k; break; }
+  const st = sc != null && cells[sc] ? cells[sc] : null;
+  const statusKnown = !!st && known(st.text);
+  let dc = map.date;
+  if (dc == null) { const k = cells.findIndex(c => ISO_DATE.test(c.text)); dc = k < 0 ? null : k; }
+  const free = k => k !== dc && k !== sc && cells[k].text !== "";
+  let tc = map.title;
+  if (tc == null) { const k = cells.findIndex((c, i) => free(i)); tc = k < 0 ? null : k; }
+  let rc = map.reason;
+  if (rc == null) { for (let k = cells.length - 1; k > (tc == null ? -1 : tc); k--) if (free(k)) { rc = k; break; } }
+  const used = new Set([dc, tc, sc, rc]);
+  const cell = k => (k != null && cells[k] ? unescapeCell(cells[k].text) : "");
+  return {
+    type: "item", kind: "idea", fmt: "table",
+    date: cell(dc), title: cell(tc), reason: cell(rc),
+    status: statusKnown ? st.text.toLowerCase() : cell(sc), statusKnown, statusSpan: statusKnown ? [st.a, st.b] : null,
+    extras: cells.map((c, k) => (used.has(k) || c.text === "" ? null : unescapeCell(c.text))).filter(x => x !== null)
+  };
+}
+function ideaFromBullet(s, base) {
+  const m = /^([-*]\s+)(\d{4}-\d{2}-\d{2})\s*\|/.exec(s);
+  if (!m || !ISO_DATE.test(m[2])) return null;
+  const p0 = m[0].length - 1;
+  const p1 = s.indexOf("|", p0 + 1);
+  if (p1 < 0) return null;
+  const p2 = s.indexOf("|", p1 + 1);
+  const [ta, tb] = trimSpan(s, p0 + 1, p1);
+  const [sa, sb] = trimSpan(s, p1 + 1, p2 < 0 ? s.length : p2);
+  if (ta === tb || sa === sb) return null;
+  const word = s.slice(sa, sb);
+  const statusKnown = STATUSES.includes(word.toLowerCase());
+  const [ra, rb] = p2 < 0 ? [0, 0] : trimSpan(s, p2 + 1, s.length);
+  return {
+    type: "item", kind: "idea", fmt: "pipe", marker: m[1],
+    date: m[2], title: s.slice(ta, tb), reason: s.slice(ra, rb), extras: [],
+    status: statusKnown ? word.toLowerCase() : word, statusKnown, statusSpan: statusKnown ? [sa + base, sb + base] : null
+  };
+}
+function splitFields(text) {
+  const re = /(?:^|\s)(النطاق|Scope|تفسيري|My reading)\s*:\s*/gi;
+  const cuts = [];
+  let m;
+  while ((m = re.exec(text))) {
+    const type = /^(النطاق|scope)$/i.test(m[1]) ? "scope" : "interp";
+    if (!cuts.some(c => c.type === type)) cuts.push({ type, at: m.index, from: m.index + m[0].length });
+  }
+  cuts.sort((a, b) => a.at - b.at);
+  const out = { quote: (cuts.length ? text.slice(0, cuts[0].at) : text).trim(), scope: "", interp: "" };
+  cuts.forEach((c, k) => { out[c.type] = text.slice(c.from, k + 1 < cuts.length ? cuts[k + 1].at : text.length).trim(); });
+  return out;
+}
+function entryFromLine(kind, s) {
+  let marker = "", rest = s;
+  const b = /^([-*]\s+)(\S.*)$/.exec(s);
+  if (b) {
+    if (/^[-*_\s]+$/.test(b[2])) return null;
+    marker = b[1]; rest = b[2];
+  } else if (kind === "rules") return null;
+  const d = /^(\d{4}-\d{2}-\d{2})(\s+)(\S.*)$/.exec(rest);
+  const dated = !!d && ISO_DATE.test(d[1]);
+  if (!b && !dated) return null;
+  const text = (dated ? d[3] : rest).replace(/\s+$/, "");
+  return Object.assign({ type: "item", kind: "entry", marker, date: dated ? d[1] : "", gap: dated ? d[2] : "", text }, splitFields(text));
+}
+
+function parseDoc(kind, text) {
+  const lines = splitLines(String(text)).map(l => ({ raw: l.raw, eol: l.eol, type: "raw", inFence: false }));
+  const doc = { kind, lines, eol: dominantEol(lines), tables: [] };
+  const bodies = lines.map((l, i) => (i === 0 && l.raw.charCodeAt(0) === 0xFEFF ? [l.raw.slice(1), 1] : [l.raw, 0]));
+  const live = [];
+  let fence = null;
+  lines.forEach((l, i) => {
+    const m = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(bodies[i][0]);
+    if (fence) {
+      l.inFence = true; live.push(false);
+      if (m && m[1][0] === fence[0] && m[1].length >= fence.length && m[2].trim() === "") fence = null;
+    } else if (m && !(m[1][0] === "`" && m[2].includes("`"))) { fence = m[1]; l.inFence = true; live.push(false); }
+    else live.push(true);
+  });
+  const n = lines.length;
+  let i = 0;
+  while (i < n) {
+    if (!live[i]) { i++; continue; }
+    const s = bodies[i][0], base = bodies[i][1];
+    if (kind === "ideas") {
+      const rows = [];
+      while (i + rows.length < n && live[i + rows.length]) {
+        const r = pipeRow(bodies[i + rows.length][0]);
+        if (!r) break;
+        rows.push(r);
+      }
+      if (rows.length) { readTable(doc, bodies, i, rows); i += rows.length; continue; }
+      const it = ideaFromBullet(s, base);
+      if (it) lines[i] = Object.assign(lines[i], { type: "item", item: it });
+    } else {
+      const it = entryFromLine(kind, s);
+      if (it) { it.base = base; lines[i] = Object.assign(lines[i], { type: "item", item: it }); }
+    }
+    i++;
+  }
+  return doc;
+}
+function readTable(doc, bodies, start, rows) {
+  if (rows.length < 2 || !isSepRow(bodies[start + 1][0], rows[1]) || rows[0].cells.length !== rows[1].cells.length) return;
+  const hs = bodies[start][0];
+  const heads = rows[0].cells.map(c => { const [a, b] = trimSpan(hs, c.start, c.end); return hs.slice(a, b).toLowerCase(); });
+  const map = {
+    date: headerCol(heads, ["التاريخ", "date"]), title: headerCol(heads, ["الفكرة", "idea", "title", "العنوان"]),
+    status: headerCol(heads, ["الحالة", "status"]), reason: headerCol(heads, ["ملاحظة", "note", "reason", "السبب"])
+  };
+  const found = [];
+  for (let k = 2; k < rows.length; k++) {
+    const [s, base] = bodies[start + k];
+    if (isSepRow(s, rows[k])) continue;
+    found.push([start + k, ideaFromRow(s, base, rows[k], map)]);
+  }
+  if (map.status == null && !found.some(([, it]) => it.statusKnown)) return;
+  found.forEach(([idx, it]) => Object.assign(doc.lines[idx], { type: "item", item: it }));
+  doc.tables.push({ last: start + rows.length - 1, lead: rows[0].lead, ncols: rows[0].cells.length, map });
+}
+
+const serializeDoc = doc => doc.lines.map(l => l.raw + l.eol).join("");
+const docFromLines = (doc, lines) => parseDoc(doc.kind, lines.map(l => l.raw + l.eol).join(""));
+
+/* Change one idea's status: only the text of the status cell changes. Unknown statuses are never guessed. */
+function setIdeaStatus(doc, index, status) {
+  const ln = doc.lines[index];
+  if (!ln || ln.type !== "item" || ln.item.kind !== "idea" || !ln.item.statusKnown || !STATUSES.includes(status)) return doc;
+  const [a, b] = ln.item.statusSpan;
+  const lines = doc.lines.map(l => ({ raw: l.raw, eol: l.eol }));
+  lines[index].raw = ln.raw.slice(0, a) + status + ln.raw.slice(b);
+  return docFromLines(doc, lines);
+}
+
+/* Add exactly one line (see the plan, stage 2). f: { title|text, status, reason, scope, interp, date }. */
+function appendItem(doc, f) {
+  const kind = doc.kind;
+  const text = oneLine(f.title != null ? f.title : f.text);
+  if (!text) return doc;
+  const date = f.date || todayISO();
+  const lines = doc.lines.map(l => ({ raw: l.raw, eol: l.eol }));
+  const eol = doc.eol;
+  const lastItem = doc.lines.filter(l => l.type === "item" && (kind !== "ideas" || l.item.fmt === "pipe")).pop();
+  let raw, at = lines.length;
+  if (kind === "ideas") {
+    const status = STATUSES.includes(f.status) ? f.status : "parked";
+    const reason = oneLine(f.reason);
+    const tbl = doc.tables[doc.tables.length - 1];
+    if (tbl && tbl.map.title != null && tbl.map.status != null && (!reason || tbl.map.reason != null)) {
+      const cells = new Array(tbl.ncols).fill("");
+      const esc = x => x.replace(/\|/g, "\\|");
+      if (tbl.map.date != null) cells[tbl.map.date] = date;
+      cells[tbl.map.title] = esc(text);
+      cells[tbl.map.status] = status;
+      if (reason) cells[tbl.map.reason] = esc(reason);
+      raw = tbl.lead + "|" + cells.map(c => (c ? " " + c + " " : " ")).join("|") + "|";
+      at = tbl.last + 1;
+    } else {
+      raw = (lastItem ? lastItem.item.marker : "- ") + date + " | " + text.replace(/\|/g, "/") + " | " + status + (reason ? " | " + reason.replace(/\|/g, "/") : "");
+    }
+  } else {
+    const scope = oneLine(f.scope), interp = kind === "owner" ? oneLine(f.interp) : "";
+    let body = kind === "owner" && !/^["\u201c\u00ab].*["\u201d\u00bb]$/.test(text) ? '"' + text + '"' : text;
+    if (scope) body += " النطاق: " + scope;
+    if (interp) body += " تفسيري: " + interp;
+    const style = lastItem ? lastItem.item : null;
+    raw = (style ? style.marker : "- ") + date + (style && style.gap ? style.gap : "  ") + body;
+  }
+  if (at === lines.length && lines.length && lines[lines.length - 1].eol === "") lines[lines.length - 1].eol = eol;
+  lines.splice(at, 0, { raw, eol });
+  const next = docFromLines(doc, lines);
+  next.added = at;
+  return next;
+}
+
+/* ---- self test: fixtures and checks ---- */
+/* FIXTURES-BEGIN */
+const FIXTURES = [
+{"name": "empty file", "kind": "ideas", "text": "", "items": 0, "statuses": []},
+{"name": "template table (no rows)", "kind": "ideas", "text": "# بنك الأفكار\n\nكل بديل ما اتاخدش في المجلس، وكل فكرة جانبية طلعت فيه. سطر لكل فكرة، والأحدث تحت.\n\nالحالة: `parked` (ممكن ترجع)، `rejected` (ومعاها السبب، وما تتعرضش تاني)، `done`.\n\n| التاريخ | المشروع | الفكرة في سطر | جت منين | الحالة | ملاحظة |\n|---|---|---|---|---|---|\n", "items": 0, "statuses": []},
+{"name": "table with an escaped pipe in a cell", "kind": "ideas", "text": "# Ideas\n\n| Date | Project | Idea | Source | Status | Note |\n|---|---|---|---|---|---|\n| 2026-11-01 | demo | Use a \\| pipe in a cell | council | parked | needs a check |\n| 2026-11-02 | demo | بديل تاني | council | rejected | too slow, see C:\\Users\\Jane Doe\\project |\n| 2026-11-03 | demo | Third | council | done |  |\n", "items": 3, "statuses": ["parked", "rejected", "done"]},
+{"name": "text between two tables", "kind": "ideas", "text": "| التاريخ | المشروع | الفكرة في سطر | جت منين | الحالة | ملاحظة |\n|---|---|---|---|---|---|\n| 2026-11-01 | demo | first | council | parked | a |\n\nSome prose between the tables, not an item.\n\n| Date | Idea | Status | Reason |\n| --- | --- | --- | --- |\n| 2026-11-02 | second | done | shipped |\n| 2026-11-03 | third | rejected | no |\n\nTail text.\n", "items": 3, "statuses": ["parked", "done", "rejected"]},
+{"name": "CRLF table file", "kind": "ideas", "text": "| التاريخ | المشروع | الفكرة في سطر | جت منين | الحالة | ملاحظة |\r\n|---|---|---|---|---|---|\r\n| 2026-11-01 | demo | one | council | parked | a |\r\n| 2026-11-02 | demo | two | council | done | b |\r\n", "items": 2, "statuses": ["parked", "done"]},
+{"name": "table without a final newline", "kind": "ideas", "text": "| التاريخ | المشروع | الفكرة في سطر | جت منين | الحالة | ملاحظة |\n|---|---|---|---|---|---|\n| 2026-11-01 | demo | one | council | rejected | no newline at the end |", "items": 1, "statuses": ["rejected"]},
+{"name": "mixed line endings, bullet ideas", "kind": "ideas", "text": "- 2026-11-01 | one | parked | a\n- 2026-11-02 | two | done | b\r\n- 2026-11-03 | three | rejected | c\n- 2026-11-04 | four | parked | no newline", "items": 4, "statuses": ["parked", "done", "rejected", "parked"]},
+{"name": "free bullet lines and look-alikes", "kind": "ideas", "text": "Ideas\n\n- 2026-11-30 | title | parked | reason\n* 2026-11-29 | star bullet | rejected | because | more | pipes\n- 2026-11-28 | unknown status | maybe | hmm\n- 2026-11-27 | only a title\n- no date | x | parked | y\njust a prose line\n", "items": 3, "statuses": ["parked", "rejected", "maybe"]},
+{"name": "owner lines with and without scope", "kind": "owner", "text": "# Owner\n\n- 2026-11-30  \"اكتب ردودك قصيرة.\" النطاق: كل حتة. تفسيري: بدون مقدمات.\n2026-11-29  \"No scope here.\"\n- plain preference without a date\n* 2026-11-28  \"English words.\" Scope: this project My reading: short answers\nFree prose that is not an item.\n", "items": 4},
+{"name": "owner file with a BOM", "kind": "owner", "text": "\ufeff- 2026-11-30  \"With a BOM.\" النطاق: كل حتة\n- second line\n", "items": 2},
+{"name": "ideas table with a BOM", "kind": "ideas", "text": "\ufeff| Date | Idea | Status |\n|---|---|---|\n| 2026-11-01 | bom row | parked |\n", "items": 1, "statuses": ["parked"]},
+{"name": "trailing and padded spaces", "kind": "ideas", "text": "| Date | Idea | Status | Reason |   \n|---|---|---|---|\n|  2026-11-01  |  padded  |   parked   |  why  |   \n- 2026-11-02 |  loose   |  done  |   spaced   \n", "items": 2, "statuses": ["parked", "done"]},
+{"name": "lines that almost look like items", "kind": "ideas", "text": "| a | b\n\n|---|---|\n\n| only | one |\n\n- 2026-13-45 | bad date | parked | x\n-2026-11-30 | no space | parked | x\n  - 2026-11-30 | indented | parked | x\n- 2026-11-30 | real | parked | ok\n", "items": 1, "statuses": ["parked"]},
+{"name": "rules: headings, table, fence, nested bullet", "kind": "rules", "text": "# Rules\n\n## Models\n\n- Use the cheap model for lookups.\n- 2026-11-30  Keep `C:\\Users\\Jane Doe\\project` untouched.\n  - nested note stays raw\n\n| Seat | Looks at |\n|---|---|\n| a | b |\n\n```text\n- inside a fence\n2026-01-01 not an item\n```\n\n---\n* * *\n* star rule\n", "items": 3},
+{"name": "lessons: template table plus a bullet", "kind": "lessons", "text": "# دروس التشغيل\n\nسطر لكل درس: `التاريخ | المشروع | نوع الشغل | الموديل | اللي حصل | القاعدة`. لما العدد يوصل 15، المتكرر يتدمج في `rules.md` ويتمسح من هنا.\n\n| التاريخ | المشروع | نوع الشغل | الموديل | اللي حصل | القاعدة |\n|---|---|---|---|---|---|\n- 2026-11-30  Summaries from small models need a check. النطاق: all\n", "items": 1},
+{"name": "only blank lines", "kind": "ideas", "text": "\n \r\n\n", "items": 0, "statuses": []},
+{"name": "lone carriage returns", "kind": "ideas", "text": "| Date | Idea | Status |\r|---|---|---|\r| 2026-11-01 | x | parked |\r", "items": 0, "statuses": []},
+{"name": "table with unknown headers and no statuses", "kind": "ideas", "text": "| A | B |\n|---|---|\n| 1 | 2 |\n", "items": 0, "statuses": []},
+{"name": "short and long rows, unknown status", "kind": "ideas", "text": "| Date | Idea | Status | Note |\n|---|---|---|---|\n| 2026-11-05 | short row |\n| 2026-11-06 | long | parked | n | extra | more |\n| 2026-11-07 | odd | later | n |\n", "items": 3, "statuses": ["", "parked", "later"]},
+{"name": "owner: no newline, spaces, Windows path", "kind": "owner", "text": "- 2026-11-30  \"Keep C:\\Users\\Jane Doe\\project paths as they are.\"   \nlast line without a newline", "items": 1}
+];
+/* FIXTURES-END */
+function sampleFields(kind) {
+  if (kind === "ideas") return [
+    { title: "New idea", status: "parked", reason: "because", date: "2026-12-01" },
+    { title: "Pipe | in\ntitle", status: "rejected", reason: "why | not\r\nnext", date: "2026-12-01" },
+    { title: "No reason or date" }
+  ];
+  return [
+    { text: "New line", scope: "here", interp: "my reading", date: "2026-12-01" },
+    { text: "Path C:\\Users\\Jane Doe\\project | pipe\nnewline", scope: "all", interp: "x", date: "2026-12-01" },
+    { text: "Plain" }
+  ];
+}
+function checkFixture(fx, ck) {
+  const doc = parseDoc(fx.kind, fx.text);
+  ck("round trip", serializeDoc(doc) === fx.text);
+  const items = doc.lines.map((l, i) => [l, i]).filter(([l]) => l.type === "item");
+  if (fx.items != null) ck("item count", items.length === fx.items, items.length + " found, " + fx.items + " expected");
+  if (fx.statuses) ck("statuses", JSON.stringify(items.map(([l]) => l.item.status)) === JSON.stringify(fx.statuses), JSON.stringify(items.map(([l]) => l.item.status)));
+  const before = splitLines(fx.text);
+  ck("terminators kept", doc.lines.every((l, i) => l.eol === before[i].eol && l.raw === before[i].raw));
+  for (const [l, i] of items) {
+    const it = l.item;
+    if (it.kind !== "idea") continue;
+    if (!it.statusKnown) {
+      ck("unknown status is not touched (line " + i + ")", setIdeaStatus(doc, i, "done") === doc);
+      continue;
+    }
+    for (const s of STATUSES) {
+      if (s === it.status) continue;
+      const out = serializeDoc(setIdeaStatus(doc, i, s));
+      const after = splitLines(out);
+      const diff = before.map((x, k) => k).filter(k => !after[k] || after[k].raw !== before[k].raw || after[k].eol !== before[k].eol);
+      const [a, b] = it.statusSpan, o = before[i].raw;
+      ck("status " + it.status + " to " + s + " changes one line (line " + i + ")", after.length === before.length && diff.length === 1 && diff[0] === i);
+      ck("status change stays inside the status cell (line " + i + ")", !!after[i] && after[i].raw === o.slice(0, a) + s + o.slice(b) && o.slice(a, b).toLowerCase() === it.status);
+      const back = parseDoc(fx.kind, out).lines[i];
+      ck("status reads back (line " + i + ")", back.type === "item" && back.item.status === s && back.item.title === it.title);
+    }
+  }
+  ck("bad status is ignored", items.every(([l, i]) => setIdeaStatus(doc, i, "maybe") === doc));
+  sampleFields(fx.kind).forEach((f, n) => {
+    const nx = appendItem(doc, f), out = serializeDoc(nx), after = splitLines(out), k = nx.added;
+    const tag = "append " + (n + 1);
+    ck(tag + " adds exactly one line", after.length === before.length + 1 && k >= 0 && k < after.length);
+    const rest = after.filter((x, j) => j !== k);
+    /* a last line that ends in a lone CR and gets an LF added reads as CRLF: the bytes are the same */
+    const same = (x, j) => (x.raw === before[j].raw && x.eol === before[j].eol)
+      || (before[j].eol === "" && j === before.length - 1 && ((x.raw === before[j].raw && x.eol === doc.eol) || (/\r$/.test(before[j].raw) && doc.eol === "\n" && x.raw + "\r" === before[j].raw && x.eol === "\r\n")));
+    ck(tag + " keeps every other line", rest.length === before.length && rest.every(same));
+    ck(tag + " new line is one line", !!after[k] && !/[\r\n]/.test(after[k].raw) && after[k].eol !== "");
+    if (k === after.length - 1) ck(tag + " keeps the original as a prefix", out.startsWith(fx.text + (before.length && before[before.length - 1].eol === "" ? doc.eol : "")));
+    const again = parseDoc(fx.kind, out), nl = again.lines[k];
+    ck(tag + " new line reads back as an item", !!nl && nl.type === "item");
+    if (nl && nl.type === "item") {
+      const it = nl.item, want = oneLine(f.title != null ? f.title : f.text);
+      ck(tag + " date", it.date === (f.date || todayISO()));
+      if (fx.kind === "ideas") {
+        const cmp = it.fmt === "pipe" ? x => x.replace(/\|/g, "/") : x => x;
+        ck(tag + " title and status", it.title === cmp(want) && it.status === (f.status || "parked") && it.reason === cmp(oneLine(f.reason)), it.title + " | " + it.status);
+      } else ck(tag + " text", it.text.includes(want) && (!f.scope || it.scope === oneLine(f.scope)) && (fx.kind !== "owner" || !f.interp || it.interp === oneLine(f.interp)), it.text);
+    }
+  });
+}
+function runSelfTest(fixtures) {
+  const res = { fixtures: fixtures.length, pass: 0, fail: 0, failures: [], rows: [] };
+  for (const fx of fixtures) {
+    const was = res.fail;
+    const ck = (label, ok, extra) => { if (ok) res.pass++; else { res.fail++; res.failures.push(fx.name + ": " + label + (extra ? " (" + extra + ")" : "")); } };
+    try { checkFixture(fx, ck); } catch (e) { ck("threw " + e, false); }
+    res.rows.push({ name: fx.name, kind: fx.kind, ok: res.fail === was });
+  }
+  return res;
+}
+/* DOC-MODEL-END */
 
 /* ---- DOM helpers: createElement and textContent only ---- */
 function h(tag, attrs, ...kids) {
@@ -563,12 +981,14 @@ async function api(path, opts) {
   const r = await fetch(path, o);
   let data = {};
   try { data = await r.json(); } catch (e) {}
-  if (!r.ok) throw new Error(data.error || String(r.status));
+  if (!r.ok) { const err = new Error(data.error || String(r.status)); err.status = r.status; throw err; }
   return data;
 }
 let cache = {};
 const get = (key, path) => (cache[key] || (cache[key] = api(path)));
-let dirty = false;
+/* Unsaved work: every open text editor and add form registers itself here. */
+const dirtyForms = new Set();
+const isDirty = () => dirtyForms.size > 0;
 
 /* ---- loading, error, lazy blocks ---- */
 const skeleton = () => h("div", { class: "sk", "aria-hidden": "true" }, h("span"), h("span"), h("span"));
@@ -625,7 +1045,7 @@ function todayCard(labelKey, load, build) {
   run();
   return card;
 }
-const countParked = text => (text || "").split(/\r?\n/).filter(l => { const s = l.trim(); return (s.startsWith("|") || s.startsWith("- ")) && /\bparked\b/i.test(s); }).length;
+const countParked = text => parseDoc("ideas", text || "").lines.filter(l => l.type === "item" && l.item.status === "parked").length;
 const hasRows = r => !r.missing && !r.empty && r.dispatches > 0;
 
 function cardSpend() {
@@ -740,8 +1160,9 @@ function viewUsage() {
 }
 
 /* ---- Files: ideas, rules, owner, lessons ---- */
-function editorBox(name, f, onSaved) {
+function editorBox(name, f, onSaved, tok) {
   const spec = FILES[name];
+  const setDirty = b => { if (b) dirtyForms.add(tok); else dirtyForms.delete(tok); };
   const area = h("textarea", { spellcheck: "false", dir: "auto", "aria-label": name });
   const msg = h("div", { class: "msg", role: "status" });
   const save = h("button", { class: "btn", type: "button", disabled: true }, t("save"));
@@ -749,13 +1170,13 @@ function editorBox(name, f, onSaved) {
   let loaded = f.text, etag = f.etag, existed = f.exists;
   area.value = f.exists ? f.text : spec.prefill;
   const sync = () => {
-    dirty = area.value !== loaded; save.disabled = !dirty;
+    const dirty = area.value !== loaded; setDirty(dirty); save.disabled = !dirty;
     if (dirty) setMsg(msg, "warn", t("unsaved")); else setMsg(msg, "mute", existed ? "" : t("not_created"));
   };
   sync();
   area.addEventListener("input", sync);
   again.addEventListener("click", async () => {
-    if (dirty && !confirm(t("discard"))) return;
+    if (dirtyForms.has(tok) && !confirm(t("discard"))) return;
     try {
       const nf = await api("/api/file?name=" + encodeURIComponent(name));
       loaded = nf.text; etag = nf.etag; existed = nf.exists; area.value = nf.text; sync();
@@ -765,29 +1186,185 @@ function editorBox(name, f, onSaved) {
     save.disabled = true;
     try {
       const r = await api("/api/file", { method: "PUT", body: { name, text: area.value, etag } });
-      loaded = area.value; etag = r.etag; dirty = false; existed = true;
+      loaded = area.value; etag = r.etag; setDirty(false); existed = true;
       setMsg(msg, "ok", t("saved"), r.backup ? [" · " + t("backup") + ": ", ltr(r.backup)] : "");
       if (onSaved) onSaved();
     } catch (e) { setMsg(msg, "bad", bdi(e.message)); save.disabled = false; }
   });
   return h("div", {}, h("div", { class: "meta" }, ltr(f.path)), area, h("div", { class: "row", style: "margin-top:12px" }, save, again), msg);
 }
-function fileSection(name) {
-  const spec = FILES[name];
-  return lazy(() => api("/api/file?name=" + encodeURIComponent(name)), f => {
-    const wrap = h("div", {}, h("p", { class: "purpose" }, t(spec.purpose)));
-    const slot = h("div", {});
-    if (f.exists) { slot.append(h("div", { class: "surface" }, editorBox(name, f))); wrap.append(slot); return wrap; }
-    const open = h("button", { class: "btn", type: "button" }, t(spec.start));
-    const card = emptyState(tf("empty_title", { file: ltr(name) }), t(spec.empty), [open]);
-    open.addEventListener("click", () => {
-      open.remove();
-      slot.append(h("div", { class: "surface" }, editorBox(name, f, () => card.remove())));
-      const area = slot.querySelector("textarea"); area.focus();
+
+let fieldSeq = 0;
+function field(label, control) {
+  control.id = "fld" + (++fieldSeq);
+  return h("div", { class: "field" }, h("label", { for: control.id }, label), control);
+}
+const textInput = name => h("input", { type: "text", name, dir: "auto", autocomplete: "off", spellcheck: "false" });
+
+function ideaCard(doc, index, commit) {
+  const it = doc.lines[index].item;
+  const cls = { parked: "warn", rejected: "bad", done: "ok" }[it.status] || "";
+  const acts = it.statusKnown
+    ? h("div", { class: "acts", role: "group", "aria-label": t("status_set") }, STATUSES.map(s => h("button", {
+      class: "btn ghost small", type: "button", "data-status": s, disabled: s === it.status, "aria-pressed": String(s === it.status),
+      onclick: () => commit(index, s)
+    }, s)))
+    : h("p", { class: "mute small", style: "margin:0" }, t("status_unknown"));
+  return h("article", { class: "idea", "data-idx": index },
+    h("div", { class: "strip-row" }, h("span", { class: "chip " + cls, "data-chip": "" }, ltr(it.status || "-")), it.date ? h("bdi", { dir: "ltr", class: "num mute small" }, it.date) : null),
+    h("h3", { dir: "auto" }, h("bdi", { dir: "auto" }, richText(it.title))),
+    it.reason ? h("p", { class: "mute", dir: "auto", style: "margin:0" }, h("bdi", { dir: "auto" }, richText(it.reason))) : null,
+    it.extras.length ? h("p", { class: "mute small", dir: "auto", style: "margin:0" }, h("bdi", { dir: "auto" }, richText(it.extras.join(" · ")))) : null,
+    acts);
+}
+const headingOf = raw => { const m = /^\s{0,3}#{1,6}\s+(.*?)(?:\s+#+)?\s*$/.exec(raw); return m ? m[1] : null; };
+const rawLine = s => h("div", { class: "rawl", dir: /^\s*\|/.test(s) ? "ltr" : "auto" }, richText(s));
+const rawText = (l, i) => (i === 0 ? l.raw.replace(/^﻿/, "") : l.raw);
+function entryRow(it) {
+  return h("div", { class: "ri" },
+    h("div", {}, it.date ? [h("bdi", { dir: "ltr", class: "num mute small" }, it.date), " "] : null, h("bdi", { dir: "auto" }, richText(it.quote || it.text))),
+    it.scope ? h("div", { class: "mute small" }, t("lbl_scope") + ": ", h("bdi", { dir: "auto" }, richText(it.scope))) : null,
+    it.interp ? h("div", { class: "mute small" }, t("lbl_interp") + ": ", h("bdi", { dir: "auto" }, richText(it.interp))) : null);
+}
+
+function filePanel(name, first) {
+  const spec = FILES[name], kind = KINDS[name];
+  const editTok = {};
+  let state = first, filter = "all", showText = false, form = null;
+  const formToken = {};
+  const root = h("div", { "data-file": name });
+  const msg = h("div", { class: "msg", role: "status" });
+  const live = h("div", {});
+  const formSlot = h("div", {});
+  const listBox = h("div", {});
+  const textSlot = h("div", {});
+  const addBtn = h("button", { class: "btn", type: "button", "data-act": "add" }, t(spec.add));
+  const toggle = h("button", { class: "btn ghost", type: "button", "data-act": "text", "aria-pressed": "false" }, t("edit_text"));
+  const baseText = () => (state.exists ? state.text : spec.prefill);
+  const doc = () => parseDoc(kind, baseText());
+
+  const controls = () => live.querySelectorAll("button,input,select");
+  function setBusy(b) {
+    root.setAttribute("aria-busy", String(b));
+    controls().forEach(c => { if (b && !c.disabled) { c.disabled = true; c.dataset.busy = "1"; } else if (!b && c.dataset.busy) { c.disabled = false; delete c.dataset.busy; } });
+  }
+  async function reload() {
+    state = await api("/api/file?name=" + encodeURIComponent(name));
+    paint();
+    if (showText) buildEditor();
+  }
+  function buildEditor() { textSlot.replaceChildren(h("div", { class: "surface" }, editorBox(name, state, async () => { try { state = await api("/api/file?name=" + encodeURIComponent(name)); paint(); } catch (e) { setMsg(msg, "bad", bdi(e.message)); } }, editTok))); }
+
+  /* One structured change: save, reload from the server, and compare what is on disk with what was sent. */
+  async function commit(newText) {
+    if (dirtyForms.has(editTok) && !confirm(t("discard"))) return false;
+    setBusy(true);
+    try {
+      let r;
+      try { r = await api("/api/file", { method: "PUT", body: { name, text: newText, etag: state.etag } }); } catch (e) {
+        if (e.status === 409) {
+          setMsg(msg, "bad", bdi(e.message), " ", t("conflict_reloaded"));
+          try { await reload(); } catch (e2) { setMsg(msg, "bad", bdi(e2.message)); }
+        } else setMsg(msg, "bad", bdi(e.message));
+        return false;
+      }
+      dirtyForms.delete(editTok);
+      const fresh = await api("/api/file?name=" + encodeURIComponent(name));
+      state = fresh;
+      paint();
+      if (showText) buildEditor();
+      const sent = newText.replace(/\r\n/g, "\n");
+      if (fresh.text !== sent || serializeDoc(parseDoc(kind, fresh.text)) !== fresh.text) {
+        setMsg(msg, "bad", t("verify_failed") + " ", r.backup ? [t("backup") + ": ", ltr(r.backup)] : t("no_backup"));
+        return false;
+      }
+      setMsg(msg, "ok", t("saved"), r.backup ? [" · " + t("backup") + ": ", ltr(r.backup)] : "");
+      return true;
+    } catch (e) {
+      setMsg(msg, "bad", t("verify_failed") + " ", bdi(e.message));
+      return false;
+    } finally { setBusy(false); }
+  }
+
+  function closeForm() { form = null; formSlot.replaceChildren(); dirtyForms.delete(formToken); }
+  function openForm() {
+    if (form) { form.querySelector("input").focus(); return; }
+    const inputs = { text: textInput(kind === "ideas" ? "title" : "text") };
+    const parts = [field(t(kind === "ideas" ? "f_idea" : "f_text"), inputs.text)];
+    if (kind === "ideas") {
+      inputs.status = h("select", { name: "status" }, STATUSES.map(s => h("option", { value: s }, s)));
+      inputs.reason = textInput("reason");
+      parts.push(field(t("f_status"), inputs.status), field(t("f_reason"), inputs.reason));
+    } else {
+      inputs.scope = textInput("scope");
+      parts.push(field(t("f_scope"), inputs.scope));
+      if (kind === "owner") { inputs.interp = textInput("interp"); parts.push(field(t("f_interp"), inputs.interp)); }
+    }
+    const send = h("button", { class: "btn", type: "submit" }, t("add"));
+    const cancel = h("button", { class: "btn ghost", type: "button", onclick: closeForm }, t("cancel"));
+    form = h("form", { class: "surface", "data-form": name, novalidate: true }, ...parts, h("div", { class: "row" }, send, cancel));
+    form.addEventListener("input", () => { if (Object.values(inputs).some(x => x.value.trim() !== "")) dirtyForms.add(formToken); else dirtyForms.delete(formToken); });
+    form.addEventListener("submit", async e => {
+      e.preventDefault();
+      const fields = { text: inputs.text.value, status: inputs.status && inputs.status.value, reason: inputs.reason && inputs.reason.value, scope: inputs.scope && inputs.scope.value, interp: inputs.interp && inputs.interp.value };
+      if (!oneLine(fields.text)) { setMsg(msg, "bad", t("need_text")); inputs.text.focus(); return; }
+      if (await commit(serializeDoc(appendItem(doc(), fields)))) closeForm();
     });
-    wrap.append(card, slot);
-    return wrap;
+    formSlot.replaceChildren(form);
+    inputs.text.focus();
+  }
+  addBtn.addEventListener("click", openForm);
+  toggle.addEventListener("click", () => {
+    if (showText && dirtyForms.has(editTok) && !confirm(t("discard"))) return;
+    showText = !showText; dirtyForms.delete(editTok);
+    toggle.setAttribute("aria-pressed", String(showText));
+    if (showText) buildEditor(); else textSlot.replaceChildren();
   });
+
+  function ideasList(d) {
+    const all = d.lines.map((l, i) => [l, i]).filter(([l]) => l.type === "item");
+    const count = k => (k === "all" ? all.length : all.filter(([l]) => l.item.status === k).length);
+    const out = [];
+    if (all.length) {
+      out.push(h("div", { class: "seg", role: "group", "aria-label": t("filter_status") }, ["all", ...STATUSES].map(k => h("button", {
+        type: "button", "data-filter": k, "aria-pressed": String(filter === k), onclick: () => { filter = k; paint(); }
+      }, k === "all" ? t("filter_all") : ltr(k), " ", num(count(k))))));
+      const shown = all.filter(([l]) => filter === "all" || l.item.status === filter).reverse();
+      out.push(shown.length ? h("div", { class: "ideas" }, shown.map(([, i]) => ideaCard(d, i, (idx, s) => commit(serializeDoc(setIdeaStatus(doc(), idx, s)))))) : h("p", { class: "mute" }, t("empty_ideas_filtered")));
+    }
+    const rest = d.lines.map((l, i) => [l, i]).filter(([l, i]) => l.type === "raw" && rawText(l, i).trim() !== "");
+    if (rest.length) out.push(h("details", {}, h("summary", {}, tf("other_lines", { n: num(rest.length) })), h("div", { class: "in" }, rest.map(([l, i]) => rawLine(rawText(l, i))))));
+    return { out, items: all.length, rest: rest.length };
+  }
+  function entriesList(d) {
+    const out = [];
+    let items = 0, rest = 0;
+    d.lines.forEach((l, i) => {
+      if (l.type === "item") { items++; out.push(entryRow(l.item)); return; }
+      const s = rawText(l, i);
+      if (!s.trim()) return;
+      rest++;
+      const hd = l.inFence ? null : headingOf(s);
+      out.push(hd !== null ? h("h3", { class: "sech", dir: "auto" }, bdi(hd)) : rawLine(s));
+    });
+    return { out: [h("div", { class: "list" }, out)], items, rest };
+  }
+  function paint() {
+    const text = baseText(), d = parseDoc(kind, text);
+    const r = kind === "ideas" ? ideasList(d) : entriesList(d);
+    const nodes = [];
+    if (/\r\n/.test(text)) nodes.push(h("p", { class: "mute small" }, t("crlf_note")));
+    if (kind === "ideas" ? !r.items : !r.items && !r.rest) nodes.push(emptyState(tf("empty_title", { file: ltr(name) }), t(spec.empty), [h("button", { class: "btn", type: "button", onclick: openForm }, t(spec.start))]));
+    nodes.push(...r.out);
+    listBox.replaceChildren(...nodes);
+  }
+  live.append(h("div", { class: "row" }, addBtn, toggle), formSlot, msg, listBox);
+  root.append(h("p", { class: "purpose" }, t(spec.purpose)), live, textSlot);
+  paint();
+  return root;
+}
+function fileSection(name) {
+  return lazy(() => api("/api/file?name=" + encodeURIComponent(name)), f => filePanel(name, f));
 }
 function viewIdeas() {
   const root = h("div", {}, ...head("ideas_h1", "ideas_sub"), fileSection("ideas.md"), h("h2", {}, t("plans_title")));
@@ -801,20 +1378,8 @@ function viewIdeas() {
   return root;
 }
 function viewRules() {
-  const names = ["rules.md", "owner.md", "lessons.md"];
-  const body = h("div", {}), seg = h("div", { class: "seg" });
-  let current = null;
-  const open = n => {
-    if (n === current) return;
-    if (dirty && !confirm(t("discard"))) return;
-    dirty = false; current = n;
-    seg.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.n === n)));
-    body.replaceChildren(fileSection(n));
-  };
-  names.forEach(n => seg.append(h("button", { type: "button", "data-n": n, "aria-pressed": "false", onclick: () => open(n) }, ltr(n))));
-  const root = h("div", {}, ...head("rules_h1", "rules_sub"), seg, body);
-  open(names[0]);
-  return root;
+  const secs = [["rules.md", "sec_rules"], ["owner.md", "sec_owner"], ["lessons.md", "sec_lessons"]];
+  return h("div", {}, ...head("rules_h1", "rules_sub"), secs.map(([n, k]) => h("section", { "aria-label": t(k) }, h("h2", {}, t(k), " ", h("span", { class: "mute small" }, ltr(n))), fileSection(n))));
 }
 
 /* ---- Setup and safety ---- */
@@ -900,13 +1465,25 @@ function viewSetup() {
     seatsSection(), agentsSection());
 }
 
+/* ---- Self test (route #selftest, not in the nav) ---- */
+function viewSelftest() {
+  const r = runSelfTest(FIXTURES);
+  const ok = r.fail === 0;
+  return h("div", {}, ...head("st_h1", "st_sub"),
+    h("div", { class: "surface", id: "selftest-result", "data-pass": r.pass, "data-fail": r.fail, "data-fixtures": r.fixtures, "data-ok": String(ok) },
+      h("p", { class: "msg " + (ok ? "ok" : "bad"), role: "status" }, t(ok ? "st_ok" : "st_bad")),
+      h("p", { class: "mute" }, num(r.fixtures), " " + t("st_fixtures") + " · ", num(r.pass + r.fail), " " + t("st_checks") + " · " + t("st_pass") + " ", num(r.pass), " · " + t("st_fail") + " ", num(r.fail)),
+      r.failures.map(x => h("p", { class: "fail msg bad", dir: "ltr" }, x))),
+    table([t("st_name"), t("st_kind"), t("st_result")], r.rows.map(x => [bdi(x.name), ltr(x.kind), h("span", { class: "chip " + (x.ok ? "ok" : "bad") }, t(x.ok ? "st_pass" : "st_fail"))])));
+}
+
 /* ---- router and shell ---- */
-const VIEWS = { today: viewToday, usage: viewUsage, ideas: viewIdeas, rules: viewRules, setup: viewSetup };
+const VIEWS = { today: viewToday, usage: viewUsage, ideas: viewIdeas, rules: viewRules, setup: viewSetup, selftest: viewSelftest };
 function routeFromHash() {
   let k = "";
   try { k = location.hash.slice(1); } catch (e) {}
   if (OLD_HASHES[k]) k = OLD_HASHES[k];
-  return ROUTES.includes(k) ? k : "today";
+  return ROUTES.includes(k) || k === "selftest" ? k : "today";
 }
 let tab = routeFromHash();
 try { if (location.hash && location.hash.slice(1) !== tab) history.replaceState(null, "", "#" + tab); } catch (e) {}
@@ -919,7 +1496,7 @@ function renderChrome() {
   nav.replaceChildren(...ROUTES.map(k => h("a", { href: "#" + k, "aria-current": k === tab ? "page" : false }, t(NAV_KEYS[k]))));
   document.getElementById("lang").textContent = t("lang_btn");
   document.getElementById("skip").textContent = t("skip");
-  document.title = "Maestro · " + t(NAV_KEYS[tab]);
+  document.title = "Maestro · " + t(NAV_KEYS[tab] || "st_h1");
 }
 function render(focus) {
   renderChrome();
@@ -934,18 +1511,18 @@ window.addEventListener("hashchange", () => {
   if (restoring) { restoring = false; return; }
   const next = routeFromHash();
   if (next === tab) return;
-  if (dirty && !confirm(t("discard"))) { restoring = true; location.hash = "#" + tab; return; }
-  dirty = false; tab = next; render(true);
+  if (isDirty() && !confirm(t("discard"))) { restoring = true; location.hash = "#" + tab; return; }
+  dirtyForms.clear(); tab = next; render(true);
 });
 document.getElementById("skip").addEventListener("click", e => { e.preventDefault(); document.getElementById("main").focus(); });
 document.getElementById("lang").addEventListener("click", () => {
-  if (dirty && !confirm(t("discard"))) return;
-  dirty = false;
+  if (isDirty() && !confirm(t("discard"))) return;
+  dirtyForms.clear();
   lang = lang === "ar" ? "en" : "ar";
   try { localStorage.setItem("maestro-lang", lang); } catch (e) {}
   render(false);
 });
-window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+window.addEventListener("beforeunload", e => { if (isDirty()) { e.preventDefault(); e.returnValue = ""; } });
 render(false);
 </script>
 </body>
