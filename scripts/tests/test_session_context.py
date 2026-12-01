@@ -1,17 +1,22 @@
 """SessionStart context: bundled agents line, first-message menu rule, size cap."""
 
 import json
+from pathlib import Path
 
 from helpers import hook, install_plugin
 
 
-def plugin_with_menu(tmp_path, menu=True):
+def plugin_with_menu(tmp_path, menu=True, amplify=True):
     root = tmp_path / "plugin"
     scripts = install_plugin(root)
     if menu:
         ref = root / "skills" / "maestro" / "references"
         ref.mkdir(parents=True)
         (ref / "menu.md").write_text("# menu\n", encoding="utf-8")
+    if amplify:
+        ref = root / "skills" / "maestro" / "references"
+        ref.mkdir(parents=True, exist_ok=True)
+        (ref / "amplify.md").write_text("# amplify\n", encoding="utf-8")
     project = tmp_path / "proj"
     project.mkdir()
     return root, scripts, project
@@ -62,3 +67,45 @@ def test_size_cap_with_menu_and_long_owner(tmp_path):
     assert "elashry-maestro:deep-reviewer" in ctx and "show the menu from" in ctx
     assert "owner 199" in ctx and "owner 0 " not in ctx
     assert "Unrated dispatches: 1" in ctx  # the tail is never cut off
+
+
+def amplify_sentence(root):
+    path = (root / "skills" / "maestro" / "references" / "amplify.md").resolve()
+    return (
+        f"Before executing a request that builds something new, apply {path}; "
+        "skip it when the message says «زي ما قلت», «بس نفّذ», «كما هو» or `as is`."
+    )
+
+
+def test_amplify_sentence_present_with_absolute_path(tmp_path):
+    root, scripts, project = plugin_with_menu(tmp_path)
+    assert amplify_sentence(root) in context(scripts, project)
+
+
+def test_amplify_sentence_is_short():
+    sentence = amplify_sentence(Path("/x"))
+    assert len(sentence) - len("/x/skills/maestro/references/amplify.md") + len("{path}") < 300
+
+
+def test_amplify_sentence_omitted_without_file(tmp_path):
+    _, scripts, project = plugin_with_menu(tmp_path, amplify=False)
+    assert "builds something new" not in context(scripts, project)
+
+
+def test_amplify_sentence_survives_huge_files_and_cap(tmp_path):
+    root, scripts, project = plugin_with_menu(tmp_path)
+    data = project / "_home" / ".claude" / "maestro"
+    data.mkdir(parents=True)
+    (data / "rules.md").write_text("R" * 9000, encoding="utf-8")
+    (data / "owner.md").write_text("\n".join(f"- owner {i} " + "o" * 90 for i in range(300)) + "\n", encoding="utf-8")
+    ctx = context(scripts, project)
+    assert len(ctx) <= 3000
+    assert amplify_sentence(root) in ctx
+
+
+def test_owner_setting_reaches_the_context(tmp_path):
+    _, scripts, project = plugin_with_menu(tmp_path)
+    data = project / "_home" / ".claude" / "maestro"
+    data.mkdir(parents=True)
+    (data / "owner.md").write_text("# owner\n\n- التطوير: مقفول\n", encoding="utf-8")
+    assert "- التطوير: مقفول" in context(scripts, project)

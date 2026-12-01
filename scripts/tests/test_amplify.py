@@ -1,0 +1,68 @@
+"""Idea amplifier: the reference file, its wiring in the skill, council, owner file and README."""
+
+import re
+
+from helpers import REPO
+from test_docs import missing_paths
+
+REF = REPO / "skills" / "maestro" / "references"
+
+
+def text(path):
+    return path.read_text(encoding="utf-8")
+
+
+def test_amplify_is_wired_and_its_paths_exist():
+    skill = text(REPO / "skills" / "maestro" / "SKILL.md")
+    assert "`references/amplify.md`" in skill and "| التطوير |" in skill
+    assert len(skill.splitlines()) <= 210
+    assert missing_paths(REF / "amplify.md") == []
+    assert text(REF / "amplify.md").startswith("<!-- Maestro · Copyright")
+
+
+def test_amplify_has_levels_skips_moves_filter_labels_and_cost():
+    a = text(REF / "amplify.md")
+    for level in ("**نفّذ على طول**", "**خفيف**", "**عميق**"):
+        assert level in a, level
+    for skip in ("زي ما قلت", "بس نفّذ", "كما هو", "as is"):
+        assert skip in a, skip
+    for move in ("اطلع للهدف", "شيل قيد", "استلف آلية", "شغّل اللي عندك"):
+        assert move in a, move
+    assert "## الفلتر" in a and "مختلفة في النوع" in a
+    for label in ("نمط معروف متطبّق هنا", "سابقة الأعمال ما اتبحثتش", "اتبحث"):
+        assert label in a, label
+    assert "قول التكلفة قبل الصرف" in a and "197 ألف" in a
+    assert "ideas.md" in a and "parked" in a
+    assert "- التطوير: خفيف" in a and "مقفول" in a
+    assert "وسّع أكتر" in a
+    assert 50 <= len(a.splitlines()) <= 100
+
+
+def test_owner_file_documents_the_default_setting():
+    owner = text(REF / "owner.md")
+    assert "- التطوير: خفيف" in owner and "amplify.md" in owner
+    assert missing_paths(REF / "owner.md") == []
+
+
+def test_council_step_one_applies_the_amplifier():
+    council = text(REF / "council.md")
+    step1 = council.split("### 1.")[1].split("### 2.")[0]
+    assert "amplify.md" in step1 and "اطلع للهدف" in step1
+    assert "شيل قيد" in step1 and "استلف آلية" in step1
+    assert missing_paths(REF / "council.md") == []
+
+
+def test_forbidden_claims_are_never_used_as_a_promise():
+    for path in [*REF.glob("*.md"), REPO / "skills" / "maestro" / "SKILL.md", REPO / "README.md"]:
+        for n, line in enumerate(text(path).splitlines(), 1):
+            for word in ("عبقري", "أكبر من تصورك"):
+                if word in line:
+                    assert path.name == "amplify.md" and "ممنوع" in line, f"{path.name}:{n}"
+    for path in [REPO / "README.md", REPO / "CHANGELOG.md"]:
+        assert not re.search(r"brilliant|genius", text(path), re.IGNORECASE), path.name
+
+
+def test_readme_lists_the_mode_in_both_languages():
+    readme = text(REPO / "README.md")
+    assert "Idea amplifier" in readme and "التطوير" in readme
+    assert "references/amplify.md" in readme

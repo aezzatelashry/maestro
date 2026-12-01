@@ -47,6 +47,21 @@ def menu_line():
     )
 
 
+def amplify_path():
+    return Path(__file__).resolve().parents[2] / "skills" / "maestro" / "references" / "amplify.md"
+
+
+def amplify_line():
+    """The idea-amplifier rule, or "" when the file is not shipped (per-project layout)."""
+    path = amplify_path()
+    if not path.is_file():
+        return ""
+    return (
+        f"Before executing a request that builds something new, apply {path}; "
+        "skip it when the message says «زي ما قلت», «بس نفّذ», «كما هو» or `as is`."
+    )
+
+
 def read(path):
     try:
         return path.read_text(encoding="utf-8", errors="replace")
@@ -77,7 +92,7 @@ def main(payload, cdir):
         en += f", {unrated} unrated"
     msg = f"{msg}\n{en}"
 
-    front = [x for x in (intro(), AGENTS, menu_line()) if x]
+    front = [x for x in (intro(), AGENTS, menu_line(), amplify_line()) if x]
     tail = [f"Unrated dispatches: {unrated} (run `{h.ledger_cmd()} unrated`)"] if unrated else []
     used = len("\n\n".join([*front, *tail]))
 
