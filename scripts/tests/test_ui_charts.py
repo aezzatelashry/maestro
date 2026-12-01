@@ -57,6 +57,27 @@ def write_ledger(data, weeks=5, models=("haiku", "sonnet", "opus")):
     return rows
 
 
+def write_rows(data, specs):
+    """specs: (iso timestamp, tokens) pairs, one model, written in order."""
+    rows = [
+        {
+            "ts": ts,
+            "model": "sonnet",
+            "role": "builder",
+            "kind": "code",
+            "tokens": tokens,
+            "duration_ms": 1000,
+            "outcome": "pass",
+            "task": f"task {i}",
+            "agent_id": f"ag-{i}",
+            "session_id": "s0",
+        }
+        for i, (ts, tokens) in enumerate(specs)
+    ]
+    (data / "ledger.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+    return rows
+
+
 def write_inventory(home):
     claude = home / ".claude"
     names = ["acme-agent-hook", "example-proxy", "alpha-lib", "docs-helper", "plan-kit", "long-" + "n" * 90]
@@ -108,6 +129,22 @@ def make_server(tmp_path, monkeypatch):
         elif ledger == "one":
             rows = write_ledger(data, weeks=1)[:1]
             (data / "ledger.jsonl").write_text(json.dumps(rows[0]) + "\n", encoding="utf-8")
+        elif ledger == "far_apart":  # two data weeks, twenty weeks between them: the 12-week window holds one
+            rows = write_rows(data, [("2026-05-04T09:00:00+00:00", 700), ("2026-09-21T09:00:00+00:00", 900)])
+        elif ledger == "all_zero":  # rows exist in four weeks but none has tokens
+            rows = write_rows(data, [(f"2026-10-{d:02d}T09:00:00+00:00", 0) for d in (5, 12, 19, 26)])
+        elif ledger == "zero_and_one":  # zero rows in three weeks, tokens in one
+            rows = write_rows(
+                data,
+                [
+                    ("2026-10-05T09:00:00+00:00", 0),
+                    ("2026-10-12T09:00:00+00:00", 0),
+                    ("2026-10-19T09:00:00+00:00", 0),
+                    ("2026-10-26T09:00:00+00:00", 1234),
+                ],
+            )
+        elif ledger == "one_week_many":  # more rows than the page receives, all in one week
+            rows = write_rows(data, [(f"2026-10-{5 + i % 5:02d}T{i % 24:02d}:00:00+00:00", 10 + i) for i in range(560)])
         elif ledger == "blank":
             (data / "ledger.jsonl").write_text("", encoding="utf-8")
         if inventory:
@@ -159,6 +196,7 @@ async function open(page, route, lang) {
     out.labelled = await page.locator("main .chart svg[role=img][aria-label]").count();
     out.bars = await page.evaluate(() => [...document.querySelectorAll(".charts .chart")].map(c => c.querySelectorAll("path.bar").length));
     out.one = await page.evaluate(() => [...document.querySelectorAll(".one .n")].map(n => n.textContent));
+    out.sections = await page.evaluate(() => [...document.querySelectorAll(".charts section")].map(s => s.textContent));
     out.empty = await page.evaluate(() => { const e = document.querySelector(".empty"); return e ? e.textContent : null; });
     out.tables = await page.locator("main table").count();
     out.coverage = await page.locator("section[aria-label='Fable coverage']").count();
@@ -242,6 +280,46 @@ def test_one_row_draws_no_chart_only_the_number(make_server, tmp_path):
     assert out["errors"] == []
     assert out["svgs"] == 0
     assert out["one"] == [f"{rows[0]['tokens']:,}"] * 2  # one model, one week: a number and a sentence each
+
+
+def week_section(out):
+    return next((x for x in out["sections"] if x.startswith("Tokens per week")), None)
+
+
+def test_week_chart_caption_says_the_weeks_are_in_utc(make_server, tmp_path):
+    url, _ = make_server("rich")
+    out = browse(url, "usage", tmp_path)
+    assert "ISO weeks in UTC" in week_section(out)
+    assert PAGE.count("ISO weeks in UTC") == 1 and PAGE.count("أسابيع ISO بتوقيت UTC") == 1
+
+
+def test_two_data_weeks_too_far_apart_for_the_window_show_the_number_not_an_empty_chart(make_server, tmp_path):
+    url, _ = make_server("far_apart")
+    out = browse(url, "usage", tmp_path)
+    assert out["errors"] == []
+    assert out["svgs"] == 0 and out["one"] == ["1,600", "900"], out
+    text = week_section(out)
+    assert text is not None and "900" in text and "Older weeks are outside the chart" in text
+
+
+def test_rows_without_tokens_are_not_data_weeks(make_server, tmp_path):
+    url, _ = make_server("all_zero")
+    out = browse(url, "usage", tmp_path)
+    assert out["errors"] == []
+    assert week_section(out) is None and out["svgs"] == 0 and out["bars"] == []
+    url, _ = make_server("zero_and_one", inventory=False)
+    out = browse(url, "usage", tmp_path)
+    assert out["bars"] == [] and out["svgs"] == 0 and out["one"] == ["1,234", "1,234"]
+    assert "1,234" in week_section(out) and "All the logged work falls in one week" in week_section(out)
+
+
+def test_the_single_week_sentence_carries_the_latest_rows_note(make_server, tmp_path):
+    url, rows = make_server("one_week_many")
+    out = browse(url, "usage", tmp_path)
+    assert len(rows) > 500
+    text = week_section(out)
+    assert out["svgs"] == 0 and "All the logged work falls in one week" in text
+    assert "latest 500 rows" in text
 
 
 def test_missing_and_blank_ledgers_show_the_empty_state_without_digits(make_server, tmp_path):

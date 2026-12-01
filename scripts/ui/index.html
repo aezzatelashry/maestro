@@ -291,6 +291,8 @@ ul.plain{margin:0;padding:0}
 "reload":"حمّل تاني",
 "backup":"نسخة احتياطية",
 "unsaved":"فيه تعديل مش محفوظ",
+"eol_mixed":"الملف فيه أكتر من نوع نهاية سطر. عند الحفظ هتتوحّد على النوع الأكتر في الملف.",
+"eol_unified":"نهايات الأسطر اتوحّدت على النوع الأكتر في الملف.",
 "not_created":"الملف لسه مش موجود، هيتعمل أول مرة تحفظ.",
 "setup_h1":"الإعدادات والأمان",
 "setup_sub":"فحص مباشر لتركيب المايسترو، وجرد اللي متركّب على الجهاز، ومقاعد المجلس والمنفّذين.",
@@ -380,7 +382,8 @@ ul.plain{margin:0;padding:0}
 "chart_model_one":"كل الـ tokens جت من موديل واحد: {m}. الرسم بيظهر لما يبقى فيه موديلين أو أكتر.",
 "chart_week_label":"آخر {w} أسبوع: أعلى أسبوع رقمه {top} بـ {n} tokens، وآخر أسبوع رقمه {last} بـ {lastn} tokens.",
 "chart_week_one":"كل الشغل المسجّل في أسبوع واحد (رقمه {w}): {n} tokens. الرسم بيظهر لما يبقى فيه أسبوعين أو أكتر.",
-"chart_week_axis":"الأعمدة هي أسابيع ISO، وكل عمود مجموع tokens الأسبوع.",
+"chart_week_axis":"الأعمدة هي أسابيع ISO بتوقيت UTC، وكل عمود مجموع tokens الأسبوع.",
+"chart_week_window":"في آخر 12 أسبوع فيه أسبوع واحد بس فيه شغل (رقمه {w}): {n} tokens. الأسابيع الأقدم برّه الرسم.",
 "chart_week_note":"الرسم ده من آخر {n} صف بس، والمجاميع فوق من الـ ledger كله.",
 "chart_table":"اعرض الأرقام كجدول",
 "col_week":"الأسبوع",
@@ -525,6 +528,8 @@ ul.plain{margin:0;padding:0}
 "reload":"Reload",
 "backup":"Backup",
 "unsaved":"Unsaved changes",
+"eol_mixed":"This file mixes line endings. Saving will unify them to the ending most lines use.",
+"eol_unified":"Line endings were unified to the file's majority ending.",
 "not_created":"This file does not exist yet; it is created on the first save.",
 "setup_h1":"Setup & safety",
 "setup_sub":"A live check of the Maestro install, an inventory of what is installed on this computer, and the council seats and bundled agents.",
@@ -614,7 +619,8 @@ ul.plain{margin:0;padding:0}
 "chart_model_one":"All tokens came from one model: {m}. The chart appears once there are two or more models.",
 "chart_week_label":"Last {w} weeks: the highest week is number {top} with {n} tokens, and the latest week is number {last} with {lastn} tokens.",
 "chart_week_one":"All the logged work falls in one week (number {w}): {n} tokens. The chart appears once there are two or more weeks.",
-"chart_week_axis":"Columns are ISO weeks; each is the sum of that week's tokens.",
+"chart_week_axis":"Columns are ISO weeks in UTC; each is the sum of that week's tokens.",
+"chart_week_window":"Only one of the last 12 weeks has any work (number {w}): {n} tokens. Older weeks are outside the chart.",
 "chart_week_note":"This chart uses only the latest {n} rows; the totals above cover the whole ledger.",
 "chart_table":"Show the numbers as a table",
 "col_week":"Week",
@@ -829,12 +835,14 @@ function parseDoc(kind, text) {
       if (m && m[1][0] === fence[0] && m[1].length >= fence.length && m[2].trim() === "") fence = null;
     } else if (!inComment && m && !(m[1][0] === "`" && m[2].includes("`"))) { fence = m[1]; l.inFence = true; live.push(false); }
     else {
-      /* HTML comments, possibly over several lines: any line that starts inside one or touches one stays raw */
-      let touched = inComment, p = 0;
-      for (;;) {
-        const at = s.indexOf(inComment ? "-->" : "<!--", p);
-        if (at < 0) break;
-        touched = true; p = at + (inComment ? 3 : 4); inComment = !inComment;
+      /* HTML comment blocks (CommonMark type 2): one starts only when "<!--" begins the line after 0 to 3 spaces, and it
+         ends on the line that holds "-->". A "<!--" anywhere else (in a code span, mid-sentence, in a table cell, after
+         4 spaces) is plain text, and a comment opened and closed on one line leaves the following lines alone. */
+      let touched = inComment;
+      if (inComment) { if (s.includes("-->")) inComment = false; }
+      else {
+        const o = /^ {0,3}<!--/.exec(s);
+        if (o) { touched = true; if (!s.includes("-->", o[0].length)) inComment = true; }
       }
       live.push(!touched && !s.includes("\r"));  /* a lone CR inside a line is a line break for Markdown: leave such a line raw */
     }
@@ -846,10 +854,13 @@ function parseDoc(kind, text) {
     if (!live[i]) { i++; continue; }
     const s = bodies[i][0], base = bodies[i][1];
     if (kind === "ideas") {
+      /* a table block: a pipe row, then every following live line that starts with a pipe. A line that cannot be read
+         as a row (null) stays raw but does not end the block. */
       const rows = [];
       while (i + rows.length < n && live[i + rows.length]) {
-        const r = pipeRow(bodies[i + rows.length][0]);
-        if (!r) break;
+        const bs = bodies[i + rows.length][0];
+        const r = pipeRow(bs);
+        if (!r && (rows.length === 0 || !/^ {0,3}\|/.test(bs))) break;
         rows.push(r);
       }
       if (rows.length) { readTable(doc, bodies, i, rows); i += rows.length; continue; }
@@ -864,7 +875,7 @@ function parseDoc(kind, text) {
   return doc;
 }
 function readTable(doc, bodies, start, rows) {
-  if (rows.length < 2 || !isSepRow(bodies[start + 1][0], rows[1]) || rows[0].cells.length !== rows[1].cells.length) return;
+  if (rows.length < 2 || !rows[1] || !isSepRow(bodies[start + 1][0], rows[1]) || rows[0].cells.length !== rows[1].cells.length) return;
   const hs = bodies[start][0];
   const heads = rows[0].cells.map(c => { const [a, b] = trimSpan(hs, c.start, c.end); return hs.slice(a, b).toLowerCase(); });
   const map = {
@@ -874,7 +885,7 @@ function readTable(doc, bodies, start, rows) {
   const found = [];
   for (let k = 2; k < rows.length; k++) {
     const [s, base] = bodies[start + k];
-    if (isSepRow(s, rows[k])) continue;
+    if (!rows[k] || isSepRow(s, rows[k])) continue;
     found.push([start + k, ideaFromRow(s, base, rows[k], map)]);
   }
   if (map.status == null) return;  /* a table is an ideas table only when its header names a status column */
@@ -931,8 +942,27 @@ function appendItem(doc, f) {
     const style = lastItem ? lastItem.item : null;
     raw = "- " + date + (style && style.gap ? style.gap : "  ") + body;
   }
-  if (at === lines.length && lines.length && lines[lines.length - 1].eol === "") lines[lines.length - 1].eol = eol;
+  /* The last line has no terminator. If it already ends in a character Python's splitlines() treats as a break, the
+     new line must not add a second one: a lone CR is completed to CRLF with just an LF, any other break (U+2028,
+     U+0085, VT, FF, FS, GS, RS, U+2029) needs nothing, and the new line follows it directly. */
+  let merged = false;
+  if (at === lines.length && lines.length && lines[lines.length - 1].eol === "") {
+    const tail = lines[lines.length - 1];
+    if (/\r$/.test(tail.raw)) tail.eol = "\n";
+    else if (/[\u000b\u000c\u001c-\u001e\u0085\u2028\u2029]$/.test(tail.raw)) merged = true;
+    else tail.eol = eol;
+  }
   lines.splice(at, 0, { raw, eol });
+  if (merged) {
+    /* In the model the break and the new line are one \n-line; the new line is judged as if it stood on its own line. */
+    const bytes = lines.map(l => l.raw + l.eol).join("");
+    const probe = docFromLines(doc, lines.map((l, k) => (k === at - 1 ? { raw: l.raw, eol: "\n" } : l)));
+    const pl = probe.lines[at];
+    if (!pl || pl.type !== "item" || pl.item.kind !== (kind === "ideas" ? "idea" : "entry")) return doc;
+    const out = parseDoc(kind, bytes);
+    out.added = at - 1; out.addedMerged = true;
+    return out;
+  }
   const next = docFromLines(doc, lines);
   /* Refuse (return the document unchanged) when the new line would not read back as an item of this kind,
      for example when the end of the file is inside an open code fence or an HTML comment. */
@@ -977,6 +1007,15 @@ const FIXTURES = [
 {"name": "owner: last item has no marker", "kind": "owner", "text": "- 2026-11-01  \"First.\"\n2026-11-02  \"Second, no marker.\"\n", "items": 2},
 {"name": "owner: tab marker and lone carriage returns", "kind": "owner", "text": "-\r2026-11-01  \"lone cr\"\n-\t2026-11-02  \"tab marker\"\n2026-11-03\r\"cr gap\"\n", "items": 1},
 {"name": "rules: star bullet last, html comment and front matter", "kind": "rules", "text": "---\nowner: x\n- hidden in front matter\n---\n# Rules\n<!--\n- hidden in a comment\n-->\n- Plain rule.\n* Star rule.\n", "items": 2},
+{"name": "owner: CRLF file whose last line ends in a lone CR", "kind": "owner", "text": "x\r\n- \r", "items": 0},
+{"name": "owner: CRLF file with an item, last line ends in a lone CR", "kind": "owner", "text": "# Owner\r\n- 2026-11-01  \"One.\"\r\n- note\r", "items": 1},
+{"name": "ideas: LF file whose last line ends in a lone CR", "kind": "ideas", "text": "- 2026-11-01 | one | parked | x\n- 2026-11-02 | two | done | y\r", "items": 1, "statuses": ["parked"]},
+{"name": "owner: last line ends in U+2028", "kind": "owner", "text": "- 2026-11-01  \"One.\"\r\n- 2026-11-02  \"Two.\"\r\n- note\u2028", "items": 2},
+{"name": "owner: last line ends in U+0085", "kind": "owner", "text": "- 2026-11-01  \"One.\"\n- note\u0085", "items": 2},
+{"name": "ideas: last line ends in a vertical tab", "kind": "ideas", "text": "- 2026-11-01 | one | parked | x\r\n- 2026-11-02 | two | done | y\r\nfree text\u000b", "items": 2, "statuses": ["parked", "done"]},
+{"name": "ideas: not a comment, a code span and an indented block", "kind": "ideas", "text": "# Ideas\n\nTip: write `<!--` to start a note.\n\n    <!-- code block\n\n| Date | Idea | Status |\n|---|---|---|\n| 2026-11-01 | one | parked |\n", "items": 1, "statuses": ["parked"]},
+{"name": "ideas: closed comments in a row and on one line do not hide the rest", "kind": "ideas", "text": "<!-- note --> text\n| Date | Idea | Status |\n|---|---|---|\n| 2026-11-01 | a | parked |\n| 2026-11-02 | b <!-- why --> | done |\n| 2026-11-03 | c | parked |\n  <!-- x --> y\n- 2026-11-04 | after | rejected | z\n", "items": 4, "statuses": ["parked", "done", "parked", "rejected"]},
+{"name": "ideas: an unreadable row does not end the table", "kind": "ideas", "text": "| Date | Idea | Status |\n|---|---|---|\n| 2026-11-01 | a | parked |\n| 2026-11-02 | no closing pipe\n| 2026-11-03 | c | parked |\n\nafter\n", "items": 2, "statuses": ["parked", "parked"]},
 {"name": "lessons: comment before the entries", "kind": "lessons", "text": "<!-- template: date, lesson -->\n- 2026-11-01  A lesson. النطاق: all\n", "items": 1}
 ];
 /* FIXTURES-END */
@@ -993,6 +1032,12 @@ function sampleFields(kind) {
     { text: "Plain" },
     { text: "Hostile\u0085a\u000bb\fc\u001cd\u001de\u001ef\u2028g\u2029h\0i\tj\r\n\rk", scope: "s\u0085t\u2028u", interp: "i\vj" }
   ];
+}
+/* Python's str.splitlines(): CRLF, LF, CR, VT, FF, FS, GS, RS, NEL, LS and PS all end a line. */
+function pySplit(text) {
+  const parts = text.split(/\r\n|[\n\r\u000b\u000c\u001c-\u001e\u0085\u2028\u2029]/);
+  if (parts[parts.length - 1] === "") parts.pop();
+  return parts;
 }
 function checkFixture(fx, ck) {
   const doc = parseDoc(fx.kind, fx.text);
@@ -1030,16 +1075,26 @@ function checkFixture(fx, ck) {
     ck(tag + " is not refused", nx !== doc);
     if (nx === doc) return;
     const out = serializeDoc(nx), after = splitLines(out), k = nx.added;
+    /* what Python's splitlines() sees (the session-start hook reads these files that way): exactly one more line */
+    ck(tag + " adds exactly one line for splitlines too", pySplit(out).length === pySplit(fx.text).length + 1, pySplit(out).length + " vs " + pySplit(fx.text).length);
+    if (nx.addedMerged) {
+      /* the last line ended in a break of its own: nothing is added before the new line, and the bytes stay a prefix */
+      ck(tag + " keeps the original as a prefix", out.startsWith(fx.text) && out.endsWith(want) && /^- /.test(pySplit(out).pop()));
+      return;
+    }
     ck(tag + " adds exactly one line", after.length === before.length + 1 && k >= 0 && k < after.length);
     const rest = after.filter((x, j) => j !== k);
     /* a last line that ends in a lone CR and gets an LF added reads as CRLF: the bytes are the same */
     const same = (x, j) => (x.raw === before[j].raw && x.eol === before[j].eol)
-      || (before[j].eol === "" && j === before.length - 1 && ((x.raw === before[j].raw && x.eol === want) || (/\r$/.test(before[j].raw) && want === "\n" && x.raw + "\r" === before[j].raw && x.eol === "\r\n")));
+      || (before[j].eol === "" && j === before.length - 1 && ((x.raw === before[j].raw && x.eol === want) || (/\r$/.test(before[j].raw) && x.raw + "\r" === before[j].raw && x.eol === "\r\n")));
     ck(tag + " keeps every other line", rest.length === before.length && rest.every(same));
     ck(tag + " new line is one line", !!after[k] && !/[\r\n\u000b\u000c\u001c-\u001e\u0085\u2028\u2029]/.test(after[k].raw) && after[k].eol !== "");
     ck(tag + " new line ends like the file", !!after[k] && after[k].eol === want);
     if (fx.kind !== "ideas") ck(tag + " new line starts with a dash and a space", !!after[k] && after[k].raw.startsWith("- "));
-    if (k === after.length - 1) ck(tag + " keeps the original as a prefix", out.startsWith(fx.text + (before.length && before[before.length - 1].eol === "" ? want : "")));
+    if (k === after.length - 1) {
+      const tailRaw = before.length && before[before.length - 1].eol === "" ? before[before.length - 1].raw : null;
+      ck(tag + " keeps the original as a prefix", out.startsWith(fx.text + (tailRaw === null ? "" : /\r$/.test(tailRaw) ? "\n" : want)));
+    }
     const again = parseDoc(fx.kind, out), nl = again.lines[k];
     ck(tag + " new line reads back as an item", !!nl && nl.type === "item");
     if (nl && nl.type === "item") {
@@ -1091,9 +1146,11 @@ const num = n => h("bdi", { dir: "ltr", class: "num" }, fmt(n));
 const pctNode = x => h("bdi", { dir: "ltr", class: "num" }, Math.round(x * 100) + "%");
 const stamp = ts => (ts || "").replace("T", " ").slice(0, 16);
 /* Free text (a saved plan): path-like runs get their own left-to-right island so they are not reversed. */
-const PATHLIKE = /(?:[A-Za-z]:[\\/]|~[\\/]|\.{1,2}[\\/]|[\\/])?[\w.@~-]+(?:[\\/][\w.@~-]+)+[\\/]?/g;
+const PATHLIKE = /(?:[A-Za-z]:[\\/]|~[\\/]|\.{1,2}[\\/]|[\\/])?[\w.@~-]{1,255}(?:[\\/][\w.@~-]{1,255})+[\\/]?/g;
+const RICH_MAX = 2048;  /* a longer string is shown as plain text: the scan is for short labels and paths, and stays linear this way */
 function richText(text) {
   const out = document.createDocumentFragment();
+  if (text.length > RICH_MAX) { out.append(text); return out; }
   let last = 0;
   for (const m of text.matchAll(PATHLIKE)) {
     if (m.index > last) out.append(text.slice(last, m.index));
@@ -1323,18 +1380,20 @@ function isoWeekNo(monday) {
   const thursday = new Date(monday + 3 * DAY), jan1 = Date.UTC(thursday.getUTCFullYear(), 0, 1);
   return Math.floor((thursday.getTime() - jan1) / (7 * DAY)) + 1;
 }
-/* Tokens per ISO week, the latest 12 calendar weeks of the rows. Returns null when fewer than two of them have data. */
+/* Tokens per ISO week (UTC), the latest 12 calendar weeks of the rows. A row with no tokens is not data. Returns null
+   when no row has tokens; "only" is set when exactly one week of the window has data (alone: it is the only week at all). */
 function weeklyTokens(rows) {
   const by = new Map();
   for (const r of rows) {
     const k = weekStart(r.ts);
-    if (k != null) by.set(k, (by.get(k) || 0) + (Number(r.tokens) || 0));
+    const n = Number(r.tokens) || 0;
+    if (k != null && n > 0) by.set(k, (by.get(k) || 0) + n);
   }
   if (!by.size) return null;
   const keys = [...by.keys()].sort((a, b) => a - b), last = keys[keys.length - 1];
   const weeks = [];
   for (let k = Math.max(keys[0], last - 11 * 7 * DAY); k <= last; k += 7 * DAY) weeks.push({ key: k, no: isoWeekNo(k), tokens: by.get(k) || 0, has: by.has(k) });
-  return { weeks, withData: weeks.filter(x => x.has).length, only: by.size === 1 ? { no: isoWeekNo(keys[0]), tokens: by.get(keys[0]) } : null };
+  return { weeks, withData: weeks.filter(x => x.has).length, only: weeks.filter(x => x.has).length === 1 ? Object.assign({ alone: by.size === 1 }, weeks.filter(x => x.has).map(x => ({ no: x.no, tokens: x.tokens }))[0]) : null };
 }
 function weekColumns(weeks) {
   let hi = 0;
@@ -1377,7 +1436,10 @@ function usageCharts(r, rows) {
     weekBody = [weekColumns(wk.weeks), h("p", { class: "mute small cap" }, t("chart_week_axis"))];
     if (r.dispatches > rows.length) weekBody.push(h("p", { class: "mute small cap" }, tf("chart_week_note", { n: num(rows.length) })));
     weekBody.push(h("details", {}, h("summary", {}, t("chart_table")), h("div", { class: "in" }, table([t("col_week"), t("col_tokens")], wk.weeks.map(w => [ltr("W" + w.no), num(w.tokens)])))));
-  } else if (wk && wk.only) weekBody = [oneNumber(wk.only.tokens, tf("chart_week_one", { w: num(wk.only.no), n: num(wk.only.tokens) }))];
+  } else if (wk && wk.only) {
+    weekBody = [oneNumber(wk.only.tokens, tf(wk.only.alone ? "chart_week_one" : "chart_week_window", { w: num(wk.only.no), n: num(wk.only.tokens) }))];
+    if (r.dispatches > rows.length) weekBody.push(h("p", { class: "mute small cap" }, tf("chart_week_note", { n: num(rows.length) })));
+  }
   const box = (key, body) => (body.length ? h("section", { class: "surface", "aria-label": t(key) }, h("h3", {}, t(key)), body) : null);
   const blocks = [box("chart_model_h", modelBody), box("chart_week_h", weekBody)].filter(Boolean);
   return blocks.length ? h("div", { class: "charts" }, blocks) : null;
@@ -1462,15 +1524,23 @@ function viewUsage() {
    against the loaded text read the way the textarea reads it, so merely opening a CRLF file is not a change. */
 const areaText = text => text.replace(/\r\n?/g, "\n");
 const usesCRLF = text => dominantEol(splitLines(text)) === "\r\n";
+/* More than one kind of line ending, or a lone CR: saving from the textarea cannot keep every one of them. */
+const mixedEndings = text => {
+  const ls = splitLines(text);
+  return (ls.some(l => l.eol === "\r\n") && ls.some(l => l.eol === "\n")) || /\r(?!\n)/.test(text);
+};
 function editorBox(name, f, onSaved, tok, busy) {
   const spec = FILES[name];
   const setDirty = b => { if (b) dirtyForms.add(tok); else dirtyForms.delete(tok); };
   const area = h("textarea", { spellcheck: "false", dir: "auto", "aria-label": name });
   const msg = h("div", { class: "msg", role: "status" });
+  const eolNote = h("p", { class: "mute small", "data-eol-note": "", style: "margin:6px 0 0" });
   const save = h("button", { class: "btn", type: "button", disabled: true }, t("save"));
   const again = h("button", { class: "btn ghost", type: "button" }, t("reload"));
   let loaded = f.text, etag = f.etag, existed = f.exists;
+  const showEol = () => eolNote.replaceChildren(...(mixedEndings(loaded) ? [t("eol_mixed")] : []));
   area.value = f.exists ? f.text : spec.prefill;
+  showEol();
   const sync = () => {
     const dirty = area.value !== areaText(loaded); setDirty(dirty); save.disabled = !dirty;
     if (dirty) setMsg(msg, "warn", t("unsaved")); else setMsg(msg, "mute", existed ? "" : t("not_created"));
@@ -1481,21 +1551,22 @@ function editorBox(name, f, onSaved, tok, busy) {
     if (dirtyForms.has(tok) && !confirm(t("discard"))) return;
     try {
       const nf = await api("/api/file?name=" + encodeURIComponent(name));
-      loaded = nf.text; etag = nf.etag; existed = nf.exists; area.value = nf.text; sync();
+      loaded = nf.text; etag = nf.etag; existed = nf.exists; area.value = nf.text; showEol(); sync();
     } catch (e) { setMsg(msg, "bad", bdi(e.message)); }
   });
   save.addEventListener("click", async () => {
     save.disabled = true;
     busy(true);  /* the textarea is locked until the answer is in, so nothing typed meanwhile can be marked as saved */
     try {
+      const unified = mixedEndings(loaded);
       const out = usesCRLF(loaded) ? area.value.replace(/\n/g, "\r\n") : area.value;
       const r = await api("/api/file", { method: "PUT", body: { name, text: out, etag } });
-      loaded = out; etag = r.etag; setDirty(false); existed = true;
-      setMsg(msg, "ok", t("saved"), backupTail(r));
+      loaded = out; etag = r.etag; setDirty(false); existed = true; showEol();
+      setMsg(msg, "ok", t("saved"), backupTail(r), unified ? [" · ", t("eol_unified")] : null);
       if (onSaved) onSaved();
     } catch (e) { setMsg(msg, "bad", bdi(e.message)); save.disabled = false; } finally { busy(false); }
   });
-  return h("div", {}, h("div", { class: "meta" }, ltr(f.path)), area, h("div", { class: "row", style: "margin-top:12px" }, save, again), msg);
+  return h("div", {}, h("div", { class: "meta" }, ltr(f.path)), area, eolNote, h("div", { class: "row", style: "margin-top:12px" }, save, again), msg);
 }
 
 let fieldSeq = 0;

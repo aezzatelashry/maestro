@@ -112,9 +112,20 @@ def test_model_passes_its_own_self_test(tmp_path):
         ("const eol = doc.eol;", 'const eol = "\\n";'),
         # the terminator added to an unterminated last line is LF even in a CRLF file
         (
-            'if (at === lines.length && lines.length && lines[lines.length - 1].eol === "") lines[lines.length - 1].eol = eol;',
-            'if (at === lines.length && lines.length && lines[lines.length - 1].eol === "") lines[lines.length - 1].eol = "\\n";',
+            "else tail.eol = eol;",
+            'else tail.eol = "\\n";',
         ),
+        # a last line ending in a lone CR gets a whole extra terminator (a blank line in CRLF files)
+        ('if (/\\r$/.test(tail.raw)) tail.eol = "\\n";', "if (false) tail.eol = eol;"),
+        # a last line ending in U+2028 and the like gets a terminator of its own
+        (
+            "else if (/[\\u000b\\u000c\\u001c-\\u001e\\u0085\\u2028\\u2029]$/.test(tail.raw)) merged = true;",
+            "else if (false) merged = true;",
+        ),
+        # an html comment may start anywhere in a line
+        ("/^ {0,3}<!--/.exec(s)", "/<!--/.exec(s)"),
+        # a row that cannot be read ends the table
+        ("if (!r && (rows.length === 0 || !/^ {0,3}\\|/.test(bs))) break;", "if (!r) break;"),
         # an append that is not checked by reading the new line back
         (
             'if (!nl || nl.type !== "item" || nl.item.kind !== (kind === "ideas" ? "idea" : "entry")) return doc;',
@@ -147,6 +158,10 @@ def test_model_passes_its_own_self_test(tmp_path):
         "status-first-word",
         "append-always-lf",
         "terminator-added-as-lf",
+        "lone-cr-gets-extra-terminator",
+        "unicode-break-gets-terminator",
+        "comment-starts-anywhere",
+        "bad-row-ends-table",
         "append-not-read-back",
         "marker-copied",
         "weak-one-line",
@@ -314,7 +329,7 @@ EVAL_RUNNER = """
 const vm = require("vm"), fs = require("fs");
 const ctx = vm.createContext({});
 vm.runInContext(fs.readFileSync(process.argv[2], "utf8") + "\\n;globalThis.__out = JSON.stringify((" + fs.readFileSync(process.argv[3], "utf8") + ")());", ctx);
-console.log(ctx.__out);
+console.log(ctx.__out.replace(/[\\u000b\\u000c\\u001c-\\u001e\\u0085\\u2028\\u2029]/g, c => "\\\\u" + c.charCodeAt(0).toString(16).padStart(4, "0")));
 """
 
 
@@ -419,6 +434,101 @@ def test_a_table_needs_a_status_header_and_hidden_regions_stay_raw(tmp_path):
     }
 
 
+def test_a_comment_opener_that_is_not_a_comment_block_hides_nothing(tmp_path):
+    out = eval_in_model(
+        tmp_path,
+        """() => {
+  const items = (k, t) => parseDoc(k, t).lines.filter(l => l.type === "item").length;
+  const repro = "# Ideas\\n\\nTip: write `<!--` to start a note.\\n\\n| Date | Idea | Status |\\n|---|---|---|\\n| 2026-11-01 | one | parked |\\n";
+  const d = parseDoc("ideas", repro), nx = appendItem(d, { title: "two", date: "2026-12-01" });
+  return {
+    repro: items("ideas", repro), added: nx !== d, text: serializeDoc(nx),
+    midLine: items("owner", "- 2026-11-01  a <!-- b\\n- 2026-11-02  c\\n"),
+    indented: items("owner", "    <!-- code\\n- 2026-11-02  c\\n"),
+    sameLine: items("owner", "<!-- x --> y\\n- 2026-11-02  c\\n"),
+    realOpen: items("owner", "  <!-- x\\n- 2026-11-02  c\\n"),
+    realClosed: items("owner", "  <!-- x\\n- 2026-11-02  c\\n-->\\n- 2026-11-03  d\\n")
+  };
+}""",
+    )
+    assert out["repro"] == 1 and out["added"]
+    assert out["text"].endswith("| 2026-11-01 | one | parked |\n| 2026-12-01 | two | parked |\n")
+    assert (out["midLine"], out["indented"], out["sameLine"]) == (2, 1, 1)
+    assert (out["realOpen"], out["realClosed"]) == (0, 1)
+
+
+def test_an_inline_comment_or_unreadable_row_does_not_cut_the_table_short(tmp_path):
+    out = eval_in_model(
+        tmp_path,
+        """() => {
+  const head = "| Date | Idea | Status |\\n|---|---|---|\\n";
+  const a = head + "| 2026-11-01 | a | parked |\\n| 2026-11-02 | b <!-- why --> | done |\\n| 2026-11-03 | c | parked |\\n";
+  const b = head + "| 2026-11-01 | a | parked |\\n| 2026-11-02 | no closing pipe\\n| 2026-11-03 | c | parked |\\nafter\\n";
+  const run = t => { const d = parseDoc("ideas", t), nx = appendItem(d, { title: "new", date: "2026-12-01" });
+    return { n: d.lines.filter(l => l.type === "item").length, out: serializeDoc(nx) }; };
+  return { a: run(a), b: run(b), aText: a, bText: b };
+}""",
+    )
+    assert out["a"]["n"] == 3
+    assert out["a"]["out"] == out["aText"] + "| 2026-12-01 | new | parked |\n"
+    assert out["b"]["n"] == 2
+    assert out["b"]["out"] == out["bText"].replace("after\n", "| 2026-12-01 | new | parked |\nafter\n")
+
+
+APPEND_ENDINGS = [
+    "x\r\n- \r",
+    "x\n- \r",
+    "x\r\ny\r\n- a\u2028",
+    "x\n- a\u0085",
+    "x\r\n- a\x0b",
+    "x\r\n- a\x0c",
+    "x\r\n- a\x1c",
+    "x\r\n- a\u2029",
+    "x\r\n- 2026-11-01  y",
+    "x\r\n",
+    "",
+]
+
+
+def test_append_to_a_last_line_that_already_ends_in_a_break_adds_one_line_for_python(tmp_path):
+    out = eval_in_model(
+        tmp_path,
+        "() => "
+        + json.dumps(APPEND_ENDINGS)
+        + ".map(t => { const d = parseDoc('owner', t), nx = appendItem(d, { text: 'new', date: '2026-12-01' }); return { t, out: nx === d ? null : serializeDoc(nx) }; })",
+    )
+    for row in out:
+        before, after = row["t"], row["out"]
+        assert after is not None, before
+        assert after.startswith(before), (before, after)  # the original bytes stay a prefix
+        assert len(after.splitlines()) == len(before.splitlines()) + 1, (before, after)
+        assert after.splitlines()[-1].startswith("- 2026-12-01") and after.splitlines()[:-1] == before.splitlines()
+    byt = {r["t"]: r["out"] for r in out}
+    assert byt["x\r\n- \r"] == 'x\r\n- \r\n- 2026-12-01  "new"\r\n'
+    assert byt["x\r\ny\r\n- a\u2028"] == 'x\r\ny\r\n- a\u2028- 2026-12-01  "new"\r\n'
+
+
+def test_long_runs_of_word_characters_are_not_scanned_for_paths(tmp_path):
+    node, _ = node_env()
+    src = re.search(r"const PATHLIKE = .*?\nfunction richText\(text\) \{.*?\n\}\n", PAGE, re.DOTALL).group(0)
+    (tmp_path / "rich.js").write_text(
+        "const vm = require('vm');\n"
+        "const ctx = vm.createContext({ document: { createDocumentFragment: () => ({ n: 0, append(x) { this.n += String(x).length; } }) }, ltr: x => x });\n"
+        "vm.runInContext(" + json.dumps(src) + " + ';globalThis.richText = richText;', ctx);\n"
+        "const res = {};\n"
+        "for (const [k, text] of Object.entries({ word: 'a'.repeat(100000), path: 'a/'.repeat(50000), dots: '.'.repeat(100000), short: 'x'.repeat(2000) + '/y', mixed: 'a'.repeat(2000) + ' C:\\\\Users\\\\x\\\\y' })) {\n"
+        "  const t0 = Date.now(); const f = ctx.richText(text); res[k] = { ms: Date.now() - t0, n: f.n, len: text.length };\n"
+        "}\n"
+        "console.log(JSON.stringify(res));\n",
+        encoding="utf-8",
+    )
+    p = subprocess.run([node, str(tmp_path / "rich.js")], capture_output=True, text=True, timeout=60, check=False)
+    assert p.returncode == 0, p.stderr
+    res = json.loads(p.stdout)
+    assert all(r["ms"] < 500 for r in res.values()), res
+    assert all(r["n"] == r["len"] for r in res.values()), res  # every character is still shown
+
+
 def test_new_entries_always_start_with_dash_space(tmp_path):
     out = eval_in_model(
         tmp_path,
@@ -468,10 +578,14 @@ const [,, url, dir, scenario, lang, ...extra] = process.argv;
   if (scenario === "conflict") {
     await gotoTab("ideas");
     await ideas.locator(".idea").first().waitFor();
-    fs.appendFileSync(dir + "/ideas.md", "external edit\\r\\n");
+    fs.appendFileSync(dir + "/ideas.md", "| 2026-11-09 | Written underneath | parked | n |\\r\\n");
+    out.cardsBefore = await card(ideas, "Written underneath").count();
     await card(ideas, "Second").locator("[data-status=done]").click();
     await ideas.locator(":scope > div > .msg.bad").first().waitFor();
     out.msg = await msgOf(ideas);
+    /* the conflict handler reloads the file: what changed on disk shows up as a card without any other action */
+    await card(ideas, "Written underneath").waitFor({ timeout: 3000 }).catch(() => {});
+    out.cardsAfter = await card(ideas, "Written underneath").count();
     out.backups = fs.existsSync(dir + "/backups") ? fs.readdirSync(dir + "/backups").length : 0;
   }
   if (scenario === "verify_mismatch") {
@@ -502,6 +616,34 @@ const [,, url, dir, scenario, lang, ...extra] = process.argv;
     await box.getByRole("button").first().click();
     await box.locator(".msg.ok").waitFor();
     out.savedMsg = await box.locator(".msg").textContent();
+  }
+  if (scenario === "mixed_editor") {
+    await gotoTab("ideas");
+    await ideas.locator("[data-act=text]").click();
+    const area = ideas.locator("textarea");
+    await area.waitFor();
+    const box = area.locator("xpath=..");
+    out.noteAtOpen = await box.locator("[data-eol-note]").textContent();
+    await area.click();
+    await page.keyboard.press("Control+End");
+    await page.keyboard.type("tail");
+    await box.getByRole("button").first().click();
+    await box.locator(".msg.ok").waitFor();
+    out.savedMsg = await box.locator(".msg").textContent();
+    out.noteAfter = await box.locator("[data-eol-note]").textContent();
+  }
+  if (scenario === "add_idea") {
+    await gotoTab("ideas");
+    await ideas.locator("[data-act=add]").first().waitFor();
+    await page.waitForTimeout(200);
+    out.cardsBefore = await ideas.locator(".idea").count();
+    out.emptyBefore = await ideas.locator(".empty").count();
+    await ideas.locator("[data-act=add]").first().click();
+    await ideas.locator("form input[name=title]").fill("Fresh idea");
+    await ideas.locator("form button[type=submit]").click();
+    await ideas.locator(":scope > div > .msg.ok, :scope > div > .msg.bad").first().waitFor();
+    out.msg = await msgOf(ideas);
+    out.cardsAfter = await ideas.locator(".idea").count();
   }
   if (scenario === "lock") {
     await gotoTab("ideas");
@@ -642,9 +784,43 @@ def test_conflict_on_a_status_click_writes_nothing(served, tmp_path):
     (data / "ideas.md").write_bytes(TABLE_CRLF)
     out = browse(served, tmp_path, "conflict")
     assert out["msg"]["cls"] == "msg bad" and "changed on disk" in out["msg"]["text"]
-    assert "reloaded" in out["msg"]["text"]
-    assert (data / "ideas.md").read_bytes() == TABLE_CRLF + b"external edit\r\n"
+    extra_row = b"| 2026-11-09 | Written underneath | parked | n |\r\n"
+    assert (data / "ideas.md").read_bytes() == TABLE_CRLF + extra_row
     assert out["backups"] == 0
+    # the 409 branch reloads: the row written underneath is on the page now, though nothing else was clicked
+    assert out["cardsBefore"] == 0 and out["cardsAfter"] == 1
+
+
+def test_a_save_over_mixed_line_endings_says_so_before_and_after(served, tmp_path):
+    _, data = served
+    mixed = b"| Date | Idea | Status |\r\n|---|---|---|\n| 2026-11-01 | One | parked |\r\n| 2026-11-02 | Two | done |\nlone\rcr\n"
+    (data / "ideas.md").write_bytes(mixed)
+    out = browse(served, tmp_path, "mixed_editor")
+    assert out["errors"] == []
+    assert "mixes line endings" in out["noteAtOpen"]
+    assert "unified" in out["savedMsg"] and out["savedMsg"].startswith("Saved")
+    assert out["noteAfter"] == ""
+    # LF is the majority (three lines against two), so every ending is LF now and the lone CR is a line break of its own
+    assert (data / "ideas.md").read_bytes() == mixed.replace(b"\r\n", b"\n").replace(b"\r", b"\n") + b"tail"
+
+
+def test_a_clean_file_shows_no_line_ending_note(served, tmp_path):
+    _, data = served
+    (data / "ideas.md").write_bytes(TABLE_CRLF)
+    out = browse(served, tmp_path, "mixed_editor")
+    assert out["noteAtOpen"] == "" and "unified" not in out["savedMsg"]
+
+
+def test_a_comment_marker_in_prose_does_not_hide_the_ideas(served, tmp_path):
+    _, data = served
+    text = "# Ideas\n\nTip: write `<!--` to start a note.\n\n| Date | Idea | Status |\n|---|---|---|\n| 2026-11-01 | one | parked |\n"
+    (data / "ideas.md").write_text(text, encoding="utf-8")
+    out = browse(served, tmp_path, "add_idea")
+    assert out["errors"] == [] and out["emptyBefore"] == 0
+    assert out["cardsBefore"] == 1 and out["msg"]["cls"] == "msg ok", out
+    assert out["cardsAfter"] == 2
+    new = (data / "ideas.md").read_text(encoding="utf-8")
+    assert new.startswith(text) and new.count("\n") == text.count("\n") + 1 and "| Fresh idea |" in new.splitlines()[-1]
 
 
 def test_a_reload_that_differs_from_what_was_sent_is_not_reported_as_saved(served, tmp_path):
