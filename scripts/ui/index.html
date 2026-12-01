@@ -98,7 +98,8 @@ pre.plan{white-space:pre-wrap;overflow-wrap:anywhere;unicode-bidi:plaintext;font
 .idea .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:6px}
 .idea .btn.small[aria-pressed=true]{border-color:var(--accent);color:var(--text)}
 .ri{padding:10px 0;border-bottom:1px solid var(--line)}
-.sech{font-size:14px;color:var(--muted);margin:18px 0 2px}
+.sech{font-size:14px;color:var(--muted);margin:18px 0 2px;text-align:start}
+.rawl.tbl{font-family:Consolas,ui-monospace,monospace}
 .rawl{color:var(--muted);font-size:13px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
 .fail{margin:2px 0;font-size:13px}
 .empty{border:1px dashed var(--line);border-radius:14px;padding:22px 24px;margin-bottom:16px;background:var(--surface)}
@@ -314,6 +315,8 @@ ul.plain{margin:0;padding:0}
 "col_question":"سؤاله",
 "empty_seats_search":"مفيش مقعد بالاسم ده.",
 "agents_summary":"المنفّذين المرفقين ({n})",
+"maestro_card_title":"المايسترو (الجلسة الرئيسية)",
+"maestro_card_body":"الخطة والتوزيع والحكم على النتيجة بييجوا من الجلسة نفسها، على أقوى موديل متاح. الجدول اللي تحت هو التنفيذ بس. لو الجلسة مش على أقوى موديل، المايسترو بيطلبه للخطة والحكم.",
 "col_agent":"الاسم",
 "col_effort":"المجهود",
 "col_tools":"الأدوات",
@@ -343,9 +346,9 @@ ul.plain{margin:0;padding:0}
 "sec_owner":"تفضيلاتي",
 "sec_lessons":"الدروس",
 "conflict_reloaded":"اتحمّل الملف من تاني، وكرّر التعديل.",
+"append_refused":"ما اتضافش حاجة. آخر الملف جوه كود أو تعليق، فالسطر الجديد مش هيتقرا كعنصر. عدّل الملف كنص.",
 "verify_failed":"الحفظ اتبعت، بس اللي على القرص مش زي اللي اتبعت. ما تعتبرش إنه اتحفظ.",
 "no_backup":"مفيش نسخة احتياطية لأن الملف كان جديد.",
-"crlf_note":"الملف بنهايات سطور ويندوز. السيرفر بيحوّلها لنهايات يونكس مع أي حفظ.",
 "st_h1":"اختبار ذاتي",
 "st_sub":"بيشغّل دوال القراءة والكتابة على ملفات تجريبية، ومفيش حاجة بتتكتب على جهازك.",
 "st_ok":"كل الفحوص نجحت",
@@ -520,6 +523,8 @@ ul.plain{margin:0;padding:0}
 "col_question":"Its question",
 "empty_seats_search":"No seat matches that.",
 "agents_summary":"Bundled agents ({n})",
+"maestro_card_title":"Maestro (the main session)",
+"maestro_card_body":"The plan, the split of the work and the judgment of the result come from the session itself, on the strongest model available. The table below is execution only. If the session is not on the strongest model, Maestro asks for it for the plan and the judgment.",
 "col_agent":"Name",
 "col_effort":"Effort",
 "col_tools":"Tools",
@@ -549,9 +554,9 @@ ul.plain{margin:0;padding:0}
 "sec_owner":"My preferences",
 "sec_lessons":"Lessons",
 "conflict_reloaded":"The file was reloaded; apply your change again.",
+"append_refused":"Nothing was added. The end of the file is inside a code block or a comment, so the new line would not read as an item. Edit the file as text.",
 "verify_failed":"The save was sent, but what is on disk differs from what was sent. Do not treat it as saved.",
 "no_backup":"No backup, because the file was new.",
-"crlf_note":"This file uses Windows line endings. The server converts them to Unix line endings on any save.",
 "st_h1":"Self test",
 "st_sub":"Runs the read and write functions on sample files. Nothing is written on your computer.",
 "st_ok":"All checks passed",
@@ -603,7 +608,9 @@ const todayISO = () => {
   const d = new Date();
   return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 };
-const oneLine = s => String(s == null ? "" : s).replace(/[\r\n\u2028\u2029]+/g, " ").trim();
+/* Every control character (C0 and C1: CR, LF, VT, FF, FS, GS, RS, NEL, tab ...) and the Unicode line and paragraph
+   separators become one space, so nothing a form takes can start a second line in any reader. */
+const oneLine = s => String(s == null ? "" : s).replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, " ").trim();
 
 function splitLines(text) {
   const out = [];
@@ -627,11 +634,17 @@ function trimSpan(s, a, b) {
   while (b > a && /\s/.test(s[b - 1])) b--;
   return [a, b];
 }
+/* Length of s without its trailing whitespace: a loop, because /\s+$/ is quadratic on a long run of spaces. */
+function trimmedEnd(s) {
+  let e = s.length;
+  while (e > 0 && /\s/.test(s[e - 1])) e--;
+  return e;
+}
 /* A Markdown table row: starts with a pipe, ends with an unescaped pipe. Cell spans are offsets into s. */
 function pipeRow(s) {
-  const m = /^(\s*)\|/.exec(s);
+  const m = /^( {0,3})\|/.exec(s);  /* 4 or more spaces (or a tab) before the pipe is an indented code block, not a table */
   if (!m) return null;
-  const end = s.replace(/\s+$/, "").length;
+  const end = trimmedEnd(s);
   if (end <= m[1].length + 1 || s[end - 1] !== "|" || s[end - 2] === "\\") return null;
   const pipes = [];
   for (let i = m[1].length; i < end; i++) if (s[i] === "|" && s[i - 1] !== "\\") pipes.push(i);
@@ -644,11 +657,9 @@ const headerCol = (heads, needles) => { const i = heads.findIndex(x => needles.s
 
 function ideaFromRow(s, base, row, map) {
   const cells = row.cells.map(c => { const [a, b] = trimSpan(s, c.start, c.end); return { a: a + base, b: b + base, text: s.slice(a, b) }; });
-  const known = x => STATUSES.includes(x.toLowerCase());
-  let sc = map.status;
-  if (sc == null) for (let k = cells.length - 1; k >= 0; k--) if (known(cells[k].text)) { sc = k; break; }
+  const sc = map.status;
   const st = sc != null && cells[sc] ? cells[sc] : null;
-  const statusKnown = !!st && known(st.text);
+  const statusKnown = !!st && STATUSES.includes(st.text.toLowerCase());
   let dc = map.date;
   if (dc == null) { const k = cells.findIndex(c => ISO_DATE.test(c.text)); dc = k < 0 ? null : k; }
   const free = k => k !== dc && k !== sc && cells[k].text !== "";
@@ -666,7 +677,7 @@ function ideaFromRow(s, base, row, map) {
   };
 }
 function ideaFromBullet(s, base) {
-  const m = /^([-*]\s+)(\d{4}-\d{2}-\d{2})\s*\|/.exec(s);
+  const m = /^([-*][ \t]+)(\d{4}-\d{2}-\d{2})[ \t]*\|/.exec(s);
   if (!m || !ISO_DATE.test(m[2])) return null;
   const p0 = m[0].length - 1;
   const p1 = s.indexOf("|", p0 + 1);
@@ -699,15 +710,16 @@ function splitFields(text) {
 }
 function entryFromLine(kind, s) {
   let marker = "", rest = s;
-  const b = /^([-*]\s+)(\S.*)$/.exec(s);
+  const b = /^([-*][ \t]+)(\S.*)$/.exec(s);
   if (b) {
     if (/^[-*_\s]+$/.test(b[2])) return null;
     marker = b[1]; rest = b[2];
   } else if (kind === "rules") return null;
-  const d = /^(\d{4}-\d{2}-\d{2})(\s+)(\S.*)$/.exec(rest);
+  const d = /^(\d{4}-\d{2}-\d{2})([ \t]+)(\S.*)$/.exec(rest);
   const dated = !!d && ISO_DATE.test(d[1]);
   if (!b && !dated) return null;
-  const text = (dated ? d[3] : rest).replace(/\s+$/, "");
+  const body = dated ? d[3] : rest;
+  const text = body.slice(0, trimmedEnd(body));
   return Object.assign({ type: "item", kind: "entry", marker, date: dated ? d[1] : "", gap: dated ? d[2] : "", text }, splitFields(text));
 }
 
@@ -716,14 +728,31 @@ function parseDoc(kind, text) {
   const doc = { kind, lines, eol: dominantEol(lines), tables: [] };
   const bodies = lines.map((l, i) => (i === 0 && l.raw.charCodeAt(0) === 0xFEFF ? [l.raw.slice(1), 1] : [l.raw, 0]));
   const live = [];
-  let fence = null;
+  /* YAML front matter: a first line of --- and a later closing --- (or ...). Everything between stays raw. */
+  let front = -1;
+  if (lines.length > 0 && /^---[ \t]*$/.test(bodies[0][0])) {
+    for (let k = 1; k < lines.length; k++) if (/^(?:---|\.\.\.)[ \t]*$/.test(bodies[k][0])) { front = k; break; }
+  }
+  let fence = null, inComment = false;
   lines.forEach((l, i) => {
-    const m = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(bodies[i][0]);
+    const s = bodies[i][0];
+    if (i <= front) { live.push(false); l.verbatim = true; return; }
+    const m = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(s);
     if (fence) {
       l.inFence = true; live.push(false);
       if (m && m[1][0] === fence[0] && m[1].length >= fence.length && m[2].trim() === "") fence = null;
-    } else if (m && !(m[1][0] === "`" && m[2].includes("`"))) { fence = m[1]; l.inFence = true; live.push(false); }
-    else live.push(true);
+    } else if (!inComment && m && !(m[1][0] === "`" && m[2].includes("`"))) { fence = m[1]; l.inFence = true; live.push(false); }
+    else {
+      /* HTML comments, possibly over several lines: any line that starts inside one or touches one stays raw */
+      let touched = inComment, p = 0;
+      for (;;) {
+        const at = s.indexOf(inComment ? "-->" : "<!--", p);
+        if (at < 0) break;
+        touched = true; p = at + (inComment ? 3 : 4); inComment = !inComment;
+      }
+      live.push(!touched && !s.includes("\r"));  /* a lone CR inside a line is a line break for Markdown: leave such a line raw */
+    }
+    l.verbatim = !live[i];
   });
   const n = lines.length;
   let i = 0;
@@ -762,7 +791,7 @@ function readTable(doc, bodies, start, rows) {
     if (isSepRow(s, rows[k])) continue;
     found.push([start + k, ideaFromRow(s, base, rows[k], map)]);
   }
-  if (map.status == null && !found.some(([, it]) => it.statusKnown)) return;
+  if (map.status == null) return;  /* a table is an ideas table only when its header names a status column */
   found.forEach(([idx, it]) => Object.assign(doc.lines[idx], { type: "item", item: it }));
   doc.tables.push({ last: start + rows.length - 1, lead: rows[0].lead, ncols: rows[0].cells.length, map });
 }
@@ -780,7 +809,8 @@ function setIdeaStatus(doc, index, status) {
   return docFromLines(doc, lines);
 }
 
-/* Add exactly one line (see the plan, stage 2). f: { title|text, status, reason, scope, interp, date }. */
+/* Add exactly one line (see the plan, stage 2). f: { title|text, status, reason, scope, interp, date }.
+   Returns the same document object when nothing is added (empty text, or the line would not read back). */
 function appendItem(doc, f) {
   const kind = doc.kind;
   const text = oneLine(f.title != null ? f.title : f.text);
@@ -811,12 +841,17 @@ function appendItem(doc, f) {
     let body = kind === "owner" && !/^["\u201c\u00ab].*["\u201d\u00bb]$/.test(text) ? '"' + text + '"' : text;
     if (scope) body += " النطاق: " + scope;
     if (interp) body += " تفسيري: " + interp;
+    /* always "- ": the session-start hook only reads owner lines that begin with it, whatever the file used before */
     const style = lastItem ? lastItem.item : null;
-    raw = (style ? style.marker : "- ") + date + (style && style.gap ? style.gap : "  ") + body;
+    raw = "- " + date + (style && style.gap ? style.gap : "  ") + body;
   }
   if (at === lines.length && lines.length && lines[lines.length - 1].eol === "") lines[lines.length - 1].eol = eol;
   lines.splice(at, 0, { raw, eol });
   const next = docFromLines(doc, lines);
+  /* Refuse (return the document unchanged) when the new line would not read back as an item of this kind,
+     for example when the end of the file is inside an open code fence or an HTML comment. */
+  const nl = next.lines[at];
+  if (!nl || nl.type !== "item" || nl.item.kind !== (kind === "ideas" ? "idea" : "entry")) return doc;
   next.added = at;
   return next;
 }
@@ -843,19 +878,34 @@ const FIXTURES = [
 {"name": "lone carriage returns", "kind": "ideas", "text": "| Date | Idea | Status |\r|---|---|---|\r| 2026-11-01 | x | parked |\r", "items": 0, "statuses": []},
 {"name": "table with unknown headers and no statuses", "kind": "ideas", "text": "| A | B |\n|---|---|\n| 1 | 2 |\n", "items": 0, "statuses": []},
 {"name": "short and long rows, unknown status", "kind": "ideas", "text": "| Date | Idea | Status | Note |\n|---|---|---|---|\n| 2026-11-05 | short row |\n| 2026-11-06 | long | parked | n | extra | more |\n| 2026-11-07 | odd | later | n |\n", "items": 3, "statuses": ["", "parked", "later"]},
-{"name": "owner: no newline, spaces, Windows path", "kind": "owner", "text": "- 2026-11-30  \"Keep C:\\Users\\Jane Doe\\project paths as they are.\"   \nlast line without a newline", "items": 1}
+{"name": "owner: no newline, spaces, Windows path", "kind": "owner", "text": "- 2026-11-30  \"Keep C:\\Users\\Jane Doe\\project paths as they are.\"   \nlast line without a newline", "items": 1},
+{"name": "CRLF table without a final terminator", "kind": "ideas", "text": "| Date | Idea | Status |\r\n|---|---|---|\r\n| 2026-11-01 | one | parked |\r\n| 2026-11-02 | two | done |", "items": 2, "statuses": ["parked", "done"]},
+{"name": "status words inside titles and reasons", "kind": "ideas", "text": "| Date | Idea | Status | Reason |\n|---|---|---|---|\n| 2026-11-05 | Keep the done list tidy | parked | rejected twice |\n| 2026-11-06 | Done is not parked | rejected | parked earlier |\n- 2026-11-07 | rejected ideas log | parked | done before\n", "items": 3, "statuses": ["parked", "rejected", "parked"]},
+{"name": "table without a status column", "kind": "ideas", "text": "| Date | Idea | Note |\n|---|---|---|\n| 2026-11-01 | one | parked |\n| 2026-11-02 | two | done |\n", "items": 0, "statuses": []},
+{"name": "html comments hide their lines", "kind": "ideas", "text": "<!-- a note\n| Date | Idea | Status |\n|---|---|---|\n| 2026-11-01 | inside | parked |\n- 2026-11-02 | inside too | done | x\n-->\n- 2026-11-03 | after the comment | parked | ok\n<!-- one line --> - 2026-11-04 | same line | parked | x\n- 2026-11-05 | visible | done | ok\n", "items": 2, "statuses": ["parked", "done"]},
+{"name": "yaml front matter stays raw", "kind": "ideas", "text": "---\ntitle: Ideas\n- 2026-11-01 | in the header | parked | x\n---\n- 2026-11-02 | real | done | x\n", "items": 1, "statuses": ["done"]},
+{"name": "indented tables and bullets stay raw", "kind": "ideas", "text": "    | Date | Idea | Status |\n    |---|---|---|\n    | 2026-11-01 | code block | parked |\n\n    - 2026-11-02 | code bullet | parked | x\n\t- 2026-11-03 | tab bullet | parked | x\n   | Date | Idea | Status |\n   |---|---|---|\n   | 2026-11-04 | three spaces | done |\n", "items": 1, "statuses": ["done"]},
+{"name": "lone carriage return after a bullet marker", "kind": "ideas", "text": "-\r2026-11-01 | lone cr | parked | x\n-\t2026-11-02 | tab marker | done | y\n", "items": 1, "statuses": ["done"]},
+{"name": "owner: open code fence at the end refuses an append", "kind": "owner", "text": "- 2026-11-01  \"One.\"\n```\nunclosed code\n", "items": 1, "refuse": true},
+{"name": "ideas: open html comment at the end refuses an append", "kind": "ideas", "text": "- 2026-11-01 | one | parked | x\n<!-- unfinished note\n", "items": 1, "statuses": ["parked"], "refuse": true},
+{"name": "owner: last item has no marker", "kind": "owner", "text": "- 2026-11-01  \"First.\"\n2026-11-02  \"Second, no marker.\"\n", "items": 2},
+{"name": "owner: tab marker and lone carriage returns", "kind": "owner", "text": "-\r2026-11-01  \"lone cr\"\n-\t2026-11-02  \"tab marker\"\n2026-11-03\r\"cr gap\"\n", "items": 1},
+{"name": "rules: star bullet last, html comment and front matter", "kind": "rules", "text": "---\nowner: x\n- hidden in front matter\n---\n# Rules\n<!--\n- hidden in a comment\n-->\n- Plain rule.\n* Star rule.\n", "items": 2},
+{"name": "lessons: comment before the entries", "kind": "lessons", "text": "<!-- template: date, lesson -->\n- 2026-11-01  A lesson. النطاق: all\n", "items": 1}
 ];
 /* FIXTURES-END */
 function sampleFields(kind) {
   if (kind === "ideas") return [
     { title: "New idea", status: "parked", reason: "because", date: "2026-12-01" },
     { title: "Pipe | in\ntitle", status: "rejected", reason: "why | not\r\nnext", date: "2026-12-01" },
-    { title: "No reason or date" }
+    { title: "No reason or date" },
+    { title: "Hostile\u0085a\u000bb\fc\u001cd\u001de\u001ef\u2028g\u2029h\0i\tj\r\n\rk", reason: "r\u0085s\u2029t" }
   ];
   return [
     { text: "New line", scope: "here", interp: "my reading", date: "2026-12-01" },
     { text: "Path C:\\Users\\Jane Doe\\project | pipe\nnewline", scope: "all", interp: "x", date: "2026-12-01" },
-    { text: "Plain" }
+    { text: "Plain" },
+    { text: "Hostile\u0085a\u000bb\fc\u001cd\u001de\u001ef\u2028g\u2029h\0i\tj\r\n\rk", scope: "s\u0085t\u2028u", interp: "i\vj" }
   ];
 }
 function checkFixture(fx, ck) {
@@ -886,17 +936,24 @@ function checkFixture(fx, ck) {
     }
   }
   ck("bad status is ignored", items.every(([l, i]) => setIdeaStatus(doc, i, "maybe") === doc));
+  /* the terminator an append must use: the file's dominant one, counted here and not taken from the model */
+  const want = before.filter(x => x.eol === "\r\n").length > before.filter(x => x.eol === "\n").length ? "\r\n" : "\n";
   sampleFields(fx.kind).forEach((f, n) => {
-    const nx = appendItem(doc, f), out = serializeDoc(nx), after = splitLines(out), k = nx.added;
-    const tag = "append " + (n + 1);
+    const nx = appendItem(doc, f), tag = "append " + (n + 1);
+    if (fx.refuse) { ck(tag + " is refused and the document is unchanged", nx === doc && serializeDoc(nx) === fx.text); return; }
+    ck(tag + " is not refused", nx !== doc);
+    if (nx === doc) return;
+    const out = serializeDoc(nx), after = splitLines(out), k = nx.added;
     ck(tag + " adds exactly one line", after.length === before.length + 1 && k >= 0 && k < after.length);
     const rest = after.filter((x, j) => j !== k);
     /* a last line that ends in a lone CR and gets an LF added reads as CRLF: the bytes are the same */
     const same = (x, j) => (x.raw === before[j].raw && x.eol === before[j].eol)
-      || (before[j].eol === "" && j === before.length - 1 && ((x.raw === before[j].raw && x.eol === doc.eol) || (/\r$/.test(before[j].raw) && doc.eol === "\n" && x.raw + "\r" === before[j].raw && x.eol === "\r\n")));
+      || (before[j].eol === "" && j === before.length - 1 && ((x.raw === before[j].raw && x.eol === want) || (/\r$/.test(before[j].raw) && want === "\n" && x.raw + "\r" === before[j].raw && x.eol === "\r\n")));
     ck(tag + " keeps every other line", rest.length === before.length && rest.every(same));
-    ck(tag + " new line is one line", !!after[k] && !/[\r\n]/.test(after[k].raw) && after[k].eol !== "");
-    if (k === after.length - 1) ck(tag + " keeps the original as a prefix", out.startsWith(fx.text + (before.length && before[before.length - 1].eol === "" ? doc.eol : "")));
+    ck(tag + " new line is one line", !!after[k] && !/[\r\n\u000b\u000c\u001c-\u001e\u0085\u2028\u2029]/.test(after[k].raw) && after[k].eol !== "");
+    ck(tag + " new line ends like the file", !!after[k] && after[k].eol === want);
+    if (fx.kind !== "ideas") ck(tag + " new line starts with a dash and a space", !!after[k] && after[k].raw.startsWith("- "));
+    if (k === after.length - 1) ck(tag + " keeps the original as a prefix", out.startsWith(fx.text + (before.length && before[before.length - 1].eol === "" ? want : "")));
     const again = parseDoc(fx.kind, out), nl = again.lines[k];
     ck(tag + " new line reads back as an item", !!nl && nl.type === "item");
     if (nl && nl.type === "item") {
@@ -971,7 +1028,8 @@ function joinNodes(items) {
 function table(heads, rows) {
   return h("div", { class: "wrap" }, h("table", {}, h("thead", {}, h("tr", {}, heads.map(x => h("th", {}, x)))), h("tbody", {}, rows.map(r => h("tr", {}, r.map(c => h("td", {}, c)))))));
 }
-function setMsg(el, cls, ...kids) { el.className = "msg " + cls; el.replaceChildren(...kids); }
+function setMsg(el, cls, ...kids) { el.className = "msg " + cls; el.replaceChildren(...kids.flat(2).filter(k => k != null && k !== false)); }
+const backupTail = r => (r && r.backup ? [" · " + t("backup") + ": ", ltr(r.backup)] : []);
 
 /* ---- data ---- */
 async function api(path, opts) {
@@ -1160,7 +1218,11 @@ function viewUsage() {
 }
 
 /* ---- Files: ideas, rules, owner, lessons ---- */
-function editorBox(name, f, onSaved, tok) {
+/* A textarea always yields LF. A file whose lines end in CRLF is written back with CRLF, and "unsaved" is judged
+   against the loaded text read the way the textarea reads it, so merely opening a CRLF file is not a change. */
+const areaText = text => text.replace(/\r\n?/g, "\n");
+const usesCRLF = text => dominantEol(splitLines(text)) === "\r\n";
+function editorBox(name, f, onSaved, tok, busy) {
   const spec = FILES[name];
   const setDirty = b => { if (b) dirtyForms.add(tok); else dirtyForms.delete(tok); };
   const area = h("textarea", { spellcheck: "false", dir: "auto", "aria-label": name });
@@ -1170,7 +1232,7 @@ function editorBox(name, f, onSaved, tok) {
   let loaded = f.text, etag = f.etag, existed = f.exists;
   area.value = f.exists ? f.text : spec.prefill;
   const sync = () => {
-    const dirty = area.value !== loaded; setDirty(dirty); save.disabled = !dirty;
+    const dirty = area.value !== areaText(loaded); setDirty(dirty); save.disabled = !dirty;
     if (dirty) setMsg(msg, "warn", t("unsaved")); else setMsg(msg, "mute", existed ? "" : t("not_created"));
   };
   sync();
@@ -1184,12 +1246,14 @@ function editorBox(name, f, onSaved, tok) {
   });
   save.addEventListener("click", async () => {
     save.disabled = true;
+    busy(true);  /* the textarea is locked until the answer is in, so nothing typed meanwhile can be marked as saved */
     try {
-      const r = await api("/api/file", { method: "PUT", body: { name, text: area.value, etag } });
-      loaded = area.value; etag = r.etag; setDirty(false); existed = true;
-      setMsg(msg, "ok", t("saved"), r.backup ? [" · " + t("backup") + ": ", ltr(r.backup)] : "");
+      const out = usesCRLF(loaded) ? area.value.replace(/\n/g, "\r\n") : area.value;
+      const r = await api("/api/file", { method: "PUT", body: { name, text: out, etag } });
+      loaded = out; etag = r.etag; setDirty(false); existed = true;
+      setMsg(msg, "ok", t("saved"), backupTail(r));
       if (onSaved) onSaved();
-    } catch (e) { setMsg(msg, "bad", bdi(e.message)); save.disabled = false; }
+    } catch (e) { setMsg(msg, "bad", bdi(e.message)); save.disabled = false; } finally { busy(false); }
   });
   return h("div", {}, h("div", { class: "meta" }, ltr(f.path)), area, h("div", { class: "row", style: "margin-top:12px" }, save, again), msg);
 }
@@ -1217,8 +1281,18 @@ function ideaCard(doc, index, commit) {
     it.extras.length ? h("p", { class: "mute small", dir: "auto", style: "margin:0" }, h("bdi", { dir: "auto" }, richText(it.extras.join(" · ")))) : null,
     acts);
 }
-const headingOf = raw => { const m = /^\s{0,3}#{1,6}\s+(.*?)(?:\s+#+)?\s*$/.exec(raw); return m ? m[1] : null; };
-const rawLine = s => h("div", { class: "rawl", dir: /^\s*\|/.test(s) ? "ltr" : "auto" }, richText(s));
+/* An ATX heading: up to 3 spaces, 1 to 6 hashes, a space, the text, and an optional closing run of hashes.
+   Written as a loop because a regex with a lazy group is quadratic on a long run of spaces. */
+function headingOf(raw) {
+  const m = /^ {0,3}#{1,6}[ \t]+/.exec(raw);
+  if (!m) return null;
+  const body = raw.slice(m[0].length, trimmedEnd(raw));
+  let k = body.length;
+  while (k > 0 && body[k - 1] === "#") k--;
+  const text = k < body.length && (k > 0 && /\s/.test(body[k - 1])) ? body.slice(0, k) : body;
+  return text.slice(0, trimmedEnd(text));
+}
+const rawLine = s => h("div", { class: "rawl" + (/^\s*\|/.test(s) ? " tbl" : ""), dir: "auto" }, richText(s));
 const rawText = (l, i) => (i === 0 ? l.raw.replace(/^﻿/, "") : l.raw);
 function entryRow(it) {
   return h("div", { class: "ri" },
@@ -1243,7 +1317,7 @@ function filePanel(name, first) {
   const baseText = () => (state.exists ? state.text : spec.prefill);
   const doc = () => parseDoc(kind, baseText());
 
-  const controls = () => live.querySelectorAll("button,input,select");
+  const controls = () => root.querySelectorAll("button,input,select,textarea");
   function setBusy(b) {
     root.setAttribute("aria-busy", String(b));
     controls().forEach(c => { if (b && !c.disabled) { c.disabled = true; c.dataset.busy = "1"; } else if (!b && c.dataset.busy) { c.disabled = false; delete c.dataset.busy; } });
@@ -1253,7 +1327,9 @@ function filePanel(name, first) {
     paint();
     if (showText) buildEditor();
   }
-  function buildEditor() { textSlot.replaceChildren(h("div", { class: "surface" }, editorBox(name, state, async () => { try { state = await api("/api/file?name=" + encodeURIComponent(name)); paint(); } catch (e) { setMsg(msg, "bad", bdi(e.message)); } }, editTok))); }
+  /* Only commit() rebuilds the editor, and it has already asked about unsaved typing (and the textarea is locked
+     from then until the rebuild), so a rebuild never drops text the person has not agreed to lose. */
+  function buildEditor() { textSlot.replaceChildren(h("div", { class: "surface" }, editorBox(name, state, async () => { try { state = await api("/api/file?name=" + encodeURIComponent(name)); paint(); } catch (e) { setMsg(msg, "bad", bdi(e.message)); } }, editTok, setBusy))); }
 
   /* One structured change: save, reload from the server, and compare what is on disk with what was sent. */
   async function commit(newText) {
@@ -1273,12 +1349,11 @@ function filePanel(name, first) {
       state = fresh;
       paint();
       if (showText) buildEditor();
-      const sent = newText.replace(/\r\n/g, "\n");
-      if (fresh.text !== sent || serializeDoc(parseDoc(kind, fresh.text)) !== fresh.text) {
+      if (fresh.text !== newText || serializeDoc(parseDoc(kind, fresh.text)) !== fresh.text) {
         setMsg(msg, "bad", t("verify_failed") + " ", r.backup ? [t("backup") + ": ", ltr(r.backup)] : t("no_backup"));
         return false;
       }
-      setMsg(msg, "ok", t("saved"), r.backup ? [" · " + t("backup") + ": ", ltr(r.backup)] : "");
+      setMsg(msg, "ok", t("saved"), backupTail(r));
       return true;
     } catch (e) {
       setMsg(msg, "bad", t("verify_failed") + " ", bdi(e.message));
@@ -1308,7 +1383,9 @@ function filePanel(name, first) {
       e.preventDefault();
       const fields = { text: inputs.text.value, status: inputs.status && inputs.status.value, reason: inputs.reason && inputs.reason.value, scope: inputs.scope && inputs.scope.value, interp: inputs.interp && inputs.interp.value };
       if (!oneLine(fields.text)) { setMsg(msg, "bad", t("need_text")); inputs.text.focus(); return; }
-      if (await commit(serializeDoc(appendItem(doc(), fields)))) closeForm();
+      const d0 = doc(), next = appendItem(d0, fields);
+      if (next === d0) { setMsg(msg, "bad", t("append_refused")); return; }
+      if (await commit(serializeDoc(next))) closeForm();
     });
     formSlot.replaceChildren(form);
     inputs.text.focus();
@@ -1344,8 +1421,8 @@ function filePanel(name, first) {
       const s = rawText(l, i);
       if (!s.trim()) return;
       rest++;
-      const hd = l.inFence ? null : headingOf(s);
-      out.push(hd !== null ? h("h3", { class: "sech", dir: "auto" }, bdi(hd)) : rawLine(s));
+      const hd = l.verbatim ? null : headingOf(s);
+      out.push(hd !== null && !l.verbatim ? h("h3", { class: "sech" }, h("bdi", { dir: "auto" }, hd)) : rawLine(s));
     });
     return { out: [h("div", { class: "list" }, out)], items, rest };
   }
@@ -1353,7 +1430,6 @@ function filePanel(name, first) {
     const text = baseText(), d = parseDoc(kind, text);
     const r = kind === "ideas" ? ideasList(d) : entriesList(d);
     const nodes = [];
-    if (/\r\n/.test(text)) nodes.push(h("p", { class: "mute small" }, t("crlf_note")));
     if (kind === "ideas" ? !r.items : !r.items && !r.rest) nodes.push(emptyState(tf("empty_title", { file: ltr(name) }), t(spec.empty), [h("button", { class: "btn", type: "button", onclick: openForm }, t(spec.start))]));
     nodes.push(...r.out);
     listBox.replaceChildren(...nodes);
@@ -1462,7 +1538,9 @@ function viewSetup() {
     h("h2", {}, t("look_title")), warningsSection(),
     h("h2", {}, t("checks_title")), checksSection(),
     h("h2", {}, t("inv_title")), inventorySection(),
-    seatsSection(), agentsSection());
+    seatsSection(),
+    h("section", { class: "surface", id: "maestro-card", "aria-labelledby": "maestro-card-h" }, h("h3", { id: "maestro-card-h", style: "margin-top:0" }, t("maestro_card_title")), h("p", { class: "mute", style: "margin-bottom:0" }, t("maestro_card_body"))),
+    agentsSection());
 }
 
 /* ---- Self test (route #selftest, not in the nav) ---- */

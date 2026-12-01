@@ -103,6 +103,57 @@ def test_model_passes_its_own_self_test(tmp_path):
             "const text = oneLine(f.title != null ? f.title : f.text);",
             "const text = String(f.title != null ? f.title : f.text).trim();",
         ),
+        # a status change that replaces the first status word anywhere in the line, not the status cell
+        (
+            "lines[index].raw = ln.raw.slice(0, a) + status + ln.raw.slice(b);",
+            "lines[index].raw = ln.raw.replace(/parked|rejected|done/i, status);",
+        ),
+        # an append that always ends its line with LF, in a CRLF file too
+        ("const eol = doc.eol;", 'const eol = "\\n";'),
+        # the terminator added to an unterminated last line is LF even in a CRLF file
+        (
+            'if (at === lines.length && lines.length && lines[lines.length - 1].eol === "") lines[lines.length - 1].eol = eol;',
+            'if (at === lines.length && lines.length && lines[lines.length - 1].eol === "") lines[lines.length - 1].eol = "\\n";',
+        ),
+        # an append that is not checked by reading the new line back
+        (
+            'if (!nl || nl.type !== "item" || nl.item.kind !== (kind === "ideas" ? "idea" : "entry")) return doc;',
+            "",
+        ),
+        # the new owner, lessons or rules line copies the marker of the last item
+        (
+            'raw = "- " + date + (style && style.gap ? style.gap : "  ") + body;',
+            'raw = (style ? style.marker : "- ") + date + (style && style.gap ? style.gap : "  ") + body;',
+        ),
+        # a control character other than CR, LF and the Unicode separators passes through
+        (
+            "replace(/[\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029]+/g,",
+            "replace(/[\\r\\n\\u2028\\u2029]+/g,",
+        ),
+        # a table counts as an ideas table when no header names a status column
+        ("if (map.status == null) return;", ""),
+        # HTML comments and lone carriage returns do not hide lines
+        ('live.push(!touched && !s.includes("\\r"));', "live.push(true);"),
+        # front matter is parsed like any other text
+        ("if (i <= front) {", "if (false) {"),
+        # tables indented by four spaces are tables
+        ("/^( {0,3})\\|/.exec(s)", "/^(\\s*)\\|/.exec(s)"),
+    ],
+    ids=[
+        "rewrite-serializer",
+        "rewrite-status-row",
+        "append-lf-and-drop-terminator",
+        "append-newline-in-text",
+        "status-first-word",
+        "append-always-lf",
+        "terminator-added-as-lf",
+        "append-not-read-back",
+        "marker-copied",
+        "weak-one-line",
+        "table-without-status-header",
+        "comments-and-lone-cr",
+        "front-matter",
+        "indented-table",
     ],
 )
 def test_self_test_catches_a_model_that_rewrites_lines(tmp_path, old, new):
@@ -257,3 +308,409 @@ def test_forms_change_only_the_expected_bytes(served, tmp_path):
     assert final == (snap / "owner.md").read_bytes() + b"external edit\n"
     assert b"Should not be written" not in final
     assert "changed on disk" in out["conflict"]
+
+
+EVAL_RUNNER = """
+const vm = require("vm"), fs = require("fs");
+const ctx = vm.createContext({});
+vm.runInContext(fs.readFileSync(process.argv[2], "utf8") + "\\n;globalThis.__out = JSON.stringify((" + fs.readFileSync(process.argv[3], "utf8") + ")());", ctx);
+console.log(ctx.__out);
+"""
+
+
+def eval_in_model(tmp_path, expr_source):
+    """Run `expr_source` (a JS function expression) with the page's model loaded; return its JSON result."""
+    node, _ = node_env()
+    (tmp_path / "eval.js").write_text(EVAL_RUNNER, encoding="utf-8")
+    (tmp_path / "model.js").write_text(MODEL, encoding="utf-8")
+    (tmp_path / "expr.js").write_text(expr_source, encoding="utf-8")
+    p = subprocess.run(
+        [node, str(tmp_path / "eval.js"), str(tmp_path / "model.js"), str(tmp_path / "expr.js")],
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    assert p.returncode == 0, p.stderr
+    return json.loads(p.stdout.strip().splitlines()[-1])
+
+
+BREAKS = "\r\n\v\f\x1c\x1d\x1e\x85" + chr(0x2028) + chr(0x2029) + "\x00\x07\x1f\x7f\x9f"
+
+
+def test_new_lines_from_hostile_input_are_one_line_for_python_too(tmp_path):
+    hostile = "a" + "b".join(BREAKS) + "c" + BREAKS + "\tz"
+    out = eval_in_model(
+        tmp_path,
+        """() => {
+  const h = HOSTILE, res = [];
+  for (const kind of ["ideas", "rules", "owner", "lessons"]) {
+    const f = kind === "ideas" ? { title: h, reason: h, status: "parked", date: "2026-12-01" } : { text: h, scope: h, interp: h, date: "2026-12-01" };
+    for (const text of ["", "- 2026-11-01 | x | parked | y\\n", "| Date | Idea | Status |\\n|---|---|---|\\n| 2026-11-01 | x | parked |\\n"]) {
+      const nx = appendItem(parseDoc(kind, text), f);
+      res.push({ kind, line: nx.lines[nx.added].raw, eol: nx.lines[nx.added].eol, whole: serializeDoc(nx) });
+    }
+  }
+  return res;
+}""".replace("HOSTILE", json.dumps(hostile)),
+    )
+    assert len(out) == 12
+    for row in out:
+        assert len(row["line"].splitlines()) == 1, (row["kind"], row["line"])
+        assert row["line"] == row["line"].strip() and "\t" not in row["line"]
+        # the whole file gains exactly one line as Python reads it
+        assert len(row["whole"].splitlines()) == len(row["whole"].replace("\r\n", "\n").split("\n")) - (
+            1 if row["whole"].endswith("\n") else 0
+        ) or all(c not in row["whole"] for c in "\v\f\x1c\x1d\x1e\x85  ")
+
+
+def test_long_whitespace_runs_parse_in_linear_time(tmp_path):
+    out = eval_in_model(
+        tmp_path,
+        """() => {
+  const n = 100000, sp = " ".repeat(n), tab = "\\t".repeat(n);
+  const lines = ["|" + sp + "x", "| a |" + sp + "x", "| a | b |" + sp, "- x" + sp + "y", "- x" + sp, "- 2026-11-01  x" + sp + "|" + sp, "-" + sp + "x", "|" + tab + "x", sp + "|" + sp + "|"];
+  const res = [];
+  for (const kind of ["ideas", "rules", "owner", "lessons"]) {
+    for (const line of lines) {
+      const t0 = Date.now();
+      const text = "| Date | Idea | Status |\\n|---|---|---|\\n" + line + "\\n" + line;
+      const d = parseDoc(kind, text);
+      res.push({ kind, ms: Date.now() - t0, same: serializeDoc(d) === text });
+    }
+  }
+  return res;
+}""",
+    )
+    assert all(r["same"] for r in out)
+    assert max(r["ms"] for r in out) < 1000, out
+
+
+def test_a_table_needs_a_status_header_and_hidden_regions_stay_raw(tmp_path):
+    out = eval_in_model(
+        tmp_path,
+        """() => {
+  const n = (k, t) => parseDoc(k, t).lines.filter(l => l.type === "item").length;
+  return {
+    noStatusHeader: n("ideas", "| Date | Idea | Note |\\n|---|---|---|\\n| 2026-11-01 | one | parked |\\n"),
+    commentTable: n("ideas", "<!--\\n| Date | Idea | Status |\\n|---|---|---|\\n| 2026-11-01 | one | parked |\\n-->\\n"),
+    commentBullet: n("ideas", "<!--\\n- 2026-11-01 | one | parked | x\\n-->\\n- 2026-11-02 | two | done | y\\n"),
+    commentOpen: n("owner", "<!--\\n- 2026-11-01  one\\n"),
+    front: n("ideas", "---\\ntitle: x\\n- 2026-11-01 | one | parked | x\\n---\\n- 2026-11-02 | two | done | y\\n"),
+    frontOwner: n("owner", "---\\n- a\\n---\\n- b\\n"),
+    notFront: n("owner", "- a\\n---\\n- b\\n"),
+    indentedTable: n("ideas", "    | Date | Idea | Status |\\n    |---|---|---|\\n    | 2026-11-01 | one | parked |\\n"),
+    indentedBullet: n("rules", "    - code\\n\\t- tab\\n- real\\n"),
+    realTable: n("ideas", "   | Date | Idea | Status |\\n   |---|---|---|\\n   | 2026-11-01 | one | parked |\\n")
+  };
+}""",
+    )
+    assert out == {
+        "noStatusHeader": 0,
+        "commentTable": 0,
+        "commentBullet": 1,
+        "commentOpen": 0,
+        "front": 1,
+        "frontOwner": 1,
+        "notFront": 2,
+        "indentedTable": 0,
+        "indentedBullet": 1,
+        "realTable": 1,
+    }
+
+
+def test_new_entries_always_start_with_dash_space(tmp_path):
+    out = eval_in_model(
+        tmp_path,
+        """() => ["* 2026-11-01  star\\n", "2026-11-01  bare\\n", "-\\t2026-11-01  tab\\n", "- 2026-11-01  dash\\n", ""].flatMap(text =>
+  ["rules", "owner", "lessons"].map(kind => {
+    const nx = appendItem(parseDoc(kind, text), { text: "New", date: "2026-12-01" });
+    return nx.lines[nx.added].raw;
+  }))""",
+    )
+    assert len(out) == 15 and all(x.startswith("- 2026-12-01") for x in out), out
+    assert all(x.startswith("- ") for x in out)
+
+
+# ---- browser flows: line endings, messages, locking, refusals, layout ----
+
+BROWSER_JS = """
+const { chromium } = require("playwright");
+const fs = require("fs");
+const [,, url, dir, scenario, lang, ...extra] = process.argv;
+(async () => {
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const errors = [], dialogs = [];
+  page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
+  page.on("pageerror", e => errors.push(String(e)));
+  page.on("dialog", d => { dialogs.push(d.message()); d.dismiss(); });
+  await page.goto(url);
+  await page.evaluate(l => localStorage.setItem("maestro-lang", l), lang || "en");
+  const out = { scenario };
+  const gotoTab = async tab => { await page.goto(url + "#" + tab); await page.reload(); };
+  const ideas = page.locator('[data-file="ideas.md"]');
+  const msgOf = async loc => ({ cls: await loc.locator(":scope > div > .msg").first().getAttribute("class"), text: (await loc.locator(":scope > div > .msg").first().textContent()) });
+  const card = (loc, text) => loc.locator(".idea", { hasText: text });
+  const gate = () => { let release; const p = new Promise(r => (release = r)); return { p, release }; };
+  if (scenario === "status_click") {
+    await gotoTab("ideas");
+    await ideas.locator(".idea").first().waitFor();
+    if (extra[0] === "filtered") {
+      await ideas.locator("[data-filter=parked]").click();
+      out.shown = await ideas.locator(".idea h3").allTextContents();
+    }
+    await card(ideas, extra[1] || "Second").locator("[data-status=done]").click();
+    await ideas.locator(":scope > div > .msg.ok, :scope > div > .msg.bad").first().waitFor();
+    out.msg = await msgOf(ideas);
+    out.notes = await ideas.locator("text=Windows line endings").count();
+  }
+  if (scenario === "conflict") {
+    await gotoTab("ideas");
+    await ideas.locator(".idea").first().waitFor();
+    fs.appendFileSync(dir + "/ideas.md", "external edit\\r\\n");
+    await card(ideas, "Second").locator("[data-status=done]").click();
+    await ideas.locator(":scope > div > .msg.bad").first().waitFor();
+    out.msg = await msgOf(ideas);
+    out.backups = fs.existsSync(dir + "/backups") ? fs.readdirSync(dir + "/backups").length : 0;
+  }
+  if (scenario === "verify_mismatch") {
+    await gotoTab("ideas");
+    await ideas.locator(".idea").first().waitFor();
+    let put = false;
+    await page.route("**/api/file**", async route => {
+      if (route.request().method() === "PUT") { put = true; return route.continue(); }
+      if (!put) return route.continue();
+      const r = await route.fetch(); const j = await r.json(); j.text += "tamper\\n"; route.fulfill({ response: r, json: j });
+    });
+    await card(ideas, "Second").locator("[data-status=done]").click();
+    await ideas.locator(":scope > div > .msg.ok, :scope > div > .msg.bad").first().waitFor();
+    out.msg = await msgOf(ideas);
+  }
+  if (scenario === "crlf_editor") {
+    await gotoTab("ideas");
+    await ideas.locator("[data-act=text]").click();
+    const area = ideas.locator("textarea");
+    await area.waitFor();
+    const box = ideas.locator("textarea").locator("xpath=..");
+    out.openMsg = await box.locator(".msg").textContent();
+    out.saveDisabledAtOpen = await box.getByRole("button").first().isDisabled();
+    await area.click();
+    await page.keyboard.press("Control+End");
+    await page.keyboard.type("tail");
+    out.dirtyMsg = await box.locator(".msg").textContent();
+    await box.getByRole("button").first().click();
+    await box.locator(".msg.ok").waitFor();
+    out.savedMsg = await box.locator(".msg").textContent();
+  }
+  if (scenario === "lock") {
+    await gotoTab("ideas");
+    await ideas.locator(".idea").first().waitFor();
+    await ideas.locator("[data-act=text]").click();
+    const area = ideas.locator("textarea");
+    await area.waitFor();
+    const g = gate(); let puts = 0;
+    await page.route("**/api/file", async route => { if (route.request().method() === "PUT") { puts++; await g.p; } route.continue(); });
+    if (extra[0] === "dirty") {
+      await area.click(); await page.keyboard.press("Control+End"); await page.keyboard.type("MY NOTE");
+      await card(ideas, "Second").locator("[data-status=done]").click();
+      await page.waitForTimeout(300);
+      out.puts = puts; out.value = await area.inputValue(); out.dialogs = dialogs.slice();
+    } else if (extra[0] === "own") {
+      await area.click(); await page.keyboard.press("Control+End"); await page.keyboard.type("ABC");
+      const box = area.locator("xpath=..");
+      await box.getByRole("button").first().click();
+      await page.waitForTimeout(300);
+      out.disabledDuring = await area.isDisabled();
+      await page.keyboard.type("LOST?");
+      g.release();
+      await box.locator(".msg.ok").waitFor();
+      await page.waitForTimeout(300);
+      out.value = await area.inputValue();
+      out.msg = await box.locator(".msg").textContent();
+      out.dirtyAfter = await box.locator(".msg.warn").count();
+    } else {
+      await card(ideas, "Second").locator("[data-status=done]").click();
+      await page.waitForTimeout(300);
+      out.disabledDuring = await area.isDisabled();
+      await area.focus({ timeout: 500 }).catch(() => {});
+      await page.keyboard.type("LOST?");
+      out.valueDuring = await area.inputValue();
+      g.release();
+      await ideas.locator(":scope > div > .msg.ok").first().waitFor();
+      out.valueAfter = await ideas.locator("textarea").inputValue();
+      out.enabledAfter = await ideas.locator("textarea").isEnabled();
+    }
+    out.puts = puts; out.dialogs = dialogs.slice();
+  }
+  if (scenario === "append_refused") {
+    await gotoTab("ideas");
+    await ideas.locator("[data-act=add]").first().waitFor();
+    let puts = 0;
+    await page.route("**/api/file", route => { if (route.request().method() === "PUT") puts++; route.continue(); });
+    await ideas.locator("[data-act=add]").first().click();
+    await ideas.locator("form input[name=title]").fill("Fresh idea");
+    await ideas.locator("form button[type=submit]").click();
+    await ideas.locator(":scope > div > .msg.bad").first().waitFor();
+    out.msg = await msgOf(ideas); out.puts = puts;
+    out.formOpen = await ideas.locator("form").count();
+  }
+  if (scenario === "rules_layout") {
+    await gotoTab("rules");
+    const rules = page.locator('[data-file="rules.md"]');
+    await rules.locator(".sech").first().waitFor();
+    out.heads = await rules.locator(".sech").evaluateAll(els => els.map(el => {
+      const cs = getComputedStyle(el), b = el.querySelector("bdi"), r = b.getBoundingClientRect(), c = el.getBoundingClientRect();
+      return { text: b.textContent, align: cs.textAlign, dir: cs.direction, bdiDir: b.getAttribute("dir"), left: r.left - c.left, right: c.right - r.right, width: c.width };
+    }));
+    out.raws = await rules.locator(".rawl").evaluateAll(els => els.map(el => ({ text: el.textContent, dir: el.getAttribute("dir") })));
+    if (extra[0]) await page.screenshot({ path: extra[0], fullPage: true });
+  }
+  if (scenario === "setup_card") {
+    await gotoTab("setup");
+    await page.locator("#maestro-card").waitFor();
+    await page.locator("details > summary").last().waitFor();
+    out.card = await page.locator("#maestro-card").innerText();
+    out.next = await page.locator("#maestro-card + *").innerText().then(x => x.split("\\n")[0]);
+    if (extra[0]) await page.screenshot({ path: extra[0], fullPage: true });
+  }
+  out.errors = errors.filter(e => !e.includes("409"));
+  console.log(JSON.stringify(out));
+  await browser.close();
+})();
+"""
+
+TABLE_CRLF = (
+    b"| Date | Idea | Status | Note |\r\n|---|---|---|---|\r\n"
+    b"| 2026-11-01 | First | parked | the done list |\r\n"
+    b"| 2026-11-02 | Second parked idea | parked | note |\r\n"
+    b"| 2026-11-03 | Third | rejected | done before |\r\n"
+)
+
+
+def browse(served, tmp_path, scenario, *extra, lang="en"):
+    node, env = playwright_env()
+    url, data = served
+    return run_node(node, env, tmp_path, "browse.js", BROWSER_JS, url, str(data), scenario, lang, *extra)
+
+
+def test_crlf_file_keeps_its_bytes_on_a_status_click(served, tmp_path):
+    _, data = served
+    (data / "ideas.md").write_bytes(TABLE_CRLF)
+    out = browse(served, tmp_path, "status_click")
+    assert out["errors"] == [] and out["msg"]["cls"] == "msg ok", out
+    expected = TABLE_CRLF.replace(
+        b"| 2026-11-02 | Second parked idea | parked | note |", b"| 2026-11-02 | Second parked idea | done | note |"
+    )
+    assert (data / "ideas.md").read_bytes() == expected
+    assert out["notes"] == 0
+    # the message names the backup file and does not show a stringified object
+    assert "[object" not in out["msg"]["text"]
+    backup = next((data / "backups").glob("ideas.md.*.bak"))
+    assert backup.name in out["msg"]["text"]
+    assert backup.read_bytes() == TABLE_CRLF
+
+
+def test_text_editor_keeps_crlf_and_does_not_start_dirty(served, tmp_path):
+    _, data = served
+    (data / "ideas.md").write_bytes(TABLE_CRLF)
+    out = browse(served, tmp_path, "crlf_editor")
+    assert out["errors"] == []
+    assert out["openMsg"].strip() == "" and out["saveDisabledAtOpen"] is True
+    assert "Unsaved" in out["dirtyMsg"]
+    assert out["savedMsg"].startswith("Saved") and "[object" not in out["savedMsg"] and ".bak" in out["savedMsg"]
+    assert (data / "ideas.md").read_bytes() == TABLE_CRLF + b"tail"
+
+
+def test_status_click_with_a_filter_changes_the_right_line(served, tmp_path):
+    _, data = served
+    text = (
+        "| Date | Idea | Status |\n|---|---|---|\n| 2026-11-01 | A-parked | parked |\n| 2026-11-02 | B-done | done |\n"
+        "| 2026-11-03 | C-rejected | rejected |\n| 2026-11-04 | D-parked | parked |\n"
+    )
+    (data / "ideas.md").write_text(text, encoding="utf-8")
+    out = browse(served, tmp_path, "status_click", "filtered", "D-parked")
+    assert out["shown"] == ["D-parked", "A-parked"], out
+    assert out["msg"]["cls"] == "msg ok"
+    assert (data / "ideas.md").read_text(encoding="utf-8") == text.replace(
+        "| 2026-11-04 | D-parked | parked |", "| 2026-11-04 | D-parked | done |"
+    )
+
+
+def test_conflict_on_a_status_click_writes_nothing(served, tmp_path):
+    _, data = served
+    (data / "ideas.md").write_bytes(TABLE_CRLF)
+    out = browse(served, tmp_path, "conflict")
+    assert out["msg"]["cls"] == "msg bad" and "changed on disk" in out["msg"]["text"]
+    assert "reloaded" in out["msg"]["text"]
+    assert (data / "ideas.md").read_bytes() == TABLE_CRLF + b"external edit\r\n"
+    assert out["backups"] == 0
+
+
+def test_a_reload_that_differs_from_what_was_sent_is_not_reported_as_saved(served, tmp_path):
+    _, data = served
+    (data / "ideas.md").write_bytes(TABLE_CRLF)
+    out = browse(served, tmp_path, "verify_mismatch")
+    assert out["msg"]["cls"] == "msg bad", out
+    assert out["msg"]["text"].startswith("The save was sent, but what is on disk differs")
+    assert "[object" not in out["msg"]["text"] and ".bak" in out["msg"]["text"]
+    assert not out["msg"]["text"].startswith("Saved")
+
+
+def test_text_editor_is_locked_during_a_save_and_unsaved_typing_is_kept(served, tmp_path):
+    _, data = served
+    (data / "ideas.md").write_bytes(TABLE_CRLF)
+    out = browse(served, tmp_path, "lock")
+    assert out["disabledDuring"] is True and out["valueDuring"].count("LOST?") == 0
+    assert out["valueAfter"].count("LOST?") == 0 and out["enabledAfter"] is True
+    # typing first, then a structured click: the page asks, the answer is no, and nothing is sent or lost
+    (data / "ideas.md").write_bytes(TABLE_CRLF)
+    out = browse(served, tmp_path, "lock", "dirty")
+    assert out["puts"] == 0 and out["value"].endswith("MY NOTE") and len(out["dialogs"]) == 1
+    # the editor's own save: what was typed after the click is neither sent nor marked as saved
+    (data / "ideas.md").write_bytes(TABLE_CRLF)
+    out = browse(served, tmp_path, "lock", "own")
+    assert out["disabledDuring"] is True and "LOST?" not in out["value"] and out["dirtyAfter"] == 0
+    assert (data / "ideas.md").read_bytes() == TABLE_CRLF + b"ABC"
+
+
+def test_append_inside_an_open_code_fence_is_refused_visibly(served, tmp_path):
+    _, data = served
+    text = b"- 2026-11-01 | one | parked | x\n```\nnot closed\n"
+    (data / "ideas.md").write_bytes(text)
+    out = browse(served, tmp_path, "append_refused")
+    assert out["msg"]["cls"] == "msg bad" and "Nothing was added" in out["msg"]["text"]
+    assert out["puts"] == 0 and out["formOpen"] == 1
+    assert (data / "ideas.md").read_bytes() == text
+
+
+RULES_SAMPLE = (
+    "# Working rules\n\n## Models\n\n- Use the cheap model for lookups.\n\n## قواعد المراجعة\n\n"
+    "| Seat | Looks at |\n|---|---|\n| a | b |\n\n```text\n# not a heading\n```\n"
+)
+
+
+def test_rules_headings_align_to_the_interface_start_in_arabic(served, tmp_path):
+    _, data = served
+    (data / "rules.md").write_text(RULES_SAMPLE, encoding="utf-8")
+    out = browse(served, tmp_path, "rules_layout", lang="ar")
+    assert out["errors"] == []
+    heads = {h["text"]: h for h in out["heads"]}
+    assert set(heads) == {"Working rules", "Models", "قواعد المراجعة"}, heads
+    for h in heads.values():
+        assert h["align"] in ("start", "right") and h["dir"] == "rtl" and h["bdiDir"] == "auto"
+        # flush with the right edge (the start side of the Arabic page), not the left one
+        assert h["right"] < 2 and h["left"] > h["width"] / 2, h
+    assert all(r["dir"] == "auto" for r in out["raws"])
+    assert any("not a heading" in r["text"] for r in out["raws"])
+
+
+def test_setup_page_says_who_sits_above_the_agents(served, tmp_path):
+    out = browse(served, tmp_path, "setup_card", lang="ar")
+    assert out["errors"] == []
+    assert "المايسترو (الجلسة الرئيسية)" in out["card"]
+    assert "الخطة والتوزيع والحكم على النتيجة بييجوا من الجلسة نفسها" in out["card"]
+    assert "المنفّذين المرفقين" in out["next"]
+    en = browse(served, tmp_path, "setup_card", lang="en")
+    assert "Maestro (the main session)" in en["card"] and "strongest model" in en["card"]
+    assert "Bundled agents" in en["next"] or "agents" in en["next"].lower()

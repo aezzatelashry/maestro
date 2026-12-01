@@ -81,11 +81,11 @@ def test_status_reports_version_hooks_agents_and_launchers(served):
 def test_save_file_makes_a_backup_and_only_known_files_are_writable(served):
     s = served
     assert call(s, "PUT", "/api/file", {"name": "rules.md", "text": "one\r\n"})[0] == 200
-    assert (s["home"] / "rules.md").read_text(encoding="utf-8") == "one\n"
+    assert (s["home"] / "rules.md").read_bytes() == b"one\r\n"
     code, data, _ = call(s, "PUT", "/api/file", {"name": "rules.md", "text": "two\n"})
     assert code == 200 and data["backup"]
     backups = list((s["home"] / "backups").glob("rules.md.*.bak"))
-    assert len(backups) == 1 and backups[0].read_text(encoding="utf-8") == "one\n"
+    assert len(backups) == 1 and backups[0].read_bytes() == b"one\r\n"
     for bad in ("ledger.jsonl", "../evil.md", "..\\evil.md", "/etc/passwd", "backups/rules.md", ""):
         assert call(s, "PUT", "/api/file", {"name": bad, "text": "x"})[0] == 404, bad
     assert not (s["home"].parent / "evil.md").exists()
@@ -94,6 +94,19 @@ def test_save_file_makes_a_backup_and_only_known_files_are_writable(served):
     code, got, _ = call(s, "GET", "/api/file?name=rules.md")
     assert code == 200 and got["text"] == "two\n" and got["exists"] is True
     assert call(s, "GET", "/api/file?name=ledger.jsonl")[0] == 404
+
+
+def test_save_writes_the_exact_bytes_it_was_sent(served):
+    s = served
+    for text in ("a\r\nb\r\n", "a\nb\r\nc", "\ufeffx\r\n\r\n", "lone\rcr\r\n", "\r\n"):
+        code, data, _ = call(s, "PUT", "/api/file", {"name": "ideas.md", "text": text})
+        assert code == 200, text
+        assert (s["home"] / "ideas.md").read_bytes() == text.encode("utf-8"), repr(text)
+        assert data["bytes"] == len(text.encode("utf-8"))
+        code, got, _ = call(s, "GET", "/api/file?name=ideas.md")
+        assert got["text"] == text and got["etag"] == data["etag"]
+        # the etag from the answer is accepted for the next save without a conflict
+        assert call(s, "PUT", "/api/file", {"name": "ideas.md", "text": text, "etag": data["etag"]})[0] == 200
 
 
 def test_writes_need_json_and_the_token(served):
