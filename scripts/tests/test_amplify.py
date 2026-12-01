@@ -35,6 +35,24 @@ def test_amplify_has_levels_skips_moves_filter_labels_and_cost():
     assert "ideas.md" in a and "parked" in a
     assert "- التطوير: خفيف" in a and "مقفول" in a
     assert "وسّع أكتر" in a
+
+
+def test_amplify_pins_the_rules_that_decide_behaviour():
+    a = text(REF / "amplify.md")
+    # when two rows apply
+    assert "ناتج لمرة واحدة" in a and "نفّذ على طول، حتى لو هو «مستند»" in a
+    assert "بيكسب على خفيف" in a
+    assert "العميق ما يبدأش لوحده غير لو الإعداد الافتراضي `عميق`" in a
+    assert "اختار «خفيف»" in a
+    # a skip word is an instruction, not a reference to earlier talk
+    assert "مش لما يكون إشارة لكلام فات" in a
+    # cost is stated and the user chooses before agents run
+    assert "قول التكلفة قبل الصرف واستنى اختياره" in a
+    # the searched label needs a source, and the light level never searches
+    assert "«اتبحث» ومعاه المصدر" in a and "الخفيف ما بيبحثش" in a
+    assert "قول قبله إن فيه بحث ويب" in a
+    # the council does not amplify twice
+    assert "فما تطوّرش مرتين" in a
     assert 50 <= len(a.splitlines()) <= 100
 
 

@@ -58,7 +58,7 @@ def amplify_line():
         return ""
     return (
         f"Before executing a request that builds something new, apply {path}; "
-        "skip it when the message says «زي ما قلت», «بس نفّذ», «كما هو» or `as is`."
+        "skip it for fixes and small edits, and when the user tells you to run it as asked («زي ما قلت», «بس نفّذ», «كما هو», `as is`)."
     )
 
 
@@ -77,6 +77,20 @@ def newest_within(lines, cap):
         kept.append(line)
         size += len(line) + 1
     return list(reversed(kept))
+
+
+SETTING = "- التطوير:"
+
+
+def with_settings(body, owner, budget):
+    """A setting line is kept even when newer owner lines fill the budget."""
+    kept = body.splitlines()
+    for line in owner:
+        if line.startswith(SETTING) and line not in kept and len(line) <= budget:
+            while kept and len("\n".join([*kept, line])) > budget:
+                kept.pop(0)
+            kept.append(line)
+    return "\n".join(kept)
 
 
 def main(payload, cdir):
@@ -116,6 +130,8 @@ def main(payload, cdir):
             body = rules[:budget].rstrip()
         else:
             body = "\n".join(newest_within(owner if key == "owner" else lessons, budget))
+            if key == "owner":
+                body = with_settings(body, owner, budget)
         if body:
             blocks[key] = f"{head}\n{body}"
             used += len(blocks[key]) + 2

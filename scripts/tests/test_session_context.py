@@ -73,7 +73,7 @@ def amplify_sentence(root):
     path = (root / "skills" / "maestro" / "references" / "amplify.md").resolve()
     return (
         f"Before executing a request that builds something new, apply {path}; "
-        "skip it when the message says «زي ما قلت», «بس نفّذ», «كما هو» or `as is`."
+        "skip it for fixes and small edits, and when the user tells you to run it as asked («زي ما قلت», «بس نفّذ», «كما هو», `as is`)."
     )
 
 
@@ -109,3 +109,26 @@ def test_owner_setting_reaches_the_context(tmp_path):
     data.mkdir(parents=True)
     (data / "owner.md").write_text("# owner\n\n- التطوير: مقفول\n", encoding="utf-8")
     assert "- التطوير: مقفول" in context(scripts, project)
+
+
+def test_owner_setting_survives_many_newer_owner_lines(tmp_path):
+    _, scripts, project = plugin_with_menu(tmp_path)
+    data = project / "_home" / ".claude" / "maestro"
+    data.mkdir(parents=True)
+    newer = "\n".join(f"- owner {i} " + "o" * 90 for i in range(60))
+    (data / "owner.md").write_text(f"# owner\n\n- التطوير: مقفول\n{newer}\n", encoding="utf-8")
+    ctx = context(scripts, project)
+    assert "- التطوير: مقفول" in ctx
+    assert "- owner 59 " in ctx
+    assert len(ctx) <= 3000
+
+
+def test_hook_skip_words_are_the_ones_in_the_reference_file():
+    import re
+
+    ref = Path(__file__).resolve().parents[2] / "skills" / "maestro" / "references" / "amplify.md"
+    words = re.findall(r"«([^»]+)»", amplify_sentence(Path("/x")))
+    assert words == ["زي ما قلت", "بس نفّذ", "كما هو"]
+    text = ref.read_text(encoding="utf-8")
+    for word in [*words, "as is"]:
+        assert word in text, word
