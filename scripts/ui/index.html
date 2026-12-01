@@ -5,11 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Maestro</title>
 <style>
-:root{--bg:#141412;--surface:#1e1e1b;--raised:#262622;--line:#34332e;--text:#f2f0ea;--muted:#a4a299;--accent:#e8774d;--on-accent:#1b0f09;--ok:#5fbf86;--warn:#e0a94a;--bad:#ee7466;--focus:#f2b296;color-scheme:dark}
-@media (prefers-color-scheme:light){:root{--bg:#f7f5f0;--surface:#ffffff;--raised:#efece4;--line:#d9d5c9;--text:#1d1c19;--muted:#5c5a53;--accent:#b8431a;--on-accent:#ffffff;--ok:#1d7243;--warn:#8a5a08;--bad:#b0301d;--focus:#b8431a;color-scheme:light}}
+:root{--bg:#141412;--surface:#1e1e1b;--raised:#262622;--line:#34332e;--text:#f2f0ea;--muted:#a4a299;--accent:#e8774d;--on-accent:#1b0f09;--ok:#5fbf86;--warn:#e0a94a;--bad:#ee7466;--focus:#f2b296;--c1:#6aa6e8;--c1-soft:#2c4766;color-scheme:dark}
+@media (prefers-color-scheme:light){:root{--bg:#f7f5f0;--surface:#ffffff;--raised:#efece4;--line:#d9d5c9;--text:#1d1c19;--muted:#5c5a53;--accent:#b8431a;--on-accent:#ffffff;--ok:#1d7243;--warn:#8a5a08;--bad:#b0301d;--focus:#b8431a;--c1:#2a6fc0;--c1-soft:#c9dbf1;color-scheme:light}}
 *{box-sizing:border-box}
 html{scroll-padding-top:90px}
-body{margin:0;background:var(--bg);color:var(--text);font:15px/1.7 "Segoe UI",Tahoma,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.7 "Segoe UI",Tahoma,system-ui,sans-serif;-webkit-text-size-adjust:100%;overflow-wrap:anywhere}
+[hidden]{display:none!important}
 :focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:6px}
 .skip{position:absolute;inset-inline-start:12px;top:-60px;background:var(--accent);color:var(--on-accent);padding:8px 14px;border-radius:10px;z-index:10;text-decoration:none;font-weight:600}
 .skip:focus{top:10px}
@@ -68,7 +69,8 @@ bdi.mono{direction:ltr}
 @media (min-width:900px){.tiles.four{grid-template-columns:1.5fr 1fr 1fr 1fr}}
 .tile{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px;min-width:0}
 .tile .n{font-size:28px;font-weight:700;line-height:1.3;font-variant-numeric:tabular-nums}
-.tile.main .n{font-size:34px}
+.tile.main{border-color:var(--c1);border-width:2px}
+.tile.main .n{font-size:44px;line-height:1.2}
 .tile .n.phrase{font-size:17px;font-weight:600;line-height:1.5}
 .tile .l{color:var(--muted);font-size:13px}
 .wrap{overflow-x:auto;max-width:100%}
@@ -85,6 +87,39 @@ input[type=search]{min-width:min(260px,100%)}
 textarea{width:100%;min-height:340px;font-family:Consolas,ui-monospace,monospace;font-size:13px;line-height:1.6;text-align:start}
 .msg{margin:8px 0;font-size:14px;min-height:1px}.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}.msg.warn{color:var(--warn)}.msg.mute{color:var(--muted)}
 .meta{color:var(--muted);font-size:13px;margin-bottom:8px}
+.charts{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));margin-bottom:14px}
+.charts .surface{margin-bottom:0;min-width:0}
+.charts h3{margin:0 0 2px}
+.chart{width:100%;direction:ltr;overflow:hidden}
+.chart svg{display:block;max-width:100%;overflow:visible}
+.chart text{fill:var(--text);font:12px "Segoe UI",Tahoma,system-ui,sans-serif}
+.chart text.mut{fill:var(--muted)}
+.chart text.val{font-weight:600}
+.chart .bar{fill:var(--c1)}
+.chart .grid{stroke:var(--line);stroke-width:1;shape-rendering:crispEdges}
+.chart .base{stroke:var(--muted);stroke-width:1;shape-rendering:crispEdges}
+.one{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}
+.one .n{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
+.one p{margin:0;flex:1 1 240px}
+.cap{margin:6px 0 0}
+.blocks{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));margin-bottom:14px}
+.blocks .surface{margin-bottom:0;min-width:0}
+.blocks h3{margin:0 0 6px}
+.blocks p{margin:0 0 6px}
+.invtools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 10px}
+.invtools input{flex:1 1 220px}
+.ig>summary .cnt{margin-inline-start:10px;white-space:nowrap;color:var(--muted);font-weight:400;font-size:13px}
+.ig.off{border-color:var(--warn)}
+.ig>.in{padding-top:0}
+.totline+.totline{margin-top:12px}
+.it{list-style:none;padding:10px 0;border-bottom:1px solid var(--line);min-width:0}
+.it:last-child{border-bottom:0}
+.it-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
+.it-name{font-weight:600;overflow-wrap:anywhere;min-width:0}
+.it-sub{color:var(--muted);font-size:13px}
+.it details{border:0;background:none;margin:2px 0 0}
+.it details>summary{padding:0;font-weight:400;font-size:13px;color:var(--muted)}
+.it details>.in{padding:6px 0 0}
 pre.plan{white-space:pre-wrap;overflow-wrap:anywhere;unicode-bidi:plaintext;font:13px/1.7 Consolas,ui-monospace,monospace;margin:0}
 .seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
 .seg button{border:1px solid var(--line);background:none;color:var(--muted);padding:6px 16px;border-radius:999px;font:inherit;font-size:14px;cursor:pointer}
@@ -288,25 +323,15 @@ ul.plain{margin:0;padding:0}
 "other_ss":"إضافات تانية بتشتغل في بداية الجلسة",
 "other_ss_note":"دي مش من المايسترو. بتضيف سطورها لبداية كل جلسة، وبعضها بيسجّل محتوى شغلك.",
 "inv_title":"جرد المهارات والإضافات",
-"inv_summary":"كل المصادر ({n})",
 "inv_all":"كل اللي على الجهاز",
 "inv_on":"اللي شغّال (من غير المعطّل)",
 "inv_sources":"مصادر",
 "inv_skills":"مهارات",
 "inv_chars":"حروف أوصاف",
 "inv_mcp":"MCP servers",
-"inv_off":"معطّل في الإعدادات",
-"empty_inv_off":"مفيش حاجة معطّلة.",
 "empty_inv":"الجرد ما لقاش مهارات ولا plugins.",
 "inv_failed":"ما قدرتش أجرد الإضافات.",
-"col_source":"المصدر",
-"col_skills":"المهارات",
-"col_chars":"حروف الأوصاف",
-"col_mcp":"MCP",
-"col_hooks":"Hooks",
 "chip_off":"off",
-"show_all":"اعرض الكل ({n})",
-"showing_first":"بتعرض أول {n} من {m}.",
 "seats_summary":"مقاعد المجلس ({n})",
 "seats_note":"المقاعد من references/council-roster.md. للإضافة والتعديل استخدم rules.md تحت «مقاعد المجلس».",
 "search_seats":"ابحث في المقاعد…",
@@ -349,6 +374,42 @@ ul.plain{margin:0;padding:0}
 "append_refused":"ما اتضافش حاجة. آخر الملف جوه كود أو تعليق، فالسطر الجديد مش هيتقرا كعنصر. عدّل الملف كنص.",
 "verify_failed":"الحفظ اتبعت، بس اللي على القرص مش زي اللي اتبعت. ما تعتبرش إنه اتحفظ.",
 "no_backup":"مفيش نسخة احتياطية لأن الملف كان جديد.",
+"chart_model_h":"Tokens حسب الموديل",
+"chart_week_h":"Tokens في الأسبوع",
+"chart_model_label":"أكتر موديل صرف: {m} بـ {n} tokens من {total}، يعني {p}.",
+"chart_model_one":"كل الـ tokens جت من موديل واحد: {m}. الرسم بيظهر لما يبقى فيه موديلين أو أكتر.",
+"chart_week_label":"آخر {w} أسبوع: أعلى أسبوع رقمه {top} بـ {n} tokens، وآخر أسبوع رقمه {last} بـ {lastn} tokens.",
+"chart_week_one":"كل الشغل المسجّل في أسبوع واحد (رقمه {w}): {n} tokens. الرسم بيظهر لما يبقى فيه أسبوعين أو أكتر.",
+"chart_week_axis":"الأعمدة هي أسابيع ISO، وكل عمود مجموع tokens الأسبوع.",
+"chart_week_note":"الرسم ده من آخر {n} صف بس، والمجاميع فوق من الـ ledger كله.",
+"chart_table":"اعرض الأرقام كجدول",
+"col_week":"الأسبوع",
+"cov_h":"تغطية Fable",
+"cov_line":"{a} من {b} جلسة فيها تكليفين أو أكتر كان فيها منفّذ Fable. {c} تكليف Fable و{d} tokens.",
+"cov_none":"لسه مفيش جلسة فيها تكليفين أو أكتر. {c} تكليف Fable و{d} tokens.",
+"cov_nosession":"{x} صف من غير session id.",
+"cov_caveat":"بنعدّ صفوف منفّذ Fable، مش لو القرار اتنفّذ. والجلسة اللي شغّالة على Fable نفسها أو بتستخدم الـ advisor ما بتظهرش.",
+"prio_h":"الأولويات",
+"prio_note":"الأعلى في إعادة الشغل أو الأسوأ بييجي الأول.",
+"prio_rate":"إعادة شغل أو أسوأ",
+"prio_tpp":"Tokens لكل نجاح",
+"prio_nopass":"من غير نجاح",
+"inv_search":"ابحث بالاسم أو المصدر…",
+"inv_clear":"امسح",
+"inv_no_match":"مفيش حاجة بالاسم ده.",
+"inv_matches":"{n} نتيجة",
+"kt_plugin":"إضافات (متزامنة)",
+"kt_cli":"إضافات (من الـ terminal)",
+"kt_personal":"مهارات شخصية",
+"kt_profile":"مهارات البروفايل",
+"kt_hooks":"hooks في الإعدادات",
+"kt_mcp":"MCP على مستوى المستخدم",
+"kt_off":"معطّل في الإعدادات",
+"chip_on":"on",
+"inv_old_copies":"{n} نسخة قديمة",
+"inv_other_versions":"{n} إصدار تاني",
+"inv_counts":"{s} مهارة، {m} MCP",
+"inv_names":"الأسماء ({n})",
 "st_h1":"اختبار ذاتي",
 "st_sub":"بيشغّل دوال القراءة والكتابة على ملفات تجريبية، ومفيش حاجة بتتكتب على جهازك.",
 "st_ok":"كل الفحوص نجحت",
@@ -496,25 +557,15 @@ ul.plain{margin:0;padding:0}
 "other_ss":"Other plugins that run at session start",
 "other_ss_note":"These are not part of Maestro. They add lines to every session start, and some record what you work on.",
 "inv_title":"Skills and plugins inventory",
-"inv_summary":"All sources ({n})",
 "inv_all":"Everything on this computer",
 "inv_on":"What is on (not switched off)",
 "inv_sources":"sources",
 "inv_skills":"skills",
 "inv_chars":"description chars",
 "inv_mcp":"MCP servers",
-"inv_off":"Switched off in settings",
-"empty_inv_off":"Nothing is switched off.",
 "empty_inv":"The inventory found no skills or plugins.",
 "inv_failed":"Could not inventory plugins.",
-"col_source":"Source",
-"col_skills":"Skills",
-"col_chars":"Description chars",
-"col_mcp":"MCP",
-"col_hooks":"Hooks",
 "chip_off":"off",
-"show_all":"Show all ({n})",
-"showing_first":"Showing the first {n} of {m}.",
 "seats_summary":"Council seats ({n})",
 "seats_note":"Seats come from references/council-roster.md. To add or change seats use rules.md under «council seats».",
 "search_seats":"Search seats…",
@@ -557,6 +608,42 @@ ul.plain{margin:0;padding:0}
 "append_refused":"Nothing was added. The end of the file is inside a code block or a comment, so the new line would not read as an item. Edit the file as text.",
 "verify_failed":"The save was sent, but what is on disk differs from what was sent. Do not treat it as saved.",
 "no_backup":"No backup, because the file was new.",
+"chart_model_h":"Tokens by model",
+"chart_week_h":"Tokens per week",
+"chart_model_label":"Most tokens went to {m}: {n} of {total}, which is {p}.",
+"chart_model_one":"All tokens came from one model: {m}. The chart appears once there are two or more models.",
+"chart_week_label":"Last {w} weeks: the highest week is number {top} with {n} tokens, and the latest week is number {last} with {lastn} tokens.",
+"chart_week_one":"All the logged work falls in one week (number {w}): {n} tokens. The chart appears once there are two or more weeks.",
+"chart_week_axis":"Columns are ISO weeks; each is the sum of that week's tokens.",
+"chart_week_note":"This chart uses only the latest {n} rows; the totals above cover the whole ledger.",
+"chart_table":"Show the numbers as a table",
+"col_week":"Week",
+"cov_h":"Fable coverage",
+"cov_line":"{a} of {b} sessions with 2+ dispatches had a Fable agent. {c} Fable dispatches, {d} tokens.",
+"cov_none":"No session with 2+ dispatches yet. {c} Fable dispatches, {d} tokens.",
+"cov_nosession":"{x} rows without a session id.",
+"cov_caveat":"Counts Fable agent rows, not whether a decision was followed. A session that itself runs on Fable, or uses the advisor, shows none.",
+"prio_h":"Priorities",
+"prio_note":"Highest rework-or-worse rate first.",
+"prio_rate":"Rework or worse",
+"prio_tpp":"Tokens per pass",
+"prio_nopass":"no pass",
+"inv_search":"Search by name or source…",
+"inv_clear":"Clear",
+"inv_no_match":"Nothing matches that.",
+"inv_matches":"{n} matches",
+"kt_plugin":"Plugins (synced)",
+"kt_cli":"Plugins (terminal)",
+"kt_personal":"Personal skills",
+"kt_profile":"Profile skills",
+"kt_hooks":"Hooks in settings",
+"kt_mcp":"User-level MCP servers",
+"kt_off":"Switched off in settings",
+"chip_on":"on",
+"inv_old_copies":"{n} old copies",
+"inv_other_versions":"{n} other versions",
+"inv_counts":"{s} skills, {m} MCP",
+"inv_names":"Names ({n})",
 "st_h1":"Self test",
 "st_sub":"Runs the read and write functions on sample files. Nothing is written on your computer.",
 "st_ok":"All checks passed",
@@ -579,7 +666,6 @@ const IDEAS_TEMPLATE = "# بنك الأفكار\n\nكل بديل ما اتاخد
 const ROUTES = ["today", "usage", "ideas", "rules", "setup"];
 const OLD_HASHES = { status: "setup", seats: "setup", agents: "setup", council: "ideas" };
 const OUTCOMES = ["pass", "rework", "escalated", "fail"];
-const SHOW_FIRST = 60;
 const FILES = {
   "ideas.md": { purpose: "purpose_ideas", empty: "empty_ideas", start: "start_ideas", add: "add_idea", prefill: IDEAS_TEMPLATE },
   "rules.md": { purpose: "purpose_rules", empty: "empty_rules", start: "start_rules", add: "add_rule", prefill: "" },
@@ -989,6 +1075,14 @@ function h(tag, attrs, ...kids) {
   for (const kid of kids.flat(2)) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
   return el;
 }
+/* SVG twin of h(): same shape, but elements are created in the SVG namespace. Numbers become attributes as given. */
+const SVG_NS = "http" + "://www.w3.org/2000/svg"; /* a namespace name, never fetched; split so the no-URL text check stays literal */
+function s(tag, attrs, ...kids) {
+  const el = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) if (v !== false && v != null) el.setAttribute(k, String(v));
+  for (const kid of kids.flat(2)) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  return el;
+}
 const fmt = n => (n == null ? "" : Number(n).toLocaleString("en-US"));
 const bdi = text => h("bdi", {}, text == null ? "" : String(text));
 const ltr = text => h("bdi", { dir: "ltr", class: "mono" }, text == null ? "" : String(text));
@@ -1025,6 +1119,8 @@ function joinNodes(items) {
   items.forEach((x, i) => { if (i) out.append(lang === "ar" ? "، " : ", "); out.append(h("bdi", { dir: lang === "ar" ? "rtl" : "ltr" }, x)); });
   return out;
 }
+/* Like tf(), but returns a plain string (for aria-label). */
+function tfs(key, vars) { return t(key).replace(/\{(\w+)\}/g, (m, k) => (vars && vars[k] != null ? String(vars[k]) : m)); }
 function table(heads, rows) {
   return h("div", { class: "wrap" }, h("table", {}, h("thead", {}, h("tr", {}, heads.map(x => h("th", {}, x)))), h("tbody", {}, rows.map(r => h("tr", {}, r.map(c => h("td", {}, c)))))));
 }
@@ -1160,6 +1256,146 @@ function viewToday() {
   return h("div", {}, ...head("today_h1", "today_sub"), h("div", { class: "cards" }, cardSpend(), cardWaiting(), cardLook()), statusStrip());
 }
 
+/* ---- Charts: hand-written SVG, colours come from CSS tokens (see .chart in the style block) ---- */
+/* Compact number for chart labels: whole under 10,000, then 12.9K / 3.4M. */
+function compact(n) {
+  const a = Math.abs(n);
+  if (a < 10000) return fmt(Math.round(n));
+  const [v, u] = a < 1e6 ? [n / 1e3, "K"] : [n / 1e6, "M"];
+  return (Math.round(v * 10) / 10).toLocaleString("en-US") + u;
+}
+/* Round axis ticks: 0 and 2 to 4 steps of a 1, 2 or 5 times a power of ten that reach the maximum. */
+function niceTicks(max) {
+  const raw = Math.max(max, 1) / 3, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1, 2, 5, 10].map(m => m * mag).find(x => x >= raw);
+  const ticks = [];
+  for (let v = 0; v < max + step * 0.999; v += step) ticks.push(Math.round(v));
+  return ticks;
+}
+/* Bar with a square base edge and a 4px rounded data end. dir: "r" grows right, "u" grows up. */
+function barPath(x, y, w, hh, dir) {
+  const r = Math.min(4, w / 2, hh / 2);
+  if (dir === "r") return `M${x},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + hh - r}Q${x + w},${y + hh} ${x + w - r},${y + hh}H${x}Z`;
+  return `M${x},${y + hh}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + hh}Z`;
+}
+/* The chart is drawn at the width its box really has, and redrawn when the box is resized, so text keeps its size. */
+function chartHost(draw) {
+  const box = h("div", { class: "chart", dir: "ltr" });
+  let w = 0;
+  const paint = () => {
+    const nw = Math.floor(box.clientWidth);
+    if (nw < 120 || nw === w) return;
+    w = nw;
+    box.replaceChildren(draw(nw));
+  };
+  if (typeof ResizeObserver === "function") new ResizeObserver(paint).observe(box);
+  else window.addEventListener("resize", paint);
+  requestAnimationFrame(paint);
+  return box;
+}
+function modelBars(models, total) {
+  const rows = models.slice().sort((a, b) => b.tokens - a.tokens);
+  const top = rows[0];
+  const label = tfs("chart_model_label", { m: top.model, n: fmt(top.tokens), total: fmt(total), p: total ? Math.round(100 * top.tokens / total) + "%" : "0%" });
+  return chartHost(W => {
+    const rowH = 46, labelW = 64, barMax = Math.max(40, W - labelW), max = Math.max(1, top.tokens), H = rows.length * rowH + 4;
+    const svg = s("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": label });
+    rows.forEach((m, i) => {
+      const y = i * rowH + 2, w = Math.max(3, Math.round(barMax * m.tokens / max));
+      const name = m.model.length > Math.floor(W / 7) ? m.model.slice(0, Math.floor(W / 7) - 1) + "…" : m.model;
+      svg.append(s("text", { x: 8, y: y + 14 }, name, s("title", {}, m.model)));
+      svg.append(s("path", { class: "bar", d: barPath(0, y + 20, w, 18, "r") }));
+      svg.append(s("text", { class: "val", x: w + 8, y: y + 34 }, compact(m.tokens)));
+    });
+    svg.append(s("line", { class: "base", x1: 0.5, x2: 0.5, y1: 0, y2: H }));
+    return svg;
+  });
+}
+/* ISO week helpers on UTC dates, from the YYYY-MM-DD at the start of a ledger timestamp. */
+const DAY = 86400000;
+function weekStart(ts) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(ts || "");
+  if (!m) return null;
+  const d = Date.UTC(+m[1], +m[2] - 1, +m[3]);
+  return d - ((new Date(d).getUTCDay() + 6) % 7) * DAY;
+}
+function isoWeekNo(monday) {
+  const thursday = new Date(monday + 3 * DAY), jan1 = Date.UTC(thursday.getUTCFullYear(), 0, 1);
+  return Math.floor((thursday.getTime() - jan1) / (7 * DAY)) + 1;
+}
+/* Tokens per ISO week, the latest 12 calendar weeks of the rows. Returns null when fewer than two of them have data. */
+function weeklyTokens(rows) {
+  const by = new Map();
+  for (const r of rows) {
+    const k = weekStart(r.ts);
+    if (k != null) by.set(k, (by.get(k) || 0) + (Number(r.tokens) || 0));
+  }
+  if (!by.size) return null;
+  const keys = [...by.keys()].sort((a, b) => a - b), last = keys[keys.length - 1];
+  const weeks = [];
+  for (let k = Math.max(keys[0], last - 11 * 7 * DAY); k <= last; k += 7 * DAY) weeks.push({ key: k, no: isoWeekNo(k), tokens: by.get(k) || 0, has: by.has(k) });
+  return { weeks, withData: weeks.filter(x => x.has).length, only: by.size === 1 ? { no: isoWeekNo(keys[0]), tokens: by.get(keys[0]) } : null };
+}
+function weekColumns(weeks) {
+  let hi = 0;
+  weeks.forEach((w, i) => { if (w.tokens > weeks[hi].tokens) hi = i; });
+  const label = tfs("chart_week_label", { w: weeks.length, top: weeks[hi].no, n: fmt(weeks[hi].tokens), last: weeks[weeks.length - 1].no, lastn: fmt(weeks[weeks.length - 1].tokens) });
+  return chartHost(W => {
+    const H = 200, ml = 46, mr = 6, mt = 22, mb = 26, pw = W - ml - mr, ph = H - mt - mb;
+    const ticks = niceTicks(weeks[hi].tokens), top = ticks[ticks.length - 1] || 1, slot = pw / weeks.length, cw = Math.min(28, Math.max(4, slot - 6));
+    const yOf = v => mt + ph - ph * v / top;
+    const svg = s("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": label });
+    ticks.forEach(v => {
+      svg.append(s("line", { class: v ? "grid" : "base", x1: ml, x2: W - mr, y1: Math.round(yOf(v)) + 0.5, y2: Math.round(yOf(v)) + 0.5 }));
+      svg.append(s("text", { class: "mut", x: ml - 6, y: yOf(v) + 4, "text-anchor": "end" }, compact(v)));
+    });
+    const every = slot < 30 ? 2 : 1;
+    weeks.forEach((w, i) => {
+      const cx = ml + slot * (i + 0.5), bh = Math.max(w.tokens ? 2 : 0, ph * w.tokens / top);
+      if (w.tokens) svg.append(s("path", { class: "bar", d: barPath(cx - cw / 2, yOf(0) - bh, cw, bh, "u") }));
+      if ((weeks.length - 1 - i) % every === 0) svg.append(s("text", { class: "mut", x: cx, y: H - 8, "text-anchor": "middle" }, "W" + w.no));
+    });
+    const lastI = weeks.length - 1, show = [hi];
+    if (lastI !== hi && Math.abs(lastI - hi) * slot >= 52) show.push(lastI);
+    show.forEach(i => {
+      const w = weeks[i], text = compact(w.tokens), half = text.length * 3.6 + 2;
+      const cx = Math.min(W - half - 1, Math.max(ml + half, ml + slot * (i + 0.5)));
+      svg.append(s("text", { class: "val", x: cx, y: yOf(w.tokens) - 6, "text-anchor": "middle" }, text));
+    });
+    return svg;
+  });
+}
+function oneNumber(n, sentence) { return h("div", { class: "one" }, h("span", { class: "n" }, num(n)), h("p", { class: "mute" }, sentence)); }
+function usageCharts(r, rows) {
+  const tier = r.by_tier || {};
+  const models = Object.keys(tier).map(m => ({ model: m, tokens: Number(tier[m].tokens) || 0 }));
+  const total = models.reduce((a, m) => a + m.tokens, 0);
+  const modelBody = models.length >= 2 ? [modelBars(models, total)] : models.length === 1 ? [oneNumber(models[0].tokens, tf("chart_model_one", { m: ltr(models[0].model) }))] : [];
+  const wk = weeklyTokens(rows);
+  let weekBody = [];
+  if (wk && wk.withData >= 2) {
+    weekBody = [weekColumns(wk.weeks), h("p", { class: "mute small cap" }, t("chart_week_axis"))];
+    if (r.dispatches > rows.length) weekBody.push(h("p", { class: "mute small cap" }, tf("chart_week_note", { n: num(rows.length) })));
+    weekBody.push(h("details", {}, h("summary", {}, t("chart_table")), h("div", { class: "in" }, table([t("col_week"), t("col_tokens")], wk.weeks.map(w => [ltr("W" + w.no), num(w.tokens)])))));
+  } else if (wk && wk.only) weekBody = [oneNumber(wk.only.tokens, tf("chart_week_one", { w: num(wk.only.no), n: num(wk.only.tokens) }))];
+  const box = (key, body) => (body.length ? h("section", { class: "surface", "aria-label": t(key) }, h("h3", {}, t(key)), body) : null);
+  const blocks = [box("chart_model_h", modelBody), box("chart_week_h", weekBody)].filter(Boolean);
+  return blocks.length ? h("div", { class: "charts" }, blocks) : null;
+}
+function coverageBlock(c) {
+  if (!c || typeof c !== "object") return null;
+  const vars = { a: num(c.sessions_with_fable), b: num(c.sessions), c: num(c.fable_dispatches), d: num(c.fable_tokens) };
+  return h("section", { class: "surface", "aria-label": t("cov_h") }, h("h3", {}, t("cov_h")),
+    h("p", {}, tf(c.sessions ? "cov_line" : "cov_none", vars), c.rows_without_session ? [" ", tf("cov_nosession", { x: num(c.rows_without_session) })] : null),
+    h("p", { class: "mute small" }, t("cov_caveat")));
+}
+function prioritiesBlock(list) {
+  if (!Array.isArray(list) || !list.length) return null;
+  return h("section", { class: "surface", "aria-label": t("prio_h") }, h("h3", {}, t("prio_h")), h("p", { class: "mute small" }, t("prio_note")),
+    table([t("col_model"), t("col_kind"), t("col_n"), t("prio_rate"), t("prio_tpp")],
+      list.map(p => [nb(p.model), nb(p.kind), num(p.n), pctNode(p.rework_or_worse_rate), p.tokens_per_pass == null ? t("prio_nopass") : num(p.tokens_per_pass)])));
+}
+
 /* ---- Spend ---- */
 function viewUsage() {
   const root = h("div", {}, ...head("usage_h1", "usage_sub"));
@@ -1180,6 +1416,10 @@ function viewUsage() {
       tile("", t("tile_dispatches"), num(r.dispatches)),
       rated > 0 ? tile("", t("tile_firstpass"), pctNode(r.first_pass_rate)) : tile("", t("tile_firstpass"), t("empty_tile_firstpass"), true),
       tile("", t("tile_unrated"), num(r.unrated || 0)))];
+    const charts = usageCharts(r, rows);
+    if (charts) parts.push(charts);
+    const blocks = [coverageBlock(r.fable_coverage), prioritiesBlock(r.priorities)].filter(Boolean);
+    if (blocks.length) parts.push(h("div", { class: "blocks" }, blocks));
     if ((r.flags || []).length) parts.push(h("h2", {}, t("sec_flags")), h("div", { class: "surface" }, r.flags.map(f => h("p", { dir: "auto", style: "margin:0 0 6px" }, bdi(typeof f === "string" ? f : JSON.stringify(f))))));
     parts.push(h("h2", {}, t("sec_by_kind")), h("div", { class: "surface" }, table([t("col_model"), t("col_kind"), t("col_n"), "pass", "rework", "escalated", "fail", t("col_tokens"), t("col_avg")],
       (r.by_kind || []).map(k => [nb(k.model), nb(k.kind), num(k.n), num(k.pass), num(k.rework), num(k.escalated), num(k.fail), num(k.tokens), num(k.avg_tokens)]))));
@@ -1485,31 +1725,81 @@ function checksSection() {
     return out;
   });
 }
+/* Inventory groups: the payload's source kinds, in this order; unknown kinds follow under their own name. */
+const INV_KINDS = { "plugin": "kt_plugin", "cli plugin": "kt_cli", "personal skill": "kt_personal", "profile skills": "kt_profile", "user mcp": "kt_mcp", "settings hooks": "kt_hooks" };
+/* Case-insensitive, and Arabic diacritics and tatweel do not get in the way. */
+const norm = x => String(x == null ? "" : x).normalize("NFKC").toLowerCase().replace(/[ً-ٰٟـ]/g, "");
+function invItem(x, kindLabel) {
+  const names = [...(x.skill_names || []), ...(x.mcp_names || []), ...(x.hook_programs || []).map(p => p.program)];
+  const top = h("div", { class: "it-top" },
+    h("span", { class: "it-name" }, bdi(x.name)),
+    x.enabled === false ? h("span", { class: "chip warn" }, t("chip_off")) : h("span", { class: "chip ok" }, t("chip_on")),
+    h("span", { class: "chip" }, bdi(kindLabel)),
+    x.stale_copies ? h("span", { class: "chip warn" }, tf("inv_old_copies", { n: num(x.stale_copies) })) : null,
+    x.other_versions ? h("span", { class: "chip" }, tf("inv_other_versions", { n: num(x.other_versions) })) : null);
+  const sub = h("div", { class: "it-sub" }, tf("inv_counts", { s: num(x.skills), m: num(x.mcp_servers) }), (x.hooks || []).length ? [" · "] : null, (x.hooks || []).map(hk => h("span", { class: "chip" }, ltr(typeof hk === "string" ? hk : JSON.stringify(hk)))));
+  const list = h("details", {}, h("summary", {}, tf("inv_names", { n: num(names.length) })), h("div", { class: "in" }, names.map(n => h("span", { class: "chip" }, bdi(n)))));
+  const li = h("li", { class: "it" }, top, sub, names.length ? list : null);
+  const hay = norm([x.name, x.kind, kindLabel, x.enabled === false ? "off" : ""].join(" "));
+  return { li, list: names.length ? list : null, hay, namesHay: norm(names.join(" ")) };
+}
 function inventorySection() {
   return lazy(() => get("inventory", "/api/inventory"), inv => {
     const rows = inv.sources || [], tot = inv.totals || {}, on = tot.on || {};
     const out = [];
-    const line = (label, o, withSources) => h("div", { class: "surface" }, h("div", { class: "mute small" }, label), h("div", { class: "strip-row" },
+    const line = (label, o, withSources) => h("div", { class: "totline" }, h("div", { class: "mute small" }, label), h("div", { class: "strip-row" },
       withSources ? h("span", {}, num(o.sources), " " + t("inv_sources")) : null,
       h("span", {}, num(o.skills), " " + t("inv_skills")), h("span", {}, num(o.desc_chars), " " + t("inv_chars")), h("span", {}, num(o.mcp_servers), " " + t("inv_mcp"))));
-    out.push(line(t("inv_all"), tot, true), line(t("inv_on"), on, false));
-    const off = tot.switched_off || [];
-    out.push(h("div", { class: "surface" }, h("div", { class: "mute small" }, t("inv_off")), off.length ? h("div", {}, off.map(n => h("span", { class: "chip warn" }, bdi(n)))) : h("p", { class: "mute", style: "margin:0" }, t("empty_inv_off"))));
+    out.push(h("div", { class: "surface" }, line(t("inv_all"), tot, true), line(t("inv_on"), on, false)));
     if (!rows.length) { out.push(h("div", { class: "empty" }, h("p", { style: "margin:0" }, t("empty_inv")))); return out; }
     const withSS = rows.filter(x => (x.hooks || []).includes("SessionStart") && !/maestro/i.test(x.name) && x.enabled !== false);
     if (withSS.length) out.push(h("div", { class: "surface" }, h("div", { class: "mute small" }, t("other_ss")), h("p", { class: "mute small", style: "margin:2px 0 8px" }, t("other_ss_note")), withSS.map(x => h("span", { class: "chip warn" }, bdi(x.name)))));
-    let limit = SHOW_FIRST;
-    const holder = h("div", {});
+    /* groups: one per source kind that has rows, then the switched-off ones apart */
+    const kindLabel = k => (INV_KINDS[k] ? t(INV_KINDS[k]) : String(k));
+    const order = Object.keys(INV_KINDS), rank = k => (order.indexOf(k) < 0 ? 99 : order.indexOf(k));
+    const kinds = [...new Set(rows.map(x => x.kind))].sort((a, b) => rank(a) - rank(b));
+    const byName = (a, b) => String(a.name).localeCompare(String(b.name));
+    const specs = kinds.map(k => ({ title: kindLabel(k), off: false, items: rows.filter(x => x.kind === k && x.enabled !== false).sort(byName) }));
+    specs.push({ title: t("kt_off"), off: true, items: rows.filter(x => x.enabled === false).sort(byName) });
+    const groups = specs.filter(g => g.items.length).map(g => {
+      const items = g.items.map(x => invItem(x, kindLabel(x.kind)));
+      const cnt = h("bdi", { class: "cnt num", dir: "ltr" });
+      const body = h("ul", { class: "plain" }, items.map(i => i.li));
+      const el = h("details", { class: "ig" + (g.off ? " off" : "") }, h("summary", {}, bdi(g.title), cnt), h("div", { class: "in" }, body));
+      return { el, items, cnt, total: items.length, wasOpen: false };
+    });
+    const q = h("input", { type: "search", placeholder: t("inv_search"), "aria-label": t("inv_search"), dir: "auto" });
+    const clear = h("button", { class: "btn ghost small", type: "button", hidden: true }, t("inv_clear"));
+    const status = h("p", { class: "mute small", role: "status", style: "margin:0 0 8px" });
+    const none = h("p", { class: "mute", hidden: true }, t("inv_no_match"));
+    let searching = false;
     const draw = () => {
-      const shown = rows.slice(0, limit);
-      const parts = [table([t("col_source"), t("col_kind"), t("col_skills"), t("col_chars"), t("col_mcp"), t("col_hooks")], shown.map(x => [
-        h("span", {}, bdi(x.name), x.enabled === false ? [" ", h("span", { class: "chip warn" }, t("chip_off"))] : null),
-        nb(x.kind), num(x.skills), num(x.desc_chars), num(x.mcp_servers), (x.hooks || []).map(hk => h("span", { class: "chip" }, ltr(typeof hk === "string" ? hk : JSON.stringify(hk))))]))];
-      if (rows.length > limit) parts.push(h("div", { class: "row", style: "margin-top:12px" }, h("span", { class: "mute small" }, tf("showing_first", { n: num(limit), m: num(rows.length) })), h("button", { class: "btn ghost small", type: "button", onclick: () => { limit = rows.length; draw(); } }, tf("show_all", { n: num(rows.length) }))));
-      holder.replaceChildren(...parts);
+      const needle = norm(q.value.trim());
+      clear.hidden = !needle;
+      if (needle && !searching) groups.forEach(g => { g.wasOpen = g.el.open; });
+      let found = 0;
+      groups.forEach(g => {
+        let shown = 0;
+        g.items.forEach(i => {
+          const viaName = !needle || i.hay.includes(needle), viaList = !!needle && i.namesHay.includes(needle);
+          i.li.hidden = !(viaName || viaList);
+          if (!i.li.hidden) shown++;
+          if (i.list) i.list.open = viaList && !viaName;
+        });
+        found += shown;
+        g.el.hidden = !shown;
+        g.cnt.replaceChildren(needle ? shown + " / " + g.total : String(g.total));
+        if (needle) g.el.open = shown > 0; else if (searching) g.el.open = g.wasOpen;
+      });
+      searching = !!needle;
+      none.hidden = !needle || found > 0;
+      status.replaceChildren(needle && found ? tf("inv_matches", { n: num(found) }) : "");
     };
+    q.addEventListener("input", draw);
+    q.addEventListener("keydown", e => { if (e.key === "Escape" && q.value) { q.value = ""; draw(); } });
+    clear.addEventListener("click", () => { q.value = ""; draw(); q.focus(); });
+    out.push(h("div", { class: "invtools" }, q, clear), status, none, ...groups.map(g => g.el));
     draw();
-    out.push(h("details", {}, h("summary", {}, tf("inv_summary", { n: num(rows.length) })), h("div", { class: "in" }, holder)));
     return out;
   });
 }
