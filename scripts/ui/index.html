@@ -184,7 +184,7 @@ ul.plain{margin:0;padding:0}
 "health_notes":"التركيب سليم، وفيه ملاحظات",
 "health_bad":"التركيب فيه مشكلة",
 "version":"الإصدار",
-"last_hook":"آخر تكليف سجّله الـ hook",
+"last_hook":"آخر تكليف مسجّل",
 "no_hook_row":"لسه مفيش تكليف اتسجّل بالـ hook، بيتسجّل لما منفّذ يخلّص شغله.",
 "proof_note":"ده فحص للملفات والأوامر. الدليل إن Claude Code حمّل الـ plugin فعلًا هو سطر «المايسترو شغّال هنا» أول الجلسة.",
 "usage_h1":"الصرف",
@@ -543,6 +543,13 @@ function tf(key, vars) {
   });
   return out;
 }
+/* Items are interface labels, so each one is isolated in the interface
+   direction: a label that starts with a Latin word keeps its word order. */
+function joinNodes(items) {
+  const out = document.createDocumentFragment();
+  items.forEach((x, i) => { if (i) out.append(lang === "ar" ? "، " : ", "); out.append(h("bdi", { dir: lang === "ar" ? "rtl" : "ltr" }, x)); });
+  return out;
+}
 function table(heads, rows) {
   return h("div", { class: "wrap" }, h("table", {}, h("thead", {}, h("tr", {}, heads.map(x => h("th", {}, x)))), h("tbody", {}, rows.map(r => h("tr", {}, r.map(c => h("td", {}, c)))))));
 }
@@ -655,7 +662,7 @@ function cardLook() {
     const w = inv.warnings || [];
     if (!w.length) return { phrase: true, big: t("empty_today_look_big"), sentence: t("empty_today_look"), state: "good", buttons: [{ href: "#setup", label: t("btn_setup"), primary: true }] };
     const kinds = [...new Set(w.map(x => x.kind))].map(k => (WARN_KINDS[k] ? t(WARN_KINDS[k][0]) : String(k)));
-    return { big: num(w.length), unit: t("unit_warnings"), sentence: tf("card3_sentence", { kinds: kinds.join(lang === "ar" ? "، " : ", ") }), state: "alert", buttons: [{ href: "#setup", label: t("btn_setup"), primary: true }] };
+    return { big: num(w.length), unit: t("unit_warnings"), sentence: tf("card3_sentence", { kinds: joinNodes(kinds) }), state: "alert", buttons: [{ href: "#setup", label: t("btn_setup"), primary: true }] };
   });
 }
 function statusStrip() {
