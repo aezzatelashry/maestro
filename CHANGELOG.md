@@ -1,5 +1,42 @@
 # Changelog
 
+## 3.7.0 (2026-12-01)
+
+The control page is redesigned around what its owner needs to see first, and the four personal files become items with forms instead of raw text boxes.
+
+### Added
+
+- **Today page.** The control page opens on three cards: spend and first-time pass rate, what is waiting for a decision (unrated rows and parked ideas), and what is worth a look in the setup. Each card has one number, one sentence and one button, and loads on its own, so a failed source does not blank the page.
+- **Ideas as cards.** Each idea shows its date, status and reason. A filter counts ideas per status, one click changes a status, and a short form adds an idea. Saved execution prompts stay listed below.
+- **Rules, preferences and lessons as items**, each with an add form (text, scope, and for a preference an optional interpretation). The date is filled in. Every file keeps an "Edit as text" switch.
+- **Usage charts.** Tokens per model and tokens per week, drawn as plain SVG with the numbers also available as a table, next to the strongest-model coverage line and the priorities from `ledger.py report`. A chart is never drawn from a single data point: one model or one week shows the number and a sentence.
+- **Grouped inventory with search.** Sources are grouped by kind and collapsed, switched-off sources have their own group, and a search box filters by name across all groups.
+- **Idea amplifier.** A request that builds something new (a tool, sheet, template, page, document, tracker, automation) is first offered as asked, a bigger version and a different angle, each labelled with the named move that produced it, as clickable choices. A deeper level, asked for with «وسّع», sends three independent agents with one move each, after stating the cost. Questions, fixes, small edits, requests with specifications and messages saying «زي ما قلت» or `as is` run as asked; a line in `owner.md` such as `- التطوير: مقفول` turns it off. Ideas not chosen are parked in `ideas.md`. The rule is in `references/amplify.md`; the session-start hook adds one sentence pointing to it, and the council applies it in its first step.
+- **A note above the bundled agents** saying that planning, routing and the final verdict come from the main session on the strongest available model; the table lists execution only.
+
+### Changed
+
+- **Five entries instead of six tabs:** Today, Usage, Ideas, My rules, Settings and security. Council seats and bundled agents moved under Settings and security. Old links (`#status`, `#seats`, `#agents`, `#council`) open the section that replaced them.
+- **Dark design that follows the system light setting,** with larger headings and designed empty, loading and error states. An empty state says what will appear and when; it never shows sample numbers.
+- **Files are saved byte for byte.** `PUT /api/file` no longer converts Windows line endings, and a structured change rewrites only the line it targets: a status change touches the status cell, an added item adds one line. Any line the page does not recognise with confidence is kept as it is, in place. After every save the page reads the file back and compares; a difference is reported as an error with the name of the backup.
+- **Mixed-direction text.** Text that comes from data is isolated, so an English description, a Windows path, an ISO date or a large number reads correctly inside the Arabic page, and long unbroken paths wrap instead of pushing the page off screen.
+- **Weekly ideas round text** (`references/council.md`): a scheduled run that starts without the project clones it read-only first, each idea cites its evidence from a project file, and the run says so when it cannot see the ideas bank.
+
+### Fixed
+
+- A backup file name in a save message could render as a placeholder instead of the name.
+- Text typed in the raw editor while another save was in flight could be discarded without a prompt.
+- A list of warning kinds on the Today page could show its words out of order.
+
+### Verification and known limitations
+
+- **Tests:** 234 automated tests on Linux, plus `ruff check` and `ruff format --check`. They include an in-page self test of the document model on 20 or more sample files (tables with escaped pipes, text between tables, Windows and mixed line endings, a byte-order mark, no final newline, free-form lines), browser tests that compare files on disk byte for byte after form actions, and a layout check at three window widths.
+- **Idea amplifier:** the rule is instructions for the model, not enforced by a hook, and it has not been tried on real use; the checks are text-level tests on the files and the hook sentence. The prior-art step read search-result summaries, not the full studies, and the studies concern writing and design, not engineering office work; no evidence was found that the named moves increase variety with current models. The deep level's cost (about 197 thousand tokens for three agents) is one measurement from one council run.
+- **Review:** the structured editing was reviewed independently for data integrity twice, including generated inputs; the second review found no data loss, and its display findings were fixed before release. The idea amplifier text was reviewed independently for ambiguity and contradictions, and those findings were fixed too.
+- **Windows:** the Today, Usage, Ideas (empty state), My rules and Settings pages of the new design were opened on one Windows 11 machine. The add forms, status changes, charts and inventory search have not been tested on Windows.
+- **Not verified:** browsers other than Chromium; the page with a large ledger or a very long session; charts with more than a handful of models; screen readers.
+- **By design:** the page still writes only `rules.md`, `owner.md`, `lessons.md` and `ideas.md`, through the same endpoint, with a backup before each save and a refusal when the file changed on disk. Existing item text is edited through "Edit as text"; the forms add items and change an idea's status. The ledger carries tokens, not money, so no cost figure is shown.
+
 ## 3.6.0 (2026-11-30)
 
 The first release since 3.1.0. It adds a local control page, makes the dispatch ledger safe under concurrent use, measures the council, and turns the inventory into a real picture of what a Claude Code setup loads.

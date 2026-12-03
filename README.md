@@ -36,8 +36,8 @@ Most implementation work does not need the most expensive model. Review and judg
 </tr>
 </table>
 
-Latest release: **3.6.0** (2026-11-30). What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
-آخر إصدار: **3.6.0** (2026-11-30). التغييرات في كل إصدار موجودة في [CHANGELOG.md](CHANGELOG.md).
+Latest release: **3.7.0** (2026-12-01). What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
+آخر إصدار: **3.7.0** (2026-12-01). التغييرات في كل إصدار موجودة في [CHANGELOG.md](CHANGELOG.md).
 
 ## How it works · إزاي بيشتغل
 
@@ -157,9 +157,9 @@ A local page to see and manage Maestro without opening files by hand. Say «لو
 - macOS / Linux: `python3 scripts/ui.py`
 - Windows: `py -3 scripts\ui.py`
 
-The command prints a link with a random token and opens the browser (`--no-open` only prints it, `--port N` picks a port). Six tabs: install status, usage (the ledger, with filters and rating of unrated rows), council ideas and saved execution prompts, council seats, your rules files, and bundled agents with the plugin inventory. Arabic right-to-left by default, with an English switch.
+The command prints a link with a random token and opens the browser (`--no-open` only prints it, `--port N` picks a port). It opens on a Today page with three cards: spend and first-time pass rate, what is waiting for your decision, and what is worth a look in your setup. Four more sections follow: usage (charts, the ledger with filters, rating of unrated rows), ideas (cards with a status, a filter and an add form, plus saved execution prompts), your rules, preferences and lessons as items with add forms, and settings and security (install check, grouped inventory with search, council seats, bundled agents). Every file keeps an "Edit as text" switch. Arabic right-to-left by default, with an English switch; dark by default, light when the system asks for it.
 
-Safety: the server listens on `127.0.0.1` only, refuses requests without the token or from another host or origin, and makes no outbound connection. It writes only `rules.md`, `owner.md`, `lessons.md` and `ideas.md`, with a backup before each save (the last 20 are kept) and a refusal to save over a file that changed on disk; the one other write is a rating row appended to the ledger. Standard library only. See `references/ui.md`.
+Safety: the server listens on `127.0.0.1` only, refuses requests without the token or from another host or origin, and makes no outbound connection. It writes only `rules.md`, `owner.md`, `lessons.md` and `ideas.md`, with a backup before each save (the last 20 are kept) and a refusal to save over a file that changed on disk. A form changes only the line it targets and leaves every other byte of the file as it was; the one other write is a rating row appended to the ledger. Standard library only. See `references/ui.md`.
 
 </td>
 <td width="50%" valign="top" dir="rtl">
@@ -169,9 +169,9 @@ Safety: the server listens on `127.0.0.1` only, refuses requests without the tok
 - macOS / Linux: `python3 scripts/ui.py`
 - Windows: `py -3 scripts\ui.py`
 
-الأمر بيطبع رابط فيه رقم سري عشوائي ويفتح المتصفح (`--no-open` بيطبع بس، و`--port N` بيحدد بورت). 6 أقسام: حالة التركيب، والاستهلاك (السجل بفلاتر وتقييم الصفوف اللي من غير تقييم)، وأفكار المجلس وبرومبتات التنفيذ المحفوظة، ومقاعد المجلس، وملفات قواعدك، والمنفّذين المرفقين مع جرد الـ plugin. عربي من اليمين لليسار افتراضيًا، وفيه زرار للإنجليزي.
+الأمر بيطبع رابط فيه رقم سري عشوائي ويفتح المتصفح (`--no-open` بيطبع بس، و`--port N` بيحدد بورت). بتفتح على صفحة «النهارده» بثلاث بطاقات: الصرف ونسبة النجاح من أول مرة، واللي مستني قرارك، واللي يستاهل نظرة في إعداداتك. وبعدها أربع أقسام: الصرف (رسوم، والسجل بفلاتر، وتقييم الصفوف اللي من غير تقييم)، والأفكار (بطاقات بحالة وفلتر ونموذج إضافة، ومعاها برومبتات التنفيذ المحفوظة)، وقواعدك وتفضيلاتك ودروسك كبنود بنماذج إضافة، والإعدادات والأمان (فحص التركيب، وجرد متجمّع ببحث، ومقاعد المجلس، والمنفّذين المرفقين). كل ملف فيه زرار «عدّل كنص». عربي من اليمين لليسار افتراضيًا وفيه زرار للإنجليزي، وداكنة افتراضيًا وفاتحة لو النظام طالب كده.
 
-الأمان: السيرفر على `127.0.0.1` بس، وبيرفض أي طلب من غير الرقم السري أو من مضيف أو مصدر غريب، ومبيفتحش أي اتصال لبرّه. بيكتب في `rules.md` و`owner.md` و`lessons.md` و`ideas.md` بس، بنسخة احتياطية قبل كل حفظ (آخر 20 بتتحفظ)، ويرفض الحفظ فوق ملف اتغيّر على القرص؛ والكتابة الوحيدة التانية هي صف تقييم بيتضاف في آخر السجل. Standard library بس. التفاصيل في `references/ui.md`.
+الأمان: السيرفر على `127.0.0.1` بس، وبيرفض أي طلب من غير الرقم السري أو من مضيف أو مصدر غريب، ومبيفتحش أي اتصال لبرّه. بيكتب في `rules.md` و`owner.md` و`lessons.md` و`ideas.md` بس، بنسخة احتياطية قبل كل حفظ (آخر 20 بتتحفظ)، ويرفض الحفظ فوق ملف اتغيّر على القرص. النموذج بيغيّر السطر المقصود بس وباقي الملف بيفضل زي ما هو بالحرف؛ والكتابة الوحيدة التانية هي صف تقييم بيتضاف في آخر السجل. Standard library بس. التفاصيل في `references/ui.md`.
 
 </td>
 </tr>
@@ -346,6 +346,7 @@ Everything else is plain words, no command to remember · الباقي كله ب
 | maestro, «المايسترو» | With a task, it runs it. With a greeting or nothing specific, it shows a menu of choices | لو معاك مهمة بينفّذها. لو تحية أو كلام عام بيعرض قايمة خيارات |
 | «القائمة» | The menu: new idea, new work (plan first), continue where you stopped, spend and maintenance | القايمة: فكرة جديدة، وشغل جديد (الخطة أولًا)، وكمّل اللي واقف، والاستهلاك والصيانة |
 | «فكرة: ...» or `idea: ...`, «مجلس» | Council mode: three alternatives and an execution prompt, then it stops for approval | وضع المجلس: 3 بدائل وبرومبت تنفيذ، وبعدها بيقف ويستنى موافقتك |
+| Any request that builds something new; «وسّع» to go deeper | Idea amplifier: your request as asked, a bigger version and a different angle, each with the move that produced it, as choices; «زي ما قلت» runs it as asked (`references/amplify.md`) | التطوير: طلبك زي ما هو، ونسخة أكبر وزاوية مختلفة، كل واحدة بالحركة اللي وصّلت لها، كخيارات؛ «زي ما قلت» بينفّذ طلبك زي ما هو (`references/amplify.md`) |
 | «هات أفكار» | Five ideas for the current project, ranked by value over effort | 5 أفكار للمشروع الحالي مترتبة بالقيمة على المجهود |
 | «ورّيني الخطة الأول» | Plan only: the task table and routing, no executors until you approve | الخطة بس: جدول المهام والتوجيه، ومن غير منفّذين لحد ما توافق |
 | «صرفنا قد إيه» | Spend and quality report from the ledger | تقرير الاستهلاك والجودة من السجل |
@@ -368,7 +369,7 @@ Everything else is plain words, no command to remember · الباقي كله ب
 | `skills/maestro/references/menu.md`, `owner.md`, `evolve.md`, `capabilities.md` | Menu, owner profile, updating from evidence, what the environment offers | القائمة، وملف المالك، والتحديث من الأدلة، واللي البيئة بتوفّره |
 | `skills/maestro/references/ui.md` | The control page: tabs, what it can write, safety | صفحة الإدارة: الأقسام، واللي تقدر تكتبه، والأمان |
 | `agents/` | Bundled agents: `runner`, `builder`, `reviewer`, `deep-reviewer`, `expert` (plugin only) | المنفّذين الجاهزين (في الـ plugin بس) |
-| `scripts/ui.py`, `scripts/ui/index.html` | Local control page on 127.0.0.1: status, ledger, ideas, seats, your rules, agents (plugin only) | صفحة إدارة محلية: الحالة والسجل والأفكار والمقاعد وقواعدك والوكلاء (في الـ plugin بس) |
+| `scripts/ui.py`, `scripts/ui/index.html` | Local control page on 127.0.0.1: today, usage, ideas, your rules, settings and security (plugin only) | صفحة إدارة محلية: النهارده والصرف والأفكار وقواعدك والإعدادات والأمان (في الـ plugin بس) |
 | `scripts/inventory.py` | Read-only inventory of installed skills, plugins, MCP servers and hooks | جرد للقراءة بس للمهارات والـ plugins وسيرفرات MCP والـ hooks المركّبة |
 | `skills/maestro/references/templates/` | Empty templates for lessons and the run log | قوالب فاضية للدروس والسجل |
 | `hooks/hooks.json`, `scripts/` | Hooks and the local ledger scripts (plugin only) | الـ hooks وسكربتات السجل المحلي (في الـ plugin بس) |
@@ -473,10 +474,10 @@ On Windows the launcher is `py -3`: `"command":"py -3 \"<path to plugin>/scripts
 <tr>
 <td width="50%" valign="top">
 
-From the 3.6.0 changelog:
+From the 3.6.0 and 3.7.0 changelogs:
 
-- **Tests:** 156 automated tests on Linux, plus `ruff check` and `ruff format --check`.
-- **Windows:** exercised on one Windows 11 machine only (hooks, session-start line, ledger rating, inventory). The control page has not been tested on Windows. Concurrent appends to the ledger from several processes are not guaranteed to be atomic on Windows.
+- **Tests:** 234 automated tests on Linux, plus `ruff check` and `ruff format --check`.
+- **Windows:** exercised on one Windows 11 machine only (hooks, session-start line, ledger rating, inventory). The main pages of the control page were opened there; its add forms, status changes, charts and inventory search have not been tested on Windows. Concurrent appends to the ledger from several processes are not guaranteed to be atomic on Windows.
 - **Not verified:** the control page in browsers other than Chromium or over a long session; the acceptance reviewer of the full council size; the Fable coverage figure on a ledger with many sessions; hook commands written in PowerShell syntax or with single quotes in the inventory (the label may fall back to the first word); the SessionStart hook in a fresh cloud session.
 - **By design:** hooks record and inform; they cannot make the model use a tool or follow a rule.
 
@@ -485,10 +486,10 @@ Listed as not verified in earlier releases, and not reported as checked since: h
 </td>
 <td width="50%" valign="top" dir="rtl">
 
-من CHANGELOG بتاع 3.6.0:
+من CHANGELOG بتاع 3.6.0 و3.7.0:
 
-- **الاختبارات:** 156 اختبار آلي على Linux، ومعاهم `ruff check` و`ruff format --check`.
-- **ويندوز:** اتجرّب على جهاز Windows 11 واحد بس (الـ hooks وسطر أول الجلسة وتقييم السجل والجرد). صفحة الإدارة ما اتجرّبتش على ويندوز. الإضافة للسجل من أكتر من عملية في نفس الوقت مش مضمون إنها atomic على ويندوز.
+- **الاختبارات:** 234 اختبار آلي على Linux، ومعاهم `ruff check` و`ruff format --check`.
+- **ويندوز:** اتجرّب على جهاز Windows 11 واحد بس (الـ hooks وسطر أول الجلسة وتقييم السجل والجرد). صفحات اللوحة الأساسية اتفتحت عليه؛ نماذج الإضافة وتغيير الحالة والرسوم وبحث الجرد ما اتجرّبوش على ويندوز. الإضافة للسجل من أكتر من عملية في نفس الوقت مش مضمون إنها atomic على ويندوز.
 - **ما اتجرّبش:** صفحة الإدارة في متصفحات غير Chromium أو في جلسة طويلة؛ مراجع القبول في حجم المجلس الكامل؛ رقم تغطية Fable على سجل فيه جلسات كتير؛ أوامر hooks مكتوبة بصيغة PowerShell أو بعلامات اقتباس مفردة في الجرد (الاسم ممكن يرجع لأول كلمة)؛ hook بداية الجلسة في جلسة سحابية جديدة.
 - **بالتصميم:** الـ hooks بتسجّل وبتبلّغ، لكن ما تقدرش تخلّي الموديل يستخدم أداة أو يمشي على قاعدة.
 

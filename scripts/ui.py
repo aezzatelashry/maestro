@@ -242,7 +242,7 @@ def _save_file(name, text, etag):
         raise HttpError(404, "unknown file")
     if not isinstance(text, str):
         raise HttpError(400, "text must be a string")
-    data = text.replace("\r\n", "\n").encode("utf-8")
+    data = text.encode("utf-8")  # exactly what the page sent: line endings are never rewritten here
     if len(data) > MAX_BYTES:
         raise HttpError(413, "file too large")
     d = data_dir()

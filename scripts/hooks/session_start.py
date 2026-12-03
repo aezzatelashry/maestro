@@ -47,6 +47,21 @@ def menu_line():
     )
 
 
+def amplify_path():
+    return Path(__file__).resolve().parents[2] / "skills" / "maestro" / "references" / "amplify.md"
+
+
+def amplify_line():
+    """The idea-amplifier rule, or "" when the file is not shipped (per-project layout)."""
+    path = amplify_path()
+    if not path.is_file():
+        return ""
+    return (
+        f"Before executing a request that builds something new, apply {path}; "
+        "skip it for fixes and small edits, and when the user tells you to run it as asked («زي ما قلت», «بس نفّذ», «كما هو», `as is`)."
+    )
+
+
 def read(path):
     try:
         return path.read_text(encoding="utf-8", errors="replace")
@@ -64,6 +79,20 @@ def newest_within(lines, cap):
     return list(reversed(kept))
 
 
+SETTING = "- التطوير:"
+
+
+def with_settings(body, owner, budget):
+    """A setting line is kept even when newer owner lines fill the budget."""
+    kept = body.splitlines()
+    for line in owner:
+        if line.startswith(SETTING) and line not in kept and len(line) <= budget:
+            while kept and len("\n".join([*kept, line])) > budget:
+                kept.pop(0)
+            kept.append(line)
+    return "\n".join(kept)
+
+
 def main(payload, cdir):
     if not h.is_plugin_layout() and not (h.hooks_dir() / "VERSION").is_file():
         return
@@ -77,7 +106,7 @@ def main(payload, cdir):
         en += f", {unrated} unrated"
     msg = f"{msg}\n{en}"
 
-    front = [x for x in (intro(), AGENTS, menu_line()) if x]
+    front = [x for x in (intro(), AGENTS, menu_line(), amplify_line()) if x]
     tail = [f"Unrated dispatches: {unrated} (run `{h.ledger_cmd()} unrated`)"] if unrated else []
     used = len("\n\n".join([*front, *tail]))
 
@@ -101,6 +130,8 @@ def main(payload, cdir):
             body = rules[:budget].rstrip()
         else:
             body = "\n".join(newest_within(owner if key == "owner" else lessons, budget))
+            if key == "owner":
+                body = with_settings(body, owner, budget)
         if body:
             blocks[key] = f"{head}\n{body}"
             used += len(blocks[key]) + 2

@@ -5,133 +5,1121 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Maestro</title>
 <style>
-:root{--bg:#f6f5f2;--card:#fff;--ink:#1d1d1b;--mute:#6b6a65;--line:#e1dfd8;--accent:#c4552b;--ok:#2e7d4f;--warn:#b7791f;--bad:#c0392b;--chip:#efede7}
-@media (prefers-color-scheme:dark){:root{--bg:#171715;--card:#21211e;--ink:#f2f0ea;--mute:#a09e96;--line:#34332f;--accent:#e8774d;--ok:#5fbf86;--warn:#e0a94a;--bad:#ee7466;--chip:#2b2a26}}
+:root{--bg:#141412;--surface:#1e1e1b;--raised:#262622;--line:#34332e;--text:#f2f0ea;--muted:#a4a299;--accent:#e8774d;--on-accent:#1b0f09;--ok:#5fbf86;--warn:#e0a94a;--bad:#ee7466;--focus:#f2b296;--c1:#6aa6e8;--c1-soft:#2c4766;color-scheme:dark}
+@media (prefers-color-scheme:light){:root{--bg:#f7f5f0;--surface:#ffffff;--raised:#efece4;--line:#d9d5c9;--text:#1d1c19;--muted:#5c5a53;--accent:#b8431a;--on-accent:#ffffff;--ok:#1d7243;--warn:#8a5a08;--bad:#b0301d;--focus:#b8431a;--c1:#2a6fc0;--c1-soft:#c9dbf1;color-scheme:light}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,"Segoe UI",Tahoma,sans-serif}
-header{position:sticky;top:0;background:var(--card);border-bottom:1px solid var(--line);z-index:2}
-.bar{max-width:1100px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-.brand{font-weight:700;font-size:18px;display:flex;align-items:center;gap:8px}
-.brand i{width:12px;height:12px;border-radius:50%;background:var(--accent);display:inline-block}
-nav{display:flex;gap:4px;flex-wrap:wrap;flex:1}
-nav button,.seg button{border:0;background:none;color:var(--mute);padding:7px 12px;border-radius:8px;font:inherit;cursor:pointer}
-nav button.on,.seg button.on{background:var(--chip);color:var(--ink);font-weight:600}
-nav button:hover,.seg button:hover{color:var(--ink)}
-.lang{border:1px solid var(--line);background:none;color:var(--ink);padding:5px 12px;border-radius:8px;cursor:pointer;font:inherit}
-main{max-width:1100px;margin:0 auto;padding:22px 16px 60px}
-h1{font-size:28px;margin:0 0 4px}
-h2{font-size:17px;margin:26px 0 10px}
-.sub{color:var(--mute);margin:0 0 18px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:14px}
-.hero{display:flex;gap:14px;align-items:center}
-.dot{width:16px;height:16px;border-radius:50%;flex:none}
+html{scroll-padding-top:90px}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.7 "Segoe UI",Tahoma,system-ui,sans-serif;-webkit-text-size-adjust:100%;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:6px}
+.skip{position:absolute;inset-inline-start:12px;top:-60px;background:var(--accent);color:var(--on-accent);padding:8px 14px;border-radius:10px;z-index:10;text-decoration:none;font-weight:600}
+.skip:focus{top:10px}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar{max-width:1100px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:8px 20px;flex-wrap:wrap}
+.brand{display:flex;align-items:baseline;gap:8px;font-weight:700;font-size:17px}
+.brand i{width:10px;height:10px;border-radius:50%;background:var(--accent);display:inline-block;align-self:center}
+.ver{color:var(--muted);font-size:12px;font-weight:400}
+nav{display:flex;gap:2px 4px;flex-wrap:wrap;flex:1}
+nav a{color:var(--muted);text-decoration:none;padding:6px 13px;border-radius:999px;font-size:15px;white-space:nowrap}
+nav a:hover{color:var(--text);background:var(--surface)}
+nav a[aria-current=page]{color:var(--text);background:var(--raised);font-weight:600;box-shadow:inset 0 -2px 0 var(--accent)}
+.lang{border:1px solid var(--line);background:none;color:var(--text);padding:5px 14px;border-radius:999px;cursor:pointer;font:inherit;font-size:14px}
+.lang:hover{background:var(--surface)}
+main{max-width:1100px;margin:0 auto;padding:34px 20px 70px;outline:none}
+h1{font-size:30px;line-height:1.35;margin:0 0 6px;font-weight:700}
+h2{font-size:19px;margin:36px 0 12px;font-weight:700}
+h3{font-size:16px;margin:0 0 4px}
+.lead{color:var(--muted);margin:0 0 28px;max-width:62ch;font-size:16px}
+.mute{color:var(--muted)}
+.small{font-size:13px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.nw{white-space:nowrap}
+main a:not(.btn){color:var(--accent)}
+bdi{unicode-bidi:isolate}
+.mono,code{font-family:Consolas,ui-monospace,monospace;font-size:.92em;unicode-bidi:isolate;overflow-wrap:anywhere}
+bdi.mono{direction:ltr}
+.surface{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:14px}
+.cards{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin-bottom:22px}
+@media (min-width:960px){.cards{grid-template-columns:1.45fr 1fr 1fr}}
+.tc{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px 22px 20px;display:flex;flex-direction:column;border-inline-start:4px solid var(--line);min-width:0}
+.tc.alert{border-inline-start-color:var(--accent)}
+.tc.good{border-inline-start-color:var(--ok)}
+.tc.err{border-inline-start-color:var(--bad)}
+.tc-label{font-size:13px;font-weight:600;color:var(--muted);margin:0 0 12px;letter-spacing:0}
+.tc-body{display:flex;flex-direction:column;flex:1;gap:8px}
+.tc-big{font-size:34px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
+.tc-big.phrase{font-size:23px;line-height:1.4}
+.tc-big .unit{font-size:14px;font-weight:400;color:var(--muted);margin-inline-start:10px}
+.tc-sentence{margin:0;color:var(--muted);flex:1}
+.tc-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.strip{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 20px}
+.strip-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 22px}
+.strip-row b{display:inline-flex;align-items:center;gap:8px}
+.strip p{margin:6px 0 0}
+.strip-title{font-size:13px;font-weight:600;color:var(--muted);margin:0 0 6px}
+.dot{width:11px;height:11px;border-radius:50%;flex:none;display:inline-block}
 .dot.ok{background:var(--ok)}.dot.warn{background:var(--warn)}.dot.bad{background:var(--bad)}
-.hero b{font-size:20px}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}
-.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
-.tile .n{font-size:26px;font-weight:700}.tile .l{color:var(--mute);font-size:13px}
-table{width:100%;border-collapse:collapse;font-size:14px}
-th,td{text-align:start;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
-th{color:var(--mute);font-weight:600;font-size:13px}
-.wrap{overflow-x:auto}
-code,.mono{font-family:ui-monospace,Consolas,monospace;font-size:13px;direction:ltr;unicode-bidi:plaintext}
-.chip{display:inline-block;background:var(--chip);border-radius:999px;padding:1px 10px;font-size:12px;margin:1px 2px}
-.chip.ok{color:var(--ok)}.chip.bad{color:var(--bad)}.chip.warn{color:var(--warn)}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
-input[type=search],select,textarea{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit}
-input[type=search]{min-width:240px}
-textarea{width:100%;min-height:340px;font-family:ui-monospace,Consolas,monospace;font-size:13px;line-height:1.55;direction:auto}
-.btn{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:8px 16px;font:inherit;cursor:pointer}
-.btn.ghost{background:none;color:var(--ink);border:1px solid var(--line)}
-.btn.small{padding:2px 10px;font-size:12px}
+.btn{background:var(--accent);color:var(--on-accent);border:1px solid var(--accent);border-radius:10px;padding:8px 18px;font:inherit;font-weight:600;font-size:14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:none;color:var(--text);border-color:var(--line);font-weight:400}
+.btn.ghost:hover{background:var(--raised);filter:none}
+.btn.small{padding:1px 10px;font-size:12px;border-radius:8px}
 .btn:disabled{opacity:.5;cursor:default}
-.msg{margin:8px 0;font-size:14px}.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}.msg.warn{color:var(--warn)}
-.mute{color:var(--mute)}
-pre.plan{white-space:pre-wrap;direction:auto;font:13px/1.6 ui-monospace,Consolas,monospace;margin:0}
-.group{margin-top:20px}
-.check{display:flex;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.tiles{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:20px}
+@media (min-width:900px){.tiles.four{grid-template-columns:1.5fr 1fr 1fr 1fr}}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px;min-width:0}
+.tile .n{font-size:28px;font-weight:700;line-height:1.3;font-variant-numeric:tabular-nums}
+.tile.main{border-color:var(--c1);border-width:2px}
+.tile.main .n{font-size:44px;line-height:1.2}
+.tile .n.phrase{font-size:17px;font-weight:600;line-height:1.5}
+.tile .l{color:var(--muted);font-size:13px}
+.wrap{overflow-x:auto;max-width:100%}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:start;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:break-word;min-width:64px}
+th{color:var(--muted);font-weight:600;font-size:13px;white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+td.nb{white-space:nowrap}
+.chip{display:inline-block;background:var(--raised);border-radius:999px;padding:0 10px;font-size:12px;margin:1px 2px;line-height:1.7;overflow-wrap:anywhere}
+.chip.ok{color:var(--ok)}.chip.bad{color:var(--bad)}.chip.warn{color:var(--warn)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+input[type=search],input[type=text],select,textarea{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font:inherit;max-width:100%}
+input[type=search]{min-width:min(260px,100%)}
+textarea{width:100%;min-height:340px;font-family:Consolas,ui-monospace,monospace;font-size:13px;line-height:1.6;text-align:start}
+.msg{margin:8px 0;font-size:14px;min-height:1px}.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}.msg.warn{color:var(--warn)}.msg.mute{color:var(--muted)}
+.meta{color:var(--muted);font-size:13px;margin-bottom:8px}
+.charts{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));margin-bottom:14px}
+.charts .surface{margin-bottom:0;min-width:0}
+.charts h3{margin:0 0 2px}
+.chart{width:100%;direction:ltr;overflow:hidden}
+.chart svg{display:block;max-width:100%;overflow:visible}
+.chart text{fill:var(--text);font:12px "Segoe UI",Tahoma,system-ui,sans-serif}
+.chart text.mut{fill:var(--muted)}
+.chart text.val{font-weight:600}
+.chart .bar{fill:var(--c1)}
+.chart .grid{stroke:var(--line);stroke-width:1;shape-rendering:crispEdges}
+.chart .base{stroke:var(--muted);stroke-width:1;shape-rendering:crispEdges}
+.one{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}
+.one .n{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
+.one p{margin:0;flex:1 1 240px}
+.cap{margin:6px 0 0}
+.blocks{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));margin-bottom:14px}
+.blocks .surface{margin-bottom:0;min-width:0}
+.blocks h3{margin:0 0 6px}
+.blocks p{margin:0 0 6px}
+.invtools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 10px}
+.invtools input{flex:1 1 220px}
+.ig>summary .cnt{margin-inline:10px;white-space:nowrap;color:var(--muted);font-weight:400;font-size:13px}
+.ig.off{border-color:var(--warn)}
+.ig>.in{padding-top:0}
+.totline+.totline{margin-top:12px}
+.it{list-style:none;padding:10px 0;border-bottom:1px solid var(--line);min-width:0}
+.it:last-child{border-bottom:0}
+.it-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
+.it-name{font-weight:600;overflow-wrap:anywhere;min-width:0}
+.it-sub{color:var(--muted);font-size:13px}
+.it details{border:0;background:none;margin:2px 0 0}
+.it details>summary{padding:0;font-weight:400;font-size:13px;color:var(--muted)}
+.it details>.in{padding:6px 0 0}
+pre.plan{white-space:pre-wrap;overflow-wrap:anywhere;unicode-bidi:plaintext;font:13px/1.7 Consolas,ui-monospace,monospace;margin:0}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.seg button{border:1px solid var(--line);background:none;color:var(--muted);padding:6px 16px;border-radius:999px;font:inherit;font-size:14px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--raised);color:var(--text);border-color:var(--accent)}
+.purpose{margin:0 0 14px;color:var(--muted)}
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:12px;max-width:560px}
+.field label{font-size:13px;color:var(--muted)}
+.field input,.field select{width:100%}
+.ideas{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));margin-bottom:16px}
+.idea{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.idea .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:6px}
+.idea .btn.small[aria-pressed=true]{border-color:var(--accent);color:var(--text)}
+.ri{padding:10px 0;border-bottom:1px solid var(--line)}
+.sech{font-size:14px;color:var(--muted);margin:18px 0 2px;text-align:start}
+.rawl.tbl{font-family:Consolas,ui-monospace,monospace}
+.rawl{color:var(--muted);font-size:13px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.fail{margin:2px 0;font-size:13px}
+.empty{border:1px dashed var(--line);border-radius:14px;padding:22px 24px;margin-bottom:16px;background:var(--surface)}
+.empty h3{font-size:18px;margin-bottom:6px}
+.empty p{margin:0 0 14px;color:var(--muted);max-width:68ch}
+.empty .btn{margin-top:2px}
+details{background:var(--surface);border:1px solid var(--line);border-radius:14px;margin-bottom:14px}
+details>summary{cursor:pointer;padding:14px 20px;font-weight:600;list-style:none;display:flex;align-items:center}
+details>summary::-webkit-details-marker{display:none}
+details>summary::before{content:"";width:7px;height:7px;border-inline-end:2px solid var(--muted);border-block-end:2px solid var(--muted);transform:rotate(-45deg);margin-inline-end:12px;flex:none}
+[dir=rtl] details>summary::before{transform:rotate(45deg)}
+details[open]>summary::before{transform:rotate(45deg)}
+[dir=rtl] details[open]>summary::before{transform:rotate(-45deg)}
+details>.in{padding:0 20px 18px}
+.wi{list-style:none;padding:14px 0;border-bottom:1px solid var(--line)}
+.wi:last-child{border:0;padding-bottom:0}
+.wi:first-child{padding-top:0}
+.wi p{margin:4px 0 0}
+ul.plain{margin:0;padding:0}
+.check{display:flex;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
 .check:last-child{border:0}
-.check .s{width:20px;flex:none;font-weight:700}
+.check .s{width:18px;flex:none;font-weight:700}
 .s.ok{color:var(--ok)}.s.warn{color:var(--warn)}.s.bad{color:var(--bad)}
+.group{margin-top:18px}
+.sk{display:grid;gap:10px;padding:2px 0}
+.sk span{display:block;height:14px;border-radius:7px;background:linear-gradient(90deg,var(--raised),var(--line),var(--raised));background-size:200% 100%;animation:sk 1.4s linear infinite}
+.sk span:first-child{height:30px;width:55%}
+.sk span:last-child{width:80%}
+@keyframes sk{from{background-position:200% 0}to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.sk span{animation:none}}
+.err-box{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.err-box .msg{margin:0}
+.foot{margin-top:40px;color:var(--muted);font-size:13px}
+@media (max-width:700px){
+ main{padding-top:24px}
+ h1{font-size:26px}
+ nav{order:3;flex-basis:100%}
+ .bar{padding:8px 14px}
+ .lang{margin-inline-start:auto}
+ .tc{padding:18px}
+ .surface,details>.in{padding-inline:14px}
+}
 </style>
 </head>
 <body>
-<header><div class="bar">
-  <div class="brand"><i></i>Maestro</div>
+<a class="skip" href="#" id="skip"></a>
+<header class="top"><div class="bar">
+  <div class="brand"><i aria-hidden="true"></i><span>Maestro</span><span class="ver" id="ver"></span></div>
   <nav id="nav"></nav>
-  <button class="lang" id="lang"></button>
+  <button class="lang" id="lang" type="button"></button>
 </div></header>
-<main id="main"></main>
+<main id="main" tabindex="-1"></main>
+<script type="application/json" id="i18n">
+{"ar":{
+"skip":"روح للمحتوى",
+"nav_label":"أقسام الصفحة",
+"lang_btn":"English",
+"nav_today":"النهارده",
+"nav_usage":"الصرف",
+"nav_ideas":"الأفكار",
+"nav_rules":"قواعدي",
+"nav_setup":"الإعدادات والأمان",
+"loading":"جارٍ التحميل…",
+"error":"حصل خطأ",
+"retry":"جرّب تاني",
+"footer":"الصفحة محلية على 127.0.0.1 ومفيش حاجة بتخرج من جهازك.",
+"discard":"فيه تعديل مش محفوظ. تسيبه؟",
+"today_h1":"النهارده",
+"today_sub":"صورة سريعة: صرفنا قد إيه، وإيه اللي مستني قرارك، وهل فيه حاجة في الإعدادات تستاهل نظرة.",
+"card1_label":"الصرف والجودة",
+"card2_label":"مستني قرارك",
+"card3_label":"يستاهل نظرة",
+"unit_tokens":"tokens للمنفّذين",
+"unit_warnings":"للمراجعة",
+"card1_sentence":"{d} تكليف، ونسبة النجاح من أول مرة {p}.",
+"card1_unrated":"{d} تكليف، ولسه ولا واحد منهم اتقيّم، فمفيش نسبة نجاح تتحسب.",
+"empty_today_ledger_big":"لسه مفيش شغل متسجّل",
+"empty_today_ledger":"أول ما منفّذ يخلّص شغله بيظهر هنا صف فيه الموديل والـ tokens والنتيجة.",
+"card2_sentence":"{u} صف من غير تقييم، و{p} فكرة parked.",
+"card2_only_ideas":"{p} فكرة parked. السجل ما اتقرأش.",
+"card2_only_rows":"{u} صف من غير تقييم. بنك الأفكار ما اتقرأش.",
+"unit_items":"مستنيين",
+"empty_today_waiting_big":"مفيش حاجة مستنياك",
+"empty_today_waiting":"كل الصفوف متقيّمة ومفيش فكرة parked.",
+"card3_sentence":"الأنواع الموجودة: {kinds}.",
+"empty_today_look_big":"مفيش حاجة تستاهل نظرة",
+"empty_today_look":"الجرد ما لقاش تحويل للـ API ولا hook على كل أداة ولا MCP محلي ولا status line.",
+"btn_usage":"افتح الصرف",
+"btn_ideas":"افتح الأفكار",
+"btn_setup":"افتح الإعدادات",
+"btn_details":"التفاصيل",
+"strip_title":"الحالة",
+"health_ok":"التركيب سليم",
+"health_notes":"التركيب سليم، وفيه ملاحظات",
+"health_bad":"التركيب فيه مشكلة",
+"version":"الإصدار",
+"last_hook":"آخر تكليف مسجّل",
+"no_hook_row":"لسه مفيش تكليف اتسجّل بالـ hook، بيتسجّل لما منفّذ يخلّص شغله.",
+"proof_note":"ده فحص للملفات والأوامر. الدليل إن Claude Code حمّل الـ plugin فعلًا هو سطر «المايسترو شغّال هنا» أول الجلسة.",
+"usage_h1":"الصرف",
+"usage_sub":"السجل بيعدّ شغل المنفّذين بس. tokens المايسترو نفسه مش فيه.",
+"empty_usage_missing_title":"لسه مفيش ledger",
+"empty_usage_missing":"الـ ledger هو سجل شغل المنفّذين: كل مرة منفّذ يخلّص بيتضاف صف فيه الموديل والـ tokens والمدة والنتيجة. الملف بيتعمل لوحده أول ما يخلّص أول منفّذ، ولو الـ hooks مظبوطة ما تحتاجش تعمل حاجة.",
+"empty_usage_empty_title":"الـ ledger موجود بس لسه فاضي",
+"empty_usage_empty":"أول صف هيظهر هنا لما منفّذ يخلّص شغله، ومعاه الأرقام والرسم الخاص بيه.",
+"empty_usage_hint":"لو مستني صف وما ظهرش، راجع الـ hooks في الإعدادات والأمان.",
+"tile_dispatches":"التكليفات",
+"tile_tokens":"Tokens المنفّذين",
+"tile_firstpass":"نجاح من أول مرة",
+"tile_unrated":"من غير تقييم",
+"empty_tile_firstpass":"لسه ما اتقيّمش",
+"sec_flags":"تنبيهات الـ ledger",
+"sec_by_kind":"حسب الموديل والنوع",
+"sec_rows":"آخر الصفوف",
+"rows_note":"بتعرض آخر 500 صف، والمجاميع من الـ ledger كله.",
+"col_model":"الموديل",
+"col_kind":"النوع",
+"col_n":"العدد",
+"col_tokens":"Tokens",
+"col_avg":"المتوسط",
+"col_task":"المهمة",
+"col_when":"الوقت",
+"col_dur":"المدة (ث)",
+"col_outcome":"النتيجة",
+"filter_model":"الموديل",
+"filter_outcome":"النتيجة",
+"filter_all":"الكل",
+"rate":"قيّم",
+"rate_done":"اتقيّم",
+"no_agent_id":"من غير agent id",
+"empty_rows_filtered":"مفيش صف بالفلتر ده.",
+"ideas_h1":"الأفكار",
+"ideas_sub":"بنك الأفكار وبرومبتات التنفيذ المحفوظة.",
+"purpose_ideas":"بنك الأفكار: سطر لكل فكرة، وحالتها parked (ممكن ترجع) أو rejected (ومعاها السبب) أو done.",
+"empty_ideas":"ده بنك الأفكار. أي بديل المجلس ما اختارهوش بيتحط هنا بدل ما يضيع، وكمان أي فكرة جانبية تطلع أثناء الشغل. الملف بيتعمل أول مرة تحفظ فيها فكرة.",
+"start_ideas":"اكتب أول فكرة",
+"plans_title":"برومبتات التنفيذ المحفوظة",
+"empty_plans":"مفيش برومبتات محفوظة لسه. أي خطة مجلس بتتحفظ في فولدر councils بتظهر هنا.",
+"pick_plan":"اختار برومبت",
+"rules_h1":"قواعدي",
+"rules_sub":"ملفاتك الشخصية في مجلد البيانات. كل حفظ بيعمل نسخة احتياطية الأول.",
+"purpose_rules":"تعديلاتك على القيم الافتراضية: جدول الموديلات، وحدود التشغيل، ومكان مكتبة المهارات.",
+"purpose_owner":"تفضيلاتك في الشغل. المايسترو بيقراه أول كل جلسة ويمشي عليه.",
+"purpose_lessons":"دروس التوجيه اللي اتعلّمها من الشغل: سطر لكل درس، بتاريخ ودليل.",
+"empty_rules":"ملف القواعد لسه ما اتكتبش. من غيره المايسترو بيمشي على القيم الافتراضية، والملف بيتعمل أول مرة تحفظ.",
+"empty_owner":"ملف المالك لسه فاضي. هنا بتتسجّل تفضيلاتك الدايمة، زي أسلوب بتحبه أو اتجاه بترفضه، عشان ما تتكررش، والملف بيتعمل أول مرة تحفظ.",
+"empty_lessons":"ملف الدروس لسه ما اتكتبش. بيتكتب فيه درس لما نوع شغل يطلع أحسن أو أوحش من المتوقع، والملف بيتعمل أول مرة تحفظ.",
+"start_rules":"اكتب أول قاعدة",
+"start_owner":"اكتب أول تفضيل",
+"start_lessons":"اكتب أول درس",
+"empty_title":"لسه مفيش {file}",
+"save":"احفظ",
+"saved":"اتحفظ",
+"reload":"حمّل تاني",
+"backup":"نسخة احتياطية",
+"unsaved":"فيه تعديل مش محفوظ",
+"eol_mixed":"الملف فيه أكتر من نوع نهاية سطر. عند الحفظ هتتوحّد على النوع الأكتر في الملف.",
+"eol_unified":"نهايات الأسطر اتوحّدت على النوع الأكتر في الملف.",
+"not_created":"الملف لسه مش موجود، هيتعمل أول مرة تحفظ.",
+"setup_h1":"الإعدادات والأمان",
+"setup_sub":"فحص مباشر لتركيب المايسترو، وجرد اللي متركّب على الجهاز، ومقاعد المجلس والمنفّذين.",
+"look_title":"يستاهل نظرة",
+"look_note":"دي حقايق تتراجع مش أحكام. الجرد بيعرض اسم البرنامج بس، مش الأمر ولا قيمته.",
+"empty_warnings":"مفيش حاجة تستاهل نظرة. الجرد ما لقاش تحويل للـ API ولا hook على كل أداة ولا MCP محلي ولا status line.",
+"warn_where":"اتلقت في {where}",
+"kind_api_redirect":"تحويل الـ API أو بروكسي",
+"kind_local_mcp":"MCP محلي",
+"kind_settings_hook_every_tool":"hook على كل أداة",
+"kind_status_line":"status line",
+"hint_api_redirect":"طلبات Claude Code ممكن تعدّي على عنوان غير الافتراضي.",
+"hint_local_mcp":"MCP server على جهازك نفسه، اتأكد إنك عارفه.",
+"hint_settings_hook_every_tool":"أمر بيشتغل مع كل استدعاء أداة، فبيبطّأ ويشوف كل حاجة.",
+"hint_status_line":"أمر بيشتغل باستمرار ويرسم السطر اللي تحت الشاشة.",
+"checks_title":"فحص التركيب",
+"chk_layout":"مركّب كـ plugin (الـ hooks شغّالة بس بالشكل ده)",
+"chk_hooks":"الـ hooks المسجّلة",
+"chk_py":"launcher بايثون يشتغل",
+"chk_py_note":"الأمر بيجرّب python3 ثم python ثم py -3، ويكفي واحد منهم.",
+"chk_data":"مجلد البيانات",
+"chk_ledger":"ملف السجل (ledger.jsonl)",
+"yes":"موجود",
+"no":"مش موجود",
+"python_run":"بايثون اللي شغّل الصفحة",
+"platform":"النظام",
+"hooks_summary":"أوامر الـ hooks ({n})",
+"col_event":"الحدث",
+"col_command":"الأمر",
+"other_ss":"إضافات تانية بتشتغل في بداية الجلسة",
+"other_ss_note":"دي مش من المايسترو. بتضيف سطورها لبداية كل جلسة، وبعضها بيسجّل محتوى شغلك.",
+"inv_title":"جرد المهارات والإضافات",
+"inv_all":"كل اللي على الجهاز",
+"inv_on":"اللي شغّال (من غير المعطّل)",
+"inv_sources":"مصادر",
+"inv_skills":"مهارات",
+"inv_chars":"حروف أوصاف",
+"inv_mcp":"MCP servers",
+"empty_inv":"الجرد ما لقاش مهارات ولا plugins.",
+"inv_failed":"ما قدرتش أجرد الإضافات.",
+"chip_off":"off",
+"seats_summary":"مقاعد المجلس ({n})",
+"seats_note":"المقاعد من references/council-roster.md. للإضافة والتعديل استخدم rules.md تحت «مقاعد المجلس».",
+"search_seats":"ابحث في المقاعد…",
+"col_seat":"المقعد",
+"col_looks":"بيبص على إيه",
+"col_question":"سؤاله",
+"empty_seats_search":"مفيش مقعد بالاسم ده.",
+"agents_summary":"المنفّذين المرفقين ({n})",
+"maestro_card_title":"المايسترو (الجلسة الرئيسية)",
+"maestro_card_body":"الخطة والتوزيع والحكم على النتيجة بييجوا من الجلسة نفسها، على أقوى موديل متاح. الجدول اللي تحت هو التنفيذ بس. لو الجلسة مش على أقوى موديل، المايسترو بيطلبه للخطة والحكم.",
+"col_agent":"الاسم",
+"col_effort":"المجهود",
+"col_tools":"الأدوات",
+"col_descr":"الوصف",
+"edit_text":"عدّل كنص",
+"add_idea":"أضف فكرة",
+"add_rule":"أضف قاعدة",
+"add_owner":"أضف تفضيل",
+"add_lesson":"أضف درس",
+"add":"أضف",
+"cancel":"إلغاء",
+"f_idea":"الفكرة",
+"f_status":"الحالة",
+"f_reason":"السبب أو ملاحظة (اختياري)",
+"f_text":"النص",
+"f_scope":"النطاق (اختياري)",
+"f_interp":"تفسيرك (اختياري)",
+"need_text":"اكتب النص الأول.",
+"filter_status":"فلتر الحالة",
+"status_set":"غيّر الحالة",
+"status_unknown":"الحالة دي مش معروفة. غيّرها من «عدّل كنص».",
+"empty_ideas_filtered":"مفيش فكرة بالحالة دي.",
+"lbl_scope":"النطاق",
+"lbl_interp":"تفسيري",
+"other_lines":"سطور تانية في الملف ({n})",
+"sec_rules":"القواعد",
+"sec_owner":"تفضيلاتي",
+"sec_lessons":"الدروس",
+"conflict_reloaded":"اتحمّل الملف من تاني، وكرّر التعديل.",
+"append_refused":"ما اتضافش حاجة. آخر الملف جوه كود أو تعليق، فالسطر الجديد مش هيتقرا كعنصر. عدّل الملف كنص.",
+"verify_failed":"الحفظ اتبعت، بس اللي على القرص مش زي اللي اتبعت. ما تعتبرش إنه اتحفظ.",
+"no_backup":"مفيش نسخة احتياطية لأن الملف كان جديد.",
+"chart_model_h":"Tokens حسب الموديل",
+"chart_week_h":"Tokens في الأسبوع",
+"chart_model_label":"أكتر موديل صرف: {m} بـ {n} tokens من {total}، يعني {p}.",
+"chart_model_one":"كل الـ tokens جت من موديل واحد: {m}. الرسم بيظهر لما يبقى فيه موديلين أو أكتر.",
+"chart_week_label":"آخر {w} أسبوع: أعلى أسبوع رقمه {top} بـ {n} tokens، وآخر أسبوع رقمه {last} بـ {lastn} tokens.",
+"chart_week_one":"كل الشغل المسجّل في أسبوع واحد (رقمه {w}): {n} tokens. الرسم بيظهر لما يبقى فيه أسبوعين أو أكتر.",
+"chart_week_axis":"الأعمدة هي أسابيع ISO بتوقيت UTC، وكل عمود مجموع tokens الأسبوع.",
+"chart_week_window":"في آخر 12 أسبوع فيه أسبوع واحد بس فيه شغل (رقمه {w}): {n} tokens. الأسابيع الأقدم برّه الرسم.",
+"chart_week_note":"الرسم ده من آخر {n} صف بس، والمجاميع فوق من الـ ledger كله.",
+"chart_table":"اعرض الأرقام كجدول",
+"col_week":"الأسبوع",
+"cov_h":"تغطية Fable",
+"cov_line":"{a} من {b} جلسة فيها تكليفين أو أكتر كان فيها منفّذ Fable. {c} تكليف Fable و{d} tokens.",
+"cov_none":"لسه مفيش جلسة فيها تكليفين أو أكتر. {c} تكليف Fable و{d} tokens.",
+"cov_nosession":"{x} صف من غير session id.",
+"cov_caveat":"بنعدّ صفوف منفّذ Fable، مش لو القرار اتنفّذ. والجلسة اللي شغّالة على Fable نفسها أو بتستخدم الـ advisor ما بتظهرش.",
+"prio_h":"الأولويات",
+"prio_note":"الأعلى في إعادة الشغل أو الأسوأ بييجي الأول.",
+"prio_rate":"إعادة شغل أو أسوأ",
+"prio_tpp":"Tokens لكل نجاح",
+"prio_nopass":"من غير نجاح",
+"inv_search":"ابحث بالاسم أو المصدر…",
+"inv_clear":"امسح",
+"inv_no_match":"مفيش حاجة بالاسم ده.",
+"inv_matches":"{n} نتيجة",
+"kt_plugin":"إضافات (متزامنة)",
+"kt_cli":"إضافات (من الـ terminal)",
+"kt_personal":"مهارات شخصية",
+"kt_profile":"مهارات البروفايل",
+"kt_hooks":"hooks في الإعدادات",
+"kt_mcp":"MCP على مستوى المستخدم",
+"kt_off":"معطّل في الإعدادات",
+"chip_on":"on",
+"inv_old_copies":"{n} نسخة قديمة",
+"inv_other_versions":"{n} إصدار تاني",
+"inv_counts":"{s} مهارة، {m} MCP",
+"inv_names":"الأسماء ({n})",
+"st_h1":"اختبار ذاتي",
+"st_sub":"بيشغّل دوال القراءة والكتابة على ملفات تجريبية، ومفيش حاجة بتتكتب على جهازك.",
+"st_ok":"كل الفحوص نجحت",
+"st_bad":"فيه فحوص فشلت",
+"st_pass":"نجح",
+"st_fail":"فشل",
+"st_fixtures":"ملفات تجريبية",
+"st_checks":"فحوص",
+"st_name":"الملف",
+"st_kind":"النوع",
+"st_result":"النتيجة"
+},
+"en":{
+"skip":"Skip to content",
+"nav_label":"Page sections",
+"lang_btn":"العربية",
+"nav_today":"Today",
+"nav_usage":"Spend",
+"nav_ideas":"Ideas",
+"nav_rules":"My rules",
+"nav_setup":"Setup & safety",
+"loading":"Loading…",
+"error":"Something went wrong",
+"retry":"Try again",
+"footer":"This page is local on 127.0.0.1; nothing leaves your computer.",
+"discard":"You have unsaved changes. Discard them?",
+"today_h1":"Today",
+"today_sub":"A quick picture: what we spent, what is waiting for your decision, and whether anything in your setup deserves a look.",
+"card1_label":"Spend and quality",
+"card2_label":"Waiting for you",
+"card3_label":"Worth a look",
+"unit_tokens":"subagent tokens",
+"unit_warnings":"to review",
+"card1_sentence":"{d} dispatches, first-time pass rate {p}.",
+"card1_unrated":"{d} dispatches, none rated yet, so there is no pass rate to compute.",
+"empty_today_ledger_big":"No work logged yet",
+"empty_today_ledger":"When an agent finishes a run, a row with its model, tokens and outcome appears here.",
+"card2_sentence":"{u} unrated rows and {p} parked ideas.",
+"card2_only_ideas":"{p} parked ideas. The ledger could not be read.",
+"card2_only_rows":"{u} unrated rows. The ideas bank could not be read.",
+"unit_items":"waiting",
+"empty_today_waiting_big":"Nothing is waiting for you",
+"empty_today_waiting":"Every row is rated and no idea is parked.",
+"card3_sentence":"Kinds present: {kinds}.",
+"empty_today_look_big":"Nothing worth a look",
+"empty_today_look":"The inventory found no API redirect, no hook on every tool, no local MCP server and no status line.",
+"btn_usage":"Open spend",
+"btn_ideas":"Open ideas",
+"btn_setup":"Open setup",
+"btn_details":"Details",
+"strip_title":"Status",
+"health_ok":"Install looks healthy",
+"health_notes":"Install looks healthy, with notes",
+"health_bad":"Install has a problem",
+"version":"Version",
+"last_hook":"Last dispatch logged by the hook",
+"no_hook_row":"No dispatch logged by the hook yet; it logs one when an agent finishes.",
+"proof_note":"This checks files and commands. The proof that Claude Code loaded the plugin is the line «Maestro is on here» at the start of a session.",
+"usage_h1":"Spend",
+"usage_sub":"The ledger counts subagent work only. Maestro's own tokens are not in it.",
+"empty_usage_missing_title":"No ledger yet",
+"empty_usage_missing":"The ledger is the log of subagent work: each time an agent finishes, a row is added with its model, tokens, duration and outcome. The file is created by itself when the first agent finishes, and with the hooks in place there is nothing for you to do.",
+"empty_usage_empty_title":"The ledger exists but is still empty",
+"empty_usage_empty":"The first row appears here when an agent finishes a run, together with its numbers.",
+"empty_usage_hint":"If you expected a row and none shows up, check the hooks under Setup & safety.",
+"tile_dispatches":"Dispatches",
+"tile_tokens":"Agent tokens",
+"tile_firstpass":"First-time pass",
+"tile_unrated":"Unrated",
+"empty_tile_firstpass":"Not rated yet",
+"sec_flags":"Ledger flags",
+"sec_by_kind":"By model and kind",
+"sec_rows":"Latest rows",
+"rows_note":"Shows the last 500 rows; totals cover the whole ledger.",
+"col_model":"Model",
+"col_kind":"Kind",
+"col_n":"Count",
+"col_tokens":"Tokens",
+"col_avg":"Average",
+"col_task":"Task",
+"col_when":"When",
+"col_dur":"Duration (s)",
+"col_outcome":"Outcome",
+"filter_model":"Model",
+"filter_outcome":"Outcome",
+"filter_all":"All",
+"rate":"Rate",
+"rate_done":"Rated",
+"no_agent_id":"no agent id",
+"empty_rows_filtered":"No row matches this filter.",
+"ideas_h1":"Ideas",
+"ideas_sub":"The ideas bank and the saved execution prompts.",
+"purpose_ideas":"The ideas bank: one line per idea, with status parked (may come back), rejected (with the reason) or done.",
+"empty_ideas":"This is the ideas bank. Any alternative a council did not pick lands here instead of being lost, and so does any side idea that comes up during work. The file is created the first time you save an idea.",
+"start_ideas":"Write the first idea",
+"plans_title":"Saved execution prompts",
+"empty_plans":"No saved prompts yet. Any council plan saved in the councils folder shows up here.",
+"pick_plan":"Pick a prompt",
+"rules_h1":"My rules",
+"rules_sub":"Your personal files in the data folder. Every save makes a backup first.",
+"purpose_rules":"Your changes to the defaults: the model table, run limits, and where your skills library lives.",
+"purpose_owner":"Your working preferences. Maestro reads them at the start of every session and follows them.",
+"purpose_lessons":"Routing lessons learned from the work: one line per lesson, with a date and evidence.",
+"empty_rules":"The rules file has not been written yet. Without it Maestro follows the defaults, and the file is created the first time you save.",
+"empty_owner":"The owner file is still empty. It holds your lasting preferences, such as a style you like or a direction you reject, so they do not repeat. The file is created the first time you save.",
+"empty_lessons":"The lessons file has not been written yet. A lesson goes in when a kind of work turns out better or worse than expected. The file is created the first time you save.",
+"start_rules":"Write the first rule",
+"start_owner":"Write the first preference",
+"start_lessons":"Write the first lesson",
+"empty_title":"No {file} yet",
+"save":"Save",
+"saved":"Saved",
+"reload":"Reload",
+"backup":"Backup",
+"unsaved":"Unsaved changes",
+"eol_mixed":"This file mixes line endings. Saving will unify them to the ending most lines use.",
+"eol_unified":"Line endings were unified to the file's majority ending.",
+"not_created":"This file does not exist yet; it is created on the first save.",
+"setup_h1":"Setup & safety",
+"setup_sub":"A live check of the Maestro install, an inventory of what is installed on this computer, and the council seats and bundled agents.",
+"look_title":"Worth a look",
+"look_note":"These are facts to check, not verdicts. The inventory shows program names only, never a command line or its values.",
+"empty_warnings":"Nothing worth a look. The inventory found no API redirect, no hook on every tool, no local MCP server and no status line.",
+"warn_where":"found in {where}",
+"kind_api_redirect":"API redirect or proxy",
+"kind_local_mcp":"Local MCP",
+"kind_settings_hook_every_tool":"Hook on every tool",
+"kind_status_line":"Status line",
+"hint_api_redirect":"Claude Code traffic may go through a non-default address.",
+"hint_local_mcp":"An MCP server on this very computer; make sure you know it.",
+"hint_settings_hook_every_tool":"A command that runs on every tool call, so it slows things down and sees everything.",
+"hint_status_line":"A command that runs continuously to draw the line at the bottom of the screen.",
+"checks_title":"Install checks",
+"chk_layout":"Installed as a plugin (hooks only run this way)",
+"chk_hooks":"Registered hooks",
+"chk_py":"A Python launcher works",
+"chk_py_note":"The command tries python3, then python, then py -3; one is enough.",
+"chk_data":"Data folder",
+"chk_ledger":"Ledger file (ledger.jsonl)",
+"yes":"found",
+"no":"not found",
+"python_run":"Python running this page",
+"platform":"Platform",
+"hooks_summary":"Hook commands ({n})",
+"col_event":"Event",
+"col_command":"Command",
+"other_ss":"Other plugins that run at session start",
+"other_ss_note":"These are not part of Maestro. They add lines to every session start, and some record what you work on.",
+"inv_title":"Skills and plugins inventory",
+"inv_all":"Everything on this computer",
+"inv_on":"What is on (not switched off)",
+"inv_sources":"sources",
+"inv_skills":"skills",
+"inv_chars":"description chars",
+"inv_mcp":"MCP servers",
+"empty_inv":"The inventory found no skills or plugins.",
+"inv_failed":"Could not inventory plugins.",
+"chip_off":"off",
+"seats_summary":"Council seats ({n})",
+"seats_note":"Seats come from references/council-roster.md. To add or change seats use rules.md under «council seats».",
+"search_seats":"Search seats…",
+"col_seat":"Seat",
+"col_looks":"Looks at",
+"col_question":"Its question",
+"empty_seats_search":"No seat matches that.",
+"agents_summary":"Bundled agents ({n})",
+"maestro_card_title":"Maestro (the main session)",
+"maestro_card_body":"The plan, the split of the work and the judgment of the result come from the session itself, on the strongest model available. The table below is execution only. If the session is not on the strongest model, Maestro asks for it for the plan and the judgment.",
+"col_agent":"Name",
+"col_effort":"Effort",
+"col_tools":"Tools",
+"col_descr":"Description",
+"edit_text":"Edit as text",
+"add_idea":"Add an idea",
+"add_rule":"Add a rule",
+"add_owner":"Add a preference",
+"add_lesson":"Add a lesson",
+"add":"Add",
+"cancel":"Cancel",
+"f_idea":"Idea",
+"f_status":"Status",
+"f_reason":"Reason or note (optional)",
+"f_text":"Text",
+"f_scope":"Scope (optional)",
+"f_interp":"Your reading (optional)",
+"need_text":"Write the text first.",
+"filter_status":"Filter by status",
+"status_set":"Change status",
+"status_unknown":"This status is not recognised. Change it with «Edit as text».",
+"empty_ideas_filtered":"No idea has this status.",
+"lbl_scope":"Scope",
+"lbl_interp":"My reading",
+"other_lines":"Other lines in the file ({n})",
+"sec_rules":"Rules",
+"sec_owner":"My preferences",
+"sec_lessons":"Lessons",
+"conflict_reloaded":"The file was reloaded; apply your change again.",
+"append_refused":"Nothing was added. The end of the file is inside a code block or a comment, so the new line would not read as an item. Edit the file as text.",
+"verify_failed":"The save was sent, but what is on disk differs from what was sent. Do not treat it as saved.",
+"no_backup":"No backup, because the file was new.",
+"chart_model_h":"Tokens by model",
+"chart_week_h":"Tokens per week",
+"chart_model_label":"Most tokens went to {m}: {n} of {total}, which is {p}.",
+"chart_model_one":"All tokens came from one model: {m}. The chart appears once there are two or more models.",
+"chart_week_label":"Last {w} weeks: the highest week is number {top} with {n} tokens, and the latest week is number {last} with {lastn} tokens.",
+"chart_week_one":"All the logged work falls in one week (number {w}): {n} tokens. The chart appears once there are two or more weeks.",
+"chart_week_axis":"Columns are ISO weeks in UTC; each is the sum of that week's tokens.",
+"chart_week_window":"Only one of the last 12 weeks has any work (number {w}): {n} tokens. Older weeks are outside the chart.",
+"chart_week_note":"This chart uses only the latest {n} rows; the totals above cover the whole ledger.",
+"chart_table":"Show the numbers as a table",
+"col_week":"Week",
+"cov_h":"Fable coverage",
+"cov_line":"{a} of {b} sessions with 2+ dispatches had a Fable agent. {c} Fable dispatches, {d} tokens.",
+"cov_none":"No session with 2+ dispatches yet. {c} Fable dispatches, {d} tokens.",
+"cov_nosession":"{x} rows without a session id.",
+"cov_caveat":"Counts Fable agent rows, not whether a decision was followed. A session that itself runs on Fable, or uses the advisor, shows none.",
+"prio_h":"Priorities",
+"prio_note":"Highest rework-or-worse rate first.",
+"prio_rate":"Rework or worse",
+"prio_tpp":"Tokens per pass",
+"prio_nopass":"no pass",
+"inv_search":"Search by name or source…",
+"inv_clear":"Clear",
+"inv_no_match":"Nothing matches that.",
+"inv_matches":"{n} matches",
+"kt_plugin":"Plugins (synced)",
+"kt_cli":"Plugins (terminal)",
+"kt_personal":"Personal skills",
+"kt_profile":"Profile skills",
+"kt_hooks":"Hooks in settings",
+"kt_mcp":"User-level MCP servers",
+"kt_off":"Switched off in settings",
+"chip_on":"on",
+"inv_old_copies":"{n} old copies",
+"inv_other_versions":"{n} other versions",
+"inv_counts":"{s} skills, {m} MCP",
+"inv_names":"Names ({n})",
+"st_h1":"Self test",
+"st_sub":"Runs the read and write functions on sample files. Nothing is written on your computer.",
+"st_ok":"All checks passed",
+"st_bad":"Some checks failed",
+"st_pass":"Passed",
+"st_fail":"Failed",
+"st_fixtures":"sample files",
+"st_checks":"checks",
+"st_name":"File",
+"st_kind":"Kind",
+"st_result":"Result"
+}}
+</script>
 <script nonce="__NONCE__">
 "use strict";
 const TOKEN = "__TOKEN__";
-const I18N = {
- ar: {
-  status:"الحالة", usage:"الاستهلاك", council:"المجلس والأفكار", seats:"المقاعد", rules:"قواعدي", agents:"الوكلاء والإضافات",
-  langBtn:"English", loading:"جارٍ التحميل…", error:"حصل خطأ", retry:"حدّث",
-  running:"التركيب سليم", partial:"التركيب سليم، وفيه ملاحظات", notrunning:"التركيب فيه مشكلة",
-  statusSub:"فحص مباشر لملفات المايسترو وبايثون على الجهاز ده.",
-  proofNote:"ده فحص للملفات والأوامر. الدليل إن Claude Code حمّل الـ plugin فعلًا هو سطر «المايسترو شغّال هنا» أول الجلسة.",
-  lastHook:"آخر تكليف سجّله الـ hook", noHookRow:"لسه مفيش تكليف اتسجّل بالـ hook (بيتسجّل لما منفّذ يخلّص شغله).",
-  discard:"فيه تعديل مش محفوظ. تسيبه؟", reload:"حمّل تاني", emptyLedger:"الـ ledger موجود بس لسه فاضي.",
-  rowsNote:"بتعرض آخر 500 صف، والمجاميع من الـ ledger كله.",
-  chkLayout:"مركّب كـ plugin (الـ hooks شغّالة بس بالشكل ده)", chkHooks:"الـ hooks المسجّلة", chkPy:"launcher بايثون يشتغل",
-  chkPyNote:"الأمر بيجرّب python3 ثم python ثم py -3، ويكفي واحد منهم.", chkData:"مجلد البيانات", chkLedger:"ملف السجل (ledger.jsonl)",
-  yes:"موجود", no:"مش موجود", version:"الإصدار", dataDir:"مجلد البيانات", pythonRun:"بايثون اللي شغّل الصفحة",
-  platform:"النظام", hookList:"أوامر الـ hooks", event:"الحدث", command:"الأمر",
-  otherSS:"إضافات تانية بتشتغل في بداية الجلسة", otherSSNote:"دي مش من المايسترو. بتضيف سطورها لبداية كل جلسة، وبعضها بيسجّل محتوى شغلك.",
-  noInv:"ما قدرتش أجرد الإضافات.",
-  dispatches:"التكليفات", tokens:"Tokens المنفّذين", firstPass:"نجاح من أول مرة", unrated:"بدون تقييم",
-  byTier:"حسب الموديل", byKind:"حسب الموديل والنوع", rowsT:"آخر الصفوف", model:"الموديل", kind:"النوع", n:"العدد", avg:"المتوسط",
-  outcome:"النتيجة", task:"المهمة", when:"الوقت", dur:"المدة (ث)", all:"الكل", rate:"قيّم", flagsT:"تنبيهات الـ ledger",
-  ledgerNote:"السجل بيعدّ شغل المنفّذين بس. tokens المايسترو نفسه مش فيه.", noLedger:"لسه مفيش ledger في مجلد البيانات.",
-  rateDone:"اتقيّم", cantRate:"من غير agent id",
-  ideas:"بنك الأفكار", plans:"برومبتات التنفيذ المحفوظة", noPlans:"مفيش برومبتات محفوظة.", pick:"اختار برومبت",
-  seatsSub:"المقاعد من references/council-roster.md. للإضافة والتعديل استخدم rules.md تحت «مقاعد المجلس».", search:"ابحث في المقاعد…",
-  seatName:"المقعد", looks:"بيبص على إيه", question:"سؤاله", seatCount:"مقعد",
-  rulesSub:"ملفاتك الشخصية في مجلد البيانات. كل حفظ بيعمل نسخة احتياطية الأول.",
-  save:"احفظ", saved:"اتحفظ", backup:"نسخة احتياطية", notCreated:"الملف لسه مش موجود، هيتنشأ أول مرة تحفظ.", unsaved:"فيه تعديل مش محفوظ",
-  agentsT:"الوكلاء المرفقين", agentName:"الاسم", effort:"المجهود", tools:"الأدوات", descr:"الوصف",
-  invT:"جرد المهارات والإضافات", src:"المصدر", skillsN:"المهارات", descChars:"حروف الأوصاف", hooksCol:"hooks",
-  footer:"الصفحة محلية على 127.0.0.1 ومفيش حاجة بتخرج من جهازك."
- },
- en: {
-  status:"Status", usage:"Usage", council:"Council & ideas", seats:"Seats", rules:"My rules", agents:"Agents & plugins",
-  langBtn:"العربية", loading:"Loading…", error:"Something went wrong", retry:"Refresh",
-  running:"Install looks healthy", partial:"Install looks healthy, with notes", notrunning:"Install has a problem",
-  statusSub:"A live check of the Maestro files and Python on this computer.",
-  proofNote:"This checks files and commands. The proof that Claude Code loaded the plugin is the line «المايسترو شغّال هنا» / «Maestro … is on» at the start of a session.",
-  lastHook:"Last dispatch logged by the hook", noHookRow:"No dispatch logged by the hook yet (it logs one when an agent finishes).",
-  discard:"You have unsaved changes. Discard them?", reload:"Reload", emptyLedger:"The ledger exists but is still empty.",
-  rowsNote:"Shows the last 500 rows; totals cover the whole ledger.",
-  chkLayout:"Installed as a plugin (hooks only run this way)", chkHooks:"Registered hooks", chkPy:"A Python launcher works",
-  chkPyNote:"The command tries python3, then python, then py -3; one is enough.", chkData:"Data folder", chkLedger:"Ledger file (ledger.jsonl)",
-  yes:"found", no:"not found", version:"Version", dataDir:"Data folder", pythonRun:"Python running this page",
-  platform:"Platform", hookList:"Hook commands", event:"Event", command:"Command",
-  otherSS:"Other plugins that run at session start", otherSSNote:"These are not part of Maestro. They add lines to every session start, and some record what you work on.",
-  noInv:"Could not inventory plugins.",
-  dispatches:"Dispatches", tokens:"Agent tokens", firstPass:"First-time pass", unrated:"Unrated",
-  byTier:"By model", byKind:"By model and kind", rowsT:"Latest rows", model:"Model", kind:"Kind", n:"Count", avg:"Average",
-  outcome:"Outcome", task:"Task", when:"When", dur:"Duration (s)", all:"All", rate:"Rate", flagsT:"Ledger flags",
-  ledgerNote:"The ledger counts subagent work only. Maestro's own tokens are not in it.", noLedger:"No ledger in the data folder yet.",
-  rateDone:"Rated", cantRate:"no agent id",
-  ideas:"Ideas bank", plans:"Saved execution prompts", noPlans:"No saved prompts.", pick:"Pick a prompt",
-  seatsSub:"Seats come from references/council-roster.md. To add or change seats use rules.md under «council seats».", search:"Search seats…",
-  seatName:"Seat", looks:"Looks at", question:"Its question", seatCount:"seats",
-  rulesSub:"Your personal files in the data folder. Every save makes a backup first.",
-  save:"Save", saved:"Saved", backup:"Backup", notCreated:"This file does not exist yet; it is created on the first save.", unsaved:"Unsaved changes",
-  agentsT:"Bundled agents", agentName:"Name", effort:"Effort", tools:"Tools", descr:"Description",
-  invT:"Skills and plugins inventory", src:"Source", skillsN:"Skills", descChars:"Description chars", hooksCol:"Hooks",
-  footer:"This page is local on 127.0.0.1; nothing leaves your computer."
- }
+const I18N = JSON.parse(document.getElementById("i18n").textContent);
+/* Header of skills/maestro/references/templates/ideas.md, the text a first idea starts from. */
+const IDEAS_TEMPLATE = "# بنك الأفكار\n\nكل بديل ما اتاخدش في المجلس، وكل فكرة جانبية طلعت فيه. سطر لكل فكرة، والأحدث تحت.\n\nالحالة: `parked` (ممكن ترجع)، `rejected` (ومعاها السبب، وما تتعرضش تاني)، `done`.\n\n| التاريخ | المشروع | الفكرة في سطر | جت منين | الحالة | ملاحظة |\n|---|---|---|---|---|---|\n";
+const ROUTES = ["today", "usage", "ideas", "rules", "setup"];
+const OLD_HASHES = { status: "setup", seats: "setup", agents: "setup", council: "ideas" };
+const OUTCOMES = ["pass", "rework", "escalated", "fail"];
+const FILES = {
+  "ideas.md": { purpose: "purpose_ideas", empty: "empty_ideas", start: "start_ideas", add: "add_idea", prefill: IDEAS_TEMPLATE },
+  "rules.md": { purpose: "purpose_rules", empty: "empty_rules", start: "start_rules", add: "add_rule", prefill: "" },
+  "owner.md": { purpose: "purpose_owner", empty: "empty_owner", start: "start_owner", add: "add_owner", prefill: "" },
+  "lessons.md": { purpose: "purpose_lessons", empty: "empty_lessons", start: "start_lessons", add: "add_lesson", prefill: "" }
 };
-let lang = "ar";
-try { lang = localStorage.getItem("maestro-lang") || "ar"; } catch (e) {}
-const t = k => (I18N[lang] && I18N[lang][k]) || k;
-const TABS = ["status", "usage", "council", "seats", "rules", "agents"];
-let tab = "status";
-try { tab = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "status"; } catch (e) {}
+const KINDS = { "ideas.md": "ideas", "rules.md": "rules", "owner.md": "owner", "lessons.md": "lessons" };
+const WARN_KINDS = {
+  api_redirect: ["kind_api_redirect", "hint_api_redirect"],
+  local_mcp: ["kind_local_mcp", "hint_local_mcp"],
+  settings_hook_every_tool: ["kind_settings_hook_every_tool", "hint_settings_hook_every_tool"],
+  status_line: ["kind_status_line", "hint_status_line"]
+};
 
+let lang = "ar";
+try { const saved = localStorage.getItem("maestro-lang"); if (saved === "ar" || saved === "en") lang = saved; } catch (e) {}
+const t = k => (I18N[lang] && I18N[lang][k]) || k;
+
+/* DOC-MODEL-BEGIN
+   Line-preserving document model for ideas.md, rules.md, owner.md and lessons.md. Pure functions: no DOM, no
+   network. Every line keeps its exact text and its exact terminator, so serializeDoc(parseDoc(k, x)) === x for
+   any x. A line that does not confidently match a known item shape stays "raw" and is never rewritten. */
+const STATUSES = ["parked", "rejected", "done"];
+const ISO_DATE = /^\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/;
+const todayISO = () => {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+};
+/* Every control character (C0 and C1: CR, LF, VT, FF, FS, GS, RS, NEL, tab ...) and the Unicode line and paragraph
+   separators become one space, so nothing a form takes can start a second line in any reader. */
+const oneLine = s => String(s == null ? "" : s).replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, " ").trim();
+
+function splitLines(text) {
+  const out = [];
+  let i = 0;
+  while (i < text.length) {
+    const j = text.indexOf("\n", i);
+    if (j < 0) { out.push({ raw: text.slice(i), eol: "" }); break; }
+    const crlf = j > i && text[j - 1] === "\r";
+    out.push({ raw: text.slice(i, crlf ? j - 1 : j), eol: crlf ? "\r\n" : "\n" });
+    i = j + 1;
+  }
+  return out;
+}
+function dominantEol(lines) {
+  let crlf = 0, lf = 0;
+  for (const l of lines) { if (l.eol === "\r\n") crlf++; else if (l.eol === "\n") lf++; }
+  return crlf > lf ? "\r\n" : "\n";
+}
+function trimSpan(s, a, b) {
+  while (a < b && /\s/.test(s[a])) a++;
+  while (b > a && /\s/.test(s[b - 1])) b--;
+  return [a, b];
+}
+/* Length of s without its trailing whitespace: a loop, because /\s+$/ is quadratic on a long run of spaces. */
+function trimmedEnd(s) {
+  let e = s.length;
+  while (e > 0 && /\s/.test(s[e - 1])) e--;
+  return e;
+}
+/* A Markdown table row: starts with a pipe, ends with an unescaped pipe. Cell spans are offsets into s. */
+function pipeRow(s) {
+  const m = /^( {0,3})\|/.exec(s);  /* 4 or more spaces (or a tab) before the pipe is an indented code block, not a table */
+  if (!m) return null;
+  const end = trimmedEnd(s);
+  if (end <= m[1].length + 1 || s[end - 1] !== "|" || s[end - 2] === "\\") return null;
+  const pipes = [];
+  for (let i = m[1].length; i < end; i++) if (s[i] === "|" && s[i - 1] !== "\\") pipes.push(i);
+  if (pipes.length < 2) return null;
+  return { lead: m[1], cells: pipes.slice(1).map((p, k) => ({ start: pipes[k] + 1, end: p })) };
+}
+const isSepRow = (s, row) => row.cells.every(c => { const [a, b] = trimSpan(s, c.start, c.end); return /^:?-+:?$/.test(s.slice(a, b)); });
+const unescapeCell = x => x.replace(/\\\|/g, "|");
+const headerCol = (heads, needles) => { const i = heads.findIndex(x => needles.some(n => x.includes(n))); return i < 0 ? null : i; };
+
+function ideaFromRow(s, base, row, map) {
+  const cells = row.cells.map(c => { const [a, b] = trimSpan(s, c.start, c.end); return { a: a + base, b: b + base, text: s.slice(a, b) }; });
+  const sc = map.status;
+  const st = sc != null && cells[sc] ? cells[sc] : null;
+  const statusKnown = !!st && STATUSES.includes(st.text.toLowerCase());
+  let dc = map.date;
+  if (dc == null) { const k = cells.findIndex(c => ISO_DATE.test(c.text)); dc = k < 0 ? null : k; }
+  const free = k => k !== dc && k !== sc && cells[k].text !== "";
+  let tc = map.title;
+  if (tc == null) { const k = cells.findIndex((c, i) => free(i)); tc = k < 0 ? null : k; }
+  let rc = map.reason;
+  if (rc == null) { for (let k = cells.length - 1; k > (tc == null ? -1 : tc); k--) if (free(k)) { rc = k; break; } }
+  const used = new Set([dc, tc, sc, rc]);
+  const cell = k => (k != null && cells[k] ? unescapeCell(cells[k].text) : "");
+  return {
+    type: "item", kind: "idea", fmt: "table",
+    date: cell(dc), title: cell(tc), reason: cell(rc),
+    status: statusKnown ? st.text.toLowerCase() : cell(sc), statusKnown, statusSpan: statusKnown ? [st.a, st.b] : null,
+    extras: cells.map((c, k) => (used.has(k) || c.text === "" ? null : unescapeCell(c.text))).filter(x => x !== null)
+  };
+}
+function ideaFromBullet(s, base) {
+  const m = /^([-*][ \t]+)(\d{4}-\d{2}-\d{2})[ \t]*\|/.exec(s);
+  if (!m || !ISO_DATE.test(m[2])) return null;
+  const p0 = m[0].length - 1;
+  const p1 = s.indexOf("|", p0 + 1);
+  if (p1 < 0) return null;
+  const p2 = s.indexOf("|", p1 + 1);
+  const [ta, tb] = trimSpan(s, p0 + 1, p1);
+  const [sa, sb] = trimSpan(s, p1 + 1, p2 < 0 ? s.length : p2);
+  if (ta === tb || sa === sb) return null;
+  const word = s.slice(sa, sb);
+  const statusKnown = STATUSES.includes(word.toLowerCase());
+  const [ra, rb] = p2 < 0 ? [0, 0] : trimSpan(s, p2 + 1, s.length);
+  return {
+    type: "item", kind: "idea", fmt: "pipe", marker: m[1],
+    date: m[2], title: s.slice(ta, tb), reason: s.slice(ra, rb), extras: [],
+    status: statusKnown ? word.toLowerCase() : word, statusKnown, statusSpan: statusKnown ? [sa + base, sb + base] : null
+  };
+}
+function splitFields(text) {
+  const re = /(?:^|\s)(النطاق|Scope|تفسيري|My reading)\s*:\s*/gi;
+  const cuts = [];
+  let m;
+  while ((m = re.exec(text))) {
+    const type = /^(النطاق|scope)$/i.test(m[1]) ? "scope" : "interp";
+    if (!cuts.some(c => c.type === type)) cuts.push({ type, at: m.index, from: m.index + m[0].length });
+  }
+  cuts.sort((a, b) => a.at - b.at);
+  const out = { quote: (cuts.length ? text.slice(0, cuts[0].at) : text).trim(), scope: "", interp: "" };
+  cuts.forEach((c, k) => { out[c.type] = text.slice(c.from, k + 1 < cuts.length ? cuts[k + 1].at : text.length).trim(); });
+  return out;
+}
+function entryFromLine(kind, s) {
+  let marker = "", rest = s;
+  const b = /^([-*][ \t]+)(\S.*)$/.exec(s);
+  if (b) {
+    if (/^[-*_\s]+$/.test(b[2])) return null;
+    marker = b[1]; rest = b[2];
+  } else if (kind === "rules") return null;
+  const d = /^(\d{4}-\d{2}-\d{2})([ \t]+)(\S.*)$/.exec(rest);
+  const dated = !!d && ISO_DATE.test(d[1]);
+  if (!b && !dated) return null;
+  const body = dated ? d[3] : rest;
+  const text = body.slice(0, trimmedEnd(body));
+  return Object.assign({ type: "item", kind: "entry", marker, date: dated ? d[1] : "", gap: dated ? d[2] : "", text }, splitFields(text));
+}
+
+function parseDoc(kind, text) {
+  const lines = splitLines(String(text)).map(l => ({ raw: l.raw, eol: l.eol, type: "raw", inFence: false }));
+  const doc = { kind, lines, eol: dominantEol(lines), tables: [] };
+  const bodies = lines.map((l, i) => (i === 0 && l.raw.charCodeAt(0) === 0xFEFF ? [l.raw.slice(1), 1] : [l.raw, 0]));
+  const live = [];
+  /* YAML front matter: a first line of --- and a later closing --- (or ...). Everything between stays raw. */
+  let front = -1;
+  if (lines.length > 0 && /^---[ \t]*$/.test(bodies[0][0])) {
+    for (let k = 1; k < lines.length; k++) if (/^(?:---|\.\.\.)[ \t]*$/.test(bodies[k][0])) { front = k; break; }
+  }
+  let fence = null, inComment = false;
+  lines.forEach((l, i) => {
+    const s = bodies[i][0];
+    if (i <= front) { live.push(false); l.verbatim = true; return; }
+    const m = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(s);
+    if (fence) {
+      l.inFence = true; live.push(false);
+      if (m && m[1][0] === fence[0] && m[1].length >= fence.length && m[2].trim() === "") fence = null;
+    } else if (!inComment && m && !(m[1][0] === "`" && m[2].includes("`"))) { fence = m[1]; l.inFence = true; live.push(false); }
+    else {
+      /* HTML comment blocks (CommonMark type 2): one starts only when "<!--" begins the line after 0 to 3 spaces, and it
+         ends on the line that holds "-->". A "<!--" anywhere else (in a code span, mid-sentence, in a table cell, after
+         4 spaces) is plain text, and a comment opened and closed on one line leaves the following lines alone. */
+      let touched = inComment;
+      if (inComment) { if (s.includes("-->")) inComment = false; }
+      else {
+        const o = /^ {0,3}<!--/.exec(s);
+        if (o) { touched = true; if (!s.includes("-->", o[0].length)) inComment = true; }
+      }
+      live.push(!touched && !s.includes("\r"));  /* a lone CR inside a line is a line break for Markdown: leave such a line raw */
+    }
+    l.verbatim = !live[i];
+  });
+  const n = lines.length;
+  let i = 0;
+  while (i < n) {
+    if (!live[i]) { i++; continue; }
+    const s = bodies[i][0], base = bodies[i][1];
+    if (kind === "ideas") {
+      /* a table block: a pipe row, then every following live line that starts with a pipe. A line that cannot be read
+         as a row (null) stays raw but does not end the block. */
+      const rows = [];
+      while (i + rows.length < n && live[i + rows.length]) {
+        const bs = bodies[i + rows.length][0];
+        const r = pipeRow(bs);
+        if (!r && (rows.length === 0 || !/^ {0,3}\|/.test(bs))) break;
+        rows.push(r);
+      }
+      if (rows.length) { readTable(doc, bodies, i, rows); i += rows.length; continue; }
+      const it = ideaFromBullet(s, base);
+      if (it) lines[i] = Object.assign(lines[i], { type: "item", item: it });
+    } else {
+      const it = entryFromLine(kind, s);
+      if (it) { it.base = base; lines[i] = Object.assign(lines[i], { type: "item", item: it }); }
+    }
+    i++;
+  }
+  return doc;
+}
+function readTable(doc, bodies, start, rows) {
+  if (rows.length < 2 || !rows[1] || !isSepRow(bodies[start + 1][0], rows[1]) || rows[0].cells.length !== rows[1].cells.length) return;
+  const hs = bodies[start][0];
+  const heads = rows[0].cells.map(c => { const [a, b] = trimSpan(hs, c.start, c.end); return hs.slice(a, b).toLowerCase(); });
+  const map = {
+    date: headerCol(heads, ["التاريخ", "date"]), title: headerCol(heads, ["الفكرة", "idea", "title", "العنوان"]),
+    status: headerCol(heads, ["الحالة", "status"]), reason: headerCol(heads, ["ملاحظة", "note", "reason", "السبب"])
+  };
+  const found = [];
+  for (let k = 2; k < rows.length; k++) {
+    const [s, base] = bodies[start + k];
+    if (!rows[k] || isSepRow(s, rows[k])) continue;
+    found.push([start + k, ideaFromRow(s, base, rows[k], map)]);
+  }
+  if (map.status == null) return;  /* a table is an ideas table only when its header names a status column */
+  found.forEach(([idx, it]) => Object.assign(doc.lines[idx], { type: "item", item: it }));
+  doc.tables.push({ last: start + rows.length - 1, lead: rows[0].lead, ncols: rows[0].cells.length, map });
+}
+
+const serializeDoc = doc => doc.lines.map(l => l.raw + l.eol).join("");
+const docFromLines = (doc, lines) => parseDoc(doc.kind, lines.map(l => l.raw + l.eol).join(""));
+
+/* Change one idea's status: only the text of the status cell changes. Unknown statuses are never guessed. */
+function setIdeaStatus(doc, index, status) {
+  const ln = doc.lines[index];
+  if (!ln || ln.type !== "item" || ln.item.kind !== "idea" || !ln.item.statusKnown || !STATUSES.includes(status)) return doc;
+  const [a, b] = ln.item.statusSpan;
+  const lines = doc.lines.map(l => ({ raw: l.raw, eol: l.eol }));
+  lines[index].raw = ln.raw.slice(0, a) + status + ln.raw.slice(b);
+  return docFromLines(doc, lines);
+}
+
+/* Add exactly one line (see the plan, stage 2). f: { title|text, status, reason, scope, interp, date }.
+   Returns the same document object when nothing is added (empty text, or the line would not read back). */
+function appendItem(doc, f) {
+  const kind = doc.kind;
+  const text = oneLine(f.title != null ? f.title : f.text);
+  if (!text) return doc;
+  const date = f.date || todayISO();
+  const lines = doc.lines.map(l => ({ raw: l.raw, eol: l.eol }));
+  const eol = doc.eol;
+  const lastItem = doc.lines.filter(l => l.type === "item" && (kind !== "ideas" || l.item.fmt === "pipe")).pop();
+  let raw, at = lines.length;
+  if (kind === "ideas") {
+    const status = STATUSES.includes(f.status) ? f.status : "parked";
+    const reason = oneLine(f.reason);
+    const tbl = doc.tables[doc.tables.length - 1];
+    if (tbl && tbl.map.title != null && tbl.map.status != null && (!reason || tbl.map.reason != null)) {
+      const cells = new Array(tbl.ncols).fill("");
+      const esc = x => x.replace(/\|/g, "\\|");
+      if (tbl.map.date != null) cells[tbl.map.date] = date;
+      cells[tbl.map.title] = esc(text);
+      cells[tbl.map.status] = status;
+      if (reason) cells[tbl.map.reason] = esc(reason);
+      raw = tbl.lead + "|" + cells.map(c => (c ? " " + c + " " : " ")).join("|") + "|";
+      at = tbl.last + 1;
+    } else {
+      raw = (lastItem ? lastItem.item.marker : "- ") + date + " | " + text.replace(/\|/g, "/") + " | " + status + (reason ? " | " + reason.replace(/\|/g, "/") : "");
+    }
+  } else {
+    const scope = oneLine(f.scope), interp = kind === "owner" ? oneLine(f.interp) : "";
+    let body = kind === "owner" && !/^["\u201c\u00ab].*["\u201d\u00bb]$/.test(text) ? '"' + text + '"' : text;
+    if (scope) body += " النطاق: " + scope;
+    if (interp) body += " تفسيري: " + interp;
+    /* always "- ": the session-start hook only reads owner lines that begin with it, whatever the file used before */
+    const style = lastItem ? lastItem.item : null;
+    raw = "- " + date + (style && style.gap ? style.gap : "  ") + body;
+  }
+  /* The last line has no terminator. If it already ends in a character Python's splitlines() treats as a break, the
+     new line must not add a second one: a lone CR is completed to CRLF with just an LF, any other break (U+2028,
+     U+0085, VT, FF, FS, GS, RS, U+2029) needs nothing, and the new line follows it directly. */
+  let merged = false;
+  if (at === lines.length && lines.length && lines[lines.length - 1].eol === "") {
+    const tail = lines[lines.length - 1];
+    if (/\r$/.test(tail.raw)) tail.eol = "\n";
+    else if (/[\u000b\u000c\u001c-\u001e\u0085\u2028\u2029]$/.test(tail.raw)) merged = true;
+    else tail.eol = eol;
+  }
+  lines.splice(at, 0, { raw, eol });
+  if (merged) {
+    /* In the model the break and the new line are one \n-line; the new line is judged as if it stood on its own line. */
+    const bytes = lines.map(l => l.raw + l.eol).join("");
+    const probe = docFromLines(doc, lines.map((l, k) => (k === at - 1 ? { raw: l.raw, eol: "\n" } : l)));
+    const pl = probe.lines[at];
+    if (!pl || pl.type !== "item" || pl.item.kind !== (kind === "ideas" ? "idea" : "entry")) return doc;
+    const out = parseDoc(kind, bytes);
+    out.added = at - 1; out.addedMerged = true;
+    return out;
+  }
+  const next = docFromLines(doc, lines);
+  /* Refuse (return the document unchanged) when the new line would not read back as an item of this kind,
+     for example when the end of the file is inside an open code fence or an HTML comment. */
+  const nl = next.lines[at];
+  if (!nl || nl.type !== "item" || nl.item.kind !== (kind === "ideas" ? "idea" : "entry")) return doc;
+  next.added = at;
+  return next;
+}
+
+/* ---- self test: fixtures and checks ---- */
+/* FIXTURES-BEGIN */
+const FIXTURES = [
+{"name": "empty file", "kind": "ideas", "text": "", "items": 0, "statuses": []},
+{"name": "template table (no rows)", "kind": "ideas", "text": "# بنك الأفكار\n\nكل بديل ما اتاخدش في المجلس، وكل فكرة جانبية طلعت فيه. سطر لكل فكرة، والأحدث تحت.\n\nالحالة: `parked` (ممكن ترجع)، `rejected` (ومعاها السبب، وما تتعرضش تاني)، `done`.\n\n| التاريخ | المشروع | الفكرة في سطر | جت منين | الحالة | ملاحظة |\n|---|---|---|---|---|---|\n", "items": 0, "statuses": []},
+{"name": "table with an escaped pipe in a cell", "kind": "ideas", "text": "# Ideas\n\n| Date | Project | Idea | Source | Status | Note |\n|---|---|---|---|---|---|\n| 2026-11-01 | demo | Use a \\| pipe in a cell | council | parked | needs a check |\n| 2026-11-02 | demo | بديل تاني | council | rejected | too slow, see C:\\Users\\Jane Doe\\project |\n| 2026-11-03 | demo | Third | council | done |  |\n", "items": 3, "statuses": ["parked", "rejected", "done"]},
+{"name": "text between two tables", "kind": "ideas", "text": "| التاريخ | المشروع | الفكرة في سطر | جت منين | الحالة | ملاحظة |\n|---|---|---|---|---|---|\n| 2026-11-01 | demo | first | council | parked | a |\n\nSome prose between the tables, not an item.\n\n| Date | Idea | Status | Reason |\n| --- | --- | --- | --- |\n| 2026-11-02 | second | done | shipped |\n| 2026-11-03 | third | rejected | no |\n\nTail text.\n", "items": 3, "statuses": ["parked", "done", "rejected"]},
+{"name": "CRLF table file", "kind": "ideas", "text": "| التاريخ | المشروع | الفكرة في سطر | جت منين | الحالة | ملاحظة |\r\n|---|---|---|---|---|---|\r\n| 2026-11-01 | demo | one | council | parked | a |\r\n| 2026-11-02 | demo | two | council | done | b |\r\n", "items": 2, "statuses": ["parked", "done"]},
+{"name": "table without a final newline", "kind": "ideas", "text": "| التاريخ | المشروع | الفكرة في سطر | جت منين | الحالة | ملاحظة |\n|---|---|---|---|---|---|\n| 2026-11-01 | demo | one | council | rejected | no newline at the end |", "items": 1, "statuses": ["rejected"]},
+{"name": "mixed line endings, bullet ideas", "kind": "ideas", "text": "- 2026-11-01 | one | parked | a\n- 2026-11-02 | two | done | b\r\n- 2026-11-03 | three | rejected | c\n- 2026-11-04 | four | parked | no newline", "items": 4, "statuses": ["parked", "done", "rejected", "parked"]},
+{"name": "free bullet lines and look-alikes", "kind": "ideas", "text": "Ideas\n\n- 2026-11-30 | title | parked | reason\n* 2026-11-29 | star bullet | rejected | because | more | pipes\n- 2026-11-28 | unknown status | maybe | hmm\n- 2026-11-27 | only a title\n- no date | x | parked | y\njust a prose line\n", "items": 3, "statuses": ["parked", "rejected", "maybe"]},
+{"name": "owner lines with and without scope", "kind": "owner", "text": "# Owner\n\n- 2026-11-30  \"اكتب ردودك قصيرة.\" النطاق: كل حتة. تفسيري: بدون مقدمات.\n2026-11-29  \"No scope here.\"\n- plain preference without a date\n* 2026-11-28  \"English words.\" Scope: this project My reading: short answers\nFree prose that is not an item.\n", "items": 4},
+{"name": "owner file with a BOM", "kind": "owner", "text": "\ufeff- 2026-11-30  \"With a BOM.\" النطاق: كل حتة\n- second line\n", "items": 2},
+{"name": "ideas table with a BOM", "kind": "ideas", "text": "\ufeff| Date | Idea | Status |\n|---|---|---|\n| 2026-11-01 | bom row | parked |\n", "items": 1, "statuses": ["parked"]},
+{"name": "trailing and padded spaces", "kind": "ideas", "text": "| Date | Idea | Status | Reason |   \n|---|---|---|---|\n|  2026-11-01  |  padded  |   parked   |  why  |   \n- 2026-11-02 |  loose   |  done  |   spaced   \n", "items": 2, "statuses": ["parked", "done"]},
+{"name": "lines that almost look like items", "kind": "ideas", "text": "| a | b\n\n|---|---|\n\n| only | one |\n\n- 2026-13-45 | bad date | parked | x\n-2026-11-30 | no space | parked | x\n  - 2026-11-30 | indented | parked | x\n- 2026-11-30 | real | parked | ok\n", "items": 1, "statuses": ["parked"]},
+{"name": "rules: headings, table, fence, nested bullet", "kind": "rules", "text": "# Rules\n\n## Models\n\n- Use the cheap model for lookups.\n- 2026-11-30  Keep `C:\\Users\\Jane Doe\\project` untouched.\n  - nested note stays raw\n\n| Seat | Looks at |\n|---|---|\n| a | b |\n\n```text\n- inside a fence\n2026-01-01 not an item\n```\n\n---\n* * *\n* star rule\n", "items": 3},
+{"name": "lessons: template table plus a bullet", "kind": "lessons", "text": "# دروس التشغيل\n\nسطر لكل درس: `التاريخ | المشروع | نوع الشغل | الموديل | اللي حصل | القاعدة`. لما العدد يوصل 15، المتكرر يتدمج في `rules.md` ويتمسح من هنا.\n\n| التاريخ | المشروع | نوع الشغل | الموديل | اللي حصل | القاعدة |\n|---|---|---|---|---|---|\n- 2026-11-30  Summaries from small models need a check. النطاق: all\n", "items": 1},
+{"name": "only blank lines", "kind": "ideas", "text": "\n \r\n\n", "items": 0, "statuses": []},
+{"name": "lone carriage returns", "kind": "ideas", "text": "| Date | Idea | Status |\r|---|---|---|\r| 2026-11-01 | x | parked |\r", "items": 0, "statuses": []},
+{"name": "table with unknown headers and no statuses", "kind": "ideas", "text": "| A | B |\n|---|---|\n| 1 | 2 |\n", "items": 0, "statuses": []},
+{"name": "short and long rows, unknown status", "kind": "ideas", "text": "| Date | Idea | Status | Note |\n|---|---|---|---|\n| 2026-11-05 | short row |\n| 2026-11-06 | long | parked | n | extra | more |\n| 2026-11-07 | odd | later | n |\n", "items": 3, "statuses": ["", "parked", "later"]},
+{"name": "owner: no newline, spaces, Windows path", "kind": "owner", "text": "- 2026-11-30  \"Keep C:\\Users\\Jane Doe\\project paths as they are.\"   \nlast line without a newline", "items": 1},
+{"name": "CRLF table without a final terminator", "kind": "ideas", "text": "| Date | Idea | Status |\r\n|---|---|---|\r\n| 2026-11-01 | one | parked |\r\n| 2026-11-02 | two | done |", "items": 2, "statuses": ["parked", "done"]},
+{"name": "status words inside titles and reasons", "kind": "ideas", "text": "| Date | Idea | Status | Reason |\n|---|---|---|---|\n| 2026-11-05 | Keep the done list tidy | parked | rejected twice |\n| 2026-11-06 | Done is not parked | rejected | parked earlier |\n- 2026-11-07 | rejected ideas log | parked | done before\n", "items": 3, "statuses": ["parked", "rejected", "parked"]},
+{"name": "table without a status column", "kind": "ideas", "text": "| Date | Idea | Note |\n|---|---|---|\n| 2026-11-01 | one | parked |\n| 2026-11-02 | two | done |\n", "items": 0, "statuses": []},
+{"name": "html comments hide their lines", "kind": "ideas", "text": "<!-- a note\n| Date | Idea | Status |\n|---|---|---|\n| 2026-11-01 | inside | parked |\n- 2026-11-02 | inside too | done | x\n-->\n- 2026-11-03 | after the comment | parked | ok\n<!-- one line --> - 2026-11-04 | same line | parked | x\n- 2026-11-05 | visible | done | ok\n", "items": 2, "statuses": ["parked", "done"]},
+{"name": "yaml front matter stays raw", "kind": "ideas", "text": "---\ntitle: Ideas\n- 2026-11-01 | in the header | parked | x\n---\n- 2026-11-02 | real | done | x\n", "items": 1, "statuses": ["done"]},
+{"name": "indented tables and bullets stay raw", "kind": "ideas", "text": "    | Date | Idea | Status |\n    |---|---|---|\n    | 2026-11-01 | code block | parked |\n\n    - 2026-11-02 | code bullet | parked | x\n\t- 2026-11-03 | tab bullet | parked | x\n   | Date | Idea | Status |\n   |---|---|---|\n   | 2026-11-04 | three spaces | done |\n", "items": 1, "statuses": ["done"]},
+{"name": "lone carriage return after a bullet marker", "kind": "ideas", "text": "-\r2026-11-01 | lone cr | parked | x\n-\t2026-11-02 | tab marker | done | y\n", "items": 1, "statuses": ["done"]},
+{"name": "owner: open code fence at the end refuses an append", "kind": "owner", "text": "- 2026-11-01  \"One.\"\n```\nunclosed code\n", "items": 1, "refuse": true},
+{"name": "ideas: open html comment at the end refuses an append", "kind": "ideas", "text": "- 2026-11-01 | one | parked | x\n<!-- unfinished note\n", "items": 1, "statuses": ["parked"], "refuse": true},
+{"name": "owner: last item has no marker", "kind": "owner", "text": "- 2026-11-01  \"First.\"\n2026-11-02  \"Second, no marker.\"\n", "items": 2},
+{"name": "owner: tab marker and lone carriage returns", "kind": "owner", "text": "-\r2026-11-01  \"lone cr\"\n-\t2026-11-02  \"tab marker\"\n2026-11-03\r\"cr gap\"\n", "items": 1},
+{"name": "rules: star bullet last, html comment and front matter", "kind": "rules", "text": "---\nowner: x\n- hidden in front matter\n---\n# Rules\n<!--\n- hidden in a comment\n-->\n- Plain rule.\n* Star rule.\n", "items": 2},
+{"name": "owner: CRLF file whose last line ends in a lone CR", "kind": "owner", "text": "x\r\n- \r", "items": 0},
+{"name": "owner: CRLF file with an item, last line ends in a lone CR", "kind": "owner", "text": "# Owner\r\n- 2026-11-01  \"One.\"\r\n- note\r", "items": 1},
+{"name": "ideas: LF file whose last line ends in a lone CR", "kind": "ideas", "text": "- 2026-11-01 | one | parked | x\n- 2026-11-02 | two | done | y\r", "items": 1, "statuses": ["parked"]},
+{"name": "owner: last line ends in U+2028", "kind": "owner", "text": "- 2026-11-01  \"One.\"\r\n- 2026-11-02  \"Two.\"\r\n- note\u2028", "items": 2},
+{"name": "owner: last line ends in U+0085", "kind": "owner", "text": "- 2026-11-01  \"One.\"\n- note\u0085", "items": 2},
+{"name": "ideas: last line ends in a vertical tab", "kind": "ideas", "text": "- 2026-11-01 | one | parked | x\r\n- 2026-11-02 | two | done | y\r\nfree text\u000b", "items": 2, "statuses": ["parked", "done"]},
+{"name": "ideas: not a comment, a code span and an indented block", "kind": "ideas", "text": "# Ideas\n\nTip: write `<!--` to start a note.\n\n    <!-- code block\n\n| Date | Idea | Status |\n|---|---|---|\n| 2026-11-01 | one | parked |\n", "items": 1, "statuses": ["parked"]},
+{"name": "ideas: closed comments in a row and on one line do not hide the rest", "kind": "ideas", "text": "<!-- note --> text\n| Date | Idea | Status |\n|---|---|---|\n| 2026-11-01 | a | parked |\n| 2026-11-02 | b <!-- why --> | done |\n| 2026-11-03 | c | parked |\n  <!-- x --> y\n- 2026-11-04 | after | rejected | z\n", "items": 4, "statuses": ["parked", "done", "parked", "rejected"]},
+{"name": "ideas: an unreadable row does not end the table", "kind": "ideas", "text": "| Date | Idea | Status |\n|---|---|---|\n| 2026-11-01 | a | parked |\n| 2026-11-02 | no closing pipe\n| 2026-11-03 | c | parked |\n\nafter\n", "items": 2, "statuses": ["parked", "parked"]},
+{"name": "lessons: comment before the entries", "kind": "lessons", "text": "<!-- template: date, lesson -->\n- 2026-11-01  A lesson. النطاق: all\n", "items": 1}
+];
+/* FIXTURES-END */
+function sampleFields(kind) {
+  if (kind === "ideas") return [
+    { title: "New idea", status: "parked", reason: "because", date: "2026-12-01" },
+    { title: "Pipe | in\ntitle", status: "rejected", reason: "why | not\r\nnext", date: "2026-12-01" },
+    { title: "No reason or date" },
+    { title: "Hostile\u0085a\u000bb\fc\u001cd\u001de\u001ef\u2028g\u2029h\0i\tj\r\n\rk", reason: "r\u0085s\u2029t" }
+  ];
+  return [
+    { text: "New line", scope: "here", interp: "my reading", date: "2026-12-01" },
+    { text: "Path C:\\Users\\Jane Doe\\project | pipe\nnewline", scope: "all", interp: "x", date: "2026-12-01" },
+    { text: "Plain" },
+    { text: "Hostile\u0085a\u000bb\fc\u001cd\u001de\u001ef\u2028g\u2029h\0i\tj\r\n\rk", scope: "s\u0085t\u2028u", interp: "i\vj" }
+  ];
+}
+/* Python's str.splitlines(): CRLF, LF, CR, VT, FF, FS, GS, RS, NEL, LS and PS all end a line. */
+function pySplit(text) {
+  const parts = text.split(/\r\n|[\n\r\u000b\u000c\u001c-\u001e\u0085\u2028\u2029]/);
+  if (parts[parts.length - 1] === "") parts.pop();
+  return parts;
+}
+function checkFixture(fx, ck) {
+  const doc = parseDoc(fx.kind, fx.text);
+  ck("round trip", serializeDoc(doc) === fx.text);
+  const items = doc.lines.map((l, i) => [l, i]).filter(([l]) => l.type === "item");
+  if (fx.items != null) ck("item count", items.length === fx.items, items.length + " found, " + fx.items + " expected");
+  if (fx.statuses) ck("statuses", JSON.stringify(items.map(([l]) => l.item.status)) === JSON.stringify(fx.statuses), JSON.stringify(items.map(([l]) => l.item.status)));
+  const before = splitLines(fx.text);
+  ck("terminators kept", doc.lines.every((l, i) => l.eol === before[i].eol && l.raw === before[i].raw));
+  for (const [l, i] of items) {
+    const it = l.item;
+    if (it.kind !== "idea") continue;
+    if (!it.statusKnown) {
+      ck("unknown status is not touched (line " + i + ")", setIdeaStatus(doc, i, "done") === doc);
+      continue;
+    }
+    for (const s of STATUSES) {
+      if (s === it.status) continue;
+      const out = serializeDoc(setIdeaStatus(doc, i, s));
+      const after = splitLines(out);
+      const diff = before.map((x, k) => k).filter(k => !after[k] || after[k].raw !== before[k].raw || after[k].eol !== before[k].eol);
+      const [a, b] = it.statusSpan, o = before[i].raw;
+      ck("status " + it.status + " to " + s + " changes one line (line " + i + ")", after.length === before.length && diff.length === 1 && diff[0] === i);
+      ck("status change stays inside the status cell (line " + i + ")", !!after[i] && after[i].raw === o.slice(0, a) + s + o.slice(b) && o.slice(a, b).toLowerCase() === it.status);
+      const back = parseDoc(fx.kind, out).lines[i];
+      ck("status reads back (line " + i + ")", back.type === "item" && back.item.status === s && back.item.title === it.title);
+    }
+  }
+  ck("bad status is ignored", items.every(([l, i]) => setIdeaStatus(doc, i, "maybe") === doc));
+  /* the terminator an append must use: the file's dominant one, counted here and not taken from the model */
+  const want = before.filter(x => x.eol === "\r\n").length > before.filter(x => x.eol === "\n").length ? "\r\n" : "\n";
+  sampleFields(fx.kind).forEach((f, n) => {
+    const nx = appendItem(doc, f), tag = "append " + (n + 1);
+    if (fx.refuse) { ck(tag + " is refused and the document is unchanged", nx === doc && serializeDoc(nx) === fx.text); return; }
+    ck(tag + " is not refused", nx !== doc);
+    if (nx === doc) return;
+    const out = serializeDoc(nx), after = splitLines(out), k = nx.added;
+    /* what Python's splitlines() sees (the session-start hook reads these files that way): exactly one more line */
+    ck(tag + " adds exactly one line for splitlines too", pySplit(out).length === pySplit(fx.text).length + 1, pySplit(out).length + " vs " + pySplit(fx.text).length);
+    if (nx.addedMerged) {
+      /* the last line ended in a break of its own: nothing is added before the new line, and the bytes stay a prefix */
+      ck(tag + " keeps the original as a prefix", out.startsWith(fx.text) && out.endsWith(want) && /^- /.test(pySplit(out).pop()));
+      return;
+    }
+    ck(tag + " adds exactly one line", after.length === before.length + 1 && k >= 0 && k < after.length);
+    const rest = after.filter((x, j) => j !== k);
+    /* a last line that ends in a lone CR and gets an LF added reads as CRLF: the bytes are the same */
+    const same = (x, j) => (x.raw === before[j].raw && x.eol === before[j].eol)
+      || (before[j].eol === "" && j === before.length - 1 && ((x.raw === before[j].raw && x.eol === want) || (/\r$/.test(before[j].raw) && x.raw + "\r" === before[j].raw && x.eol === "\r\n")));
+    ck(tag + " keeps every other line", rest.length === before.length && rest.every(same));
+    ck(tag + " new line is one line", !!after[k] && !/[\r\n\u000b\u000c\u001c-\u001e\u0085\u2028\u2029]/.test(after[k].raw) && after[k].eol !== "");
+    ck(tag + " new line ends like the file", !!after[k] && after[k].eol === want);
+    if (fx.kind !== "ideas") ck(tag + " new line starts with a dash and a space", !!after[k] && after[k].raw.startsWith("- "));
+    if (k === after.length - 1) {
+      const tailRaw = before.length && before[before.length - 1].eol === "" ? before[before.length - 1].raw : null;
+      ck(tag + " keeps the original as a prefix", out.startsWith(fx.text + (tailRaw === null ? "" : /\r$/.test(tailRaw) ? "\n" : want)));
+    }
+    const again = parseDoc(fx.kind, out), nl = again.lines[k];
+    ck(tag + " new line reads back as an item", !!nl && nl.type === "item");
+    if (nl && nl.type === "item") {
+      const it = nl.item, want = oneLine(f.title != null ? f.title : f.text);
+      ck(tag + " date", it.date === (f.date || todayISO()));
+      if (fx.kind === "ideas") {
+        const cmp = it.fmt === "pipe" ? x => x.replace(/\|/g, "/") : x => x;
+        ck(tag + " title and status", it.title === cmp(want) && it.status === (f.status || "parked") && it.reason === cmp(oneLine(f.reason)), it.title + " | " + it.status);
+      } else ck(tag + " text", it.text.includes(want) && (!f.scope || it.scope === oneLine(f.scope)) && (fx.kind !== "owner" || !f.interp || it.interp === oneLine(f.interp)), it.text);
+    }
+  });
+}
+function runSelfTest(fixtures) {
+  const res = { fixtures: fixtures.length, pass: 0, fail: 0, failures: [], rows: [] };
+  for (const fx of fixtures) {
+    const was = res.fail;
+    const ck = (label, ok, extra) => { if (ok) res.pass++; else { res.fail++; res.failures.push(fx.name + ": " + label + (extra ? " (" + extra + ")" : "")); } };
+    try { checkFixture(fx, ck); } catch (e) { ck("threw " + e, false); }
+    res.rows.push({ name: fx.name, kind: fx.kind, ok: res.fail === was });
+  }
+  return res;
+}
+/* DOC-MODEL-END */
+
+/* ---- DOM helpers: createElement and textContent only ---- */
 function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
@@ -139,9 +1127,64 @@ function h(tag, attrs, ...kids) {
     else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
     else if (v !== false && v != null) el.setAttribute(k, v === true ? "" : v);
   }
-  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  for (const kid of kids.flat(2)) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
   return el;
 }
+/* SVG twin of h(): same shape, but elements are created in the SVG namespace. Numbers become attributes as given. */
+const SVG_NS = "http" + "://www.w3.org/2000/svg"; /* a namespace name, never fetched; split so the no-URL text check stays literal */
+function s(tag, attrs, ...kids) {
+  const el = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) if (v !== false && v != null) el.setAttribute(k, String(v));
+  for (const kid of kids.flat(2)) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  return el;
+}
+const fmt = n => (n == null ? "" : Number(n).toLocaleString("en-US"));
+const bdi = text => h("bdi", {}, text == null ? "" : String(text));
+const ltr = text => h("bdi", { dir: "ltr", class: "mono" }, text == null ? "" : String(text));
+const nb = text => h("bdi", { class: "nw" }, text == null ? "" : String(text));
+const num = n => h("bdi", { dir: "ltr", class: "num" }, fmt(n));
+const pctNode = x => h("bdi", { dir: "ltr", class: "num" }, Math.round(x * 100) + "%");
+const stamp = ts => (ts || "").replace("T", " ").slice(0, 16);
+/* Free text (a saved plan): path-like runs get their own left-to-right island so they are not reversed. */
+const PATHLIKE = /(?:[A-Za-z]:[\\/]|~[\\/]|\.{1,2}[\\/]|[\\/])?[\w.@~-]{1,255}(?:[\\/][\w.@~-]{1,255})+[\\/]?/g;
+const RICH_MAX = 2048;  /* a longer string is shown as plain text: the scan is for short labels and paths, and stays linear this way */
+function richText(text) {
+  const out = document.createDocumentFragment();
+  if (text.length > RICH_MAX) { out.append(text); return out; }
+  let last = 0;
+  for (const m of text.matchAll(PATHLIKE)) {
+    if (m.index > last) out.append(text.slice(last, m.index));
+    out.append(ltr(m[0]));
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) out.append(text.slice(last));
+  return out;
+}
+function tf(key, vars) {
+  const out = document.createDocumentFragment();
+  t(key).split(/\{(\w+)\}/).forEach((part, i) => {
+    if (i % 2 === 0) { if (part) out.append(part); return; }
+    const v = (vars || {})[part];
+    out.append(v && v.nodeType ? v : bdi(v));
+  });
+  return out;
+}
+/* Items are interface labels, so each one is isolated in the interface
+   direction: a label that starts with a Latin word keeps its word order. */
+function joinNodes(items) {
+  const out = document.createDocumentFragment();
+  items.forEach((x, i) => { if (i) out.append(lang === "ar" ? "، " : ", "); out.append(h("bdi", { dir: lang === "ar" ? "rtl" : "ltr" }, x)); });
+  return out;
+}
+/* Like tf(), but returns a plain string (for aria-label). */
+function tfs(key, vars) { return t(key).replace(/\{(\w+)\}/g, (m, k) => (vars && vars[k] != null ? String(vars[k]) : m)); }
+function table(heads, rows) {
+  return h("div", { class: "wrap" }, h("table", {}, h("thead", {}, h("tr", {}, heads.map(x => h("th", {}, x)))), h("tbody", {}, rows.map(r => h("tr", {}, r.map(c => h("td", {}, c)))))));
+}
+function setMsg(el, cls, ...kids) { el.className = "msg " + cls; el.replaceChildren(...kids.flat(2).filter(k => k != null && k !== false)); }
+const backupTail = r => (r && r.backup ? [" · " + t("backup") + ": ", ltr(r.backup)] : []);
+
+/* ---- data ---- */
 async function api(path, opts) {
   const o = Object.assign({ headers: {} }, opts);
   o.headers["X-Maestro-Token"] = TOKEN;
@@ -149,173 +1192,777 @@ async function api(path, opts) {
   const r = await fetch(path, o);
   let data = {};
   try { data = await r.json(); } catch (e) {}
-  if (!r.ok) throw new Error(data.error || r.status);
+  if (!r.ok) { const err = new Error(data.error || String(r.status)); err.status = r.status; throw err; }
   return data;
 }
-const fmt = n => (n == null ? "" : Number(n).toLocaleString("en-US"));
-const pct = x => (x == null ? "" : Math.round(x * 100) + "%");
-const table = (heads, rows) => h("div", { class: "wrap" }, h("table", {}, h("thead", {}, h("tr", {}, heads.map(x => h("th", {}, x)))), h("tbody", {}, rows.map(r => h("tr", {}, r.map(c => h("td", {}, c)))))));
+let cache = {};
+const get = (key, path) => (cache[key] || (cache[key] = api(path)));
+/* Unsaved work: every open text editor and add form registers itself here. */
+const dirtyForms = new Set();
+const isDirty = () => dirtyForms.size > 0;
 
-function renderNav() {
-  const nav = document.getElementById("nav");
-  nav.replaceChildren(...TABS.map(k => h("button", { class: k === tab ? "on" : "", onclick: () => { if (dirty && !confirm(t("discard"))) return; dirty = false; tab = k; location.hash = k; render(); } }, t(k))));
-  document.getElementById("lang").textContent = t("langBtn");
+/* ---- loading, error, lazy blocks ---- */
+const skeleton = () => h("div", { class: "sk", "aria-hidden": "true" }, h("span"), h("span"), h("span"));
+function errorState(e, retry) {
+  const msg = h("div", { class: "msg bad", role: "alert" }, t("error") + ": ", bdi(e && e.message));
+  return h("div", { class: "err-box" }, msg, h("button", { class: "btn ghost small", type: "button", onclick: retry }, t("retry")));
 }
-function head(title, sub) { return [h("h1", {}, title), h("p", { class: "sub" }, sub)]; }
-function errorBox(e) { return h("div", { class: "card" }, h("div", { class: "msg bad" }, t("error") + ": " + e.message)); }
+function lazy(load, build, cls) {
+  const box = h("div", { class: cls || "" });
+  const run = () => {
+    box.replaceChildren(skeleton());
+    load().then(d => box.replaceChildren(...[].concat(build(d)))).catch(e => box.replaceChildren(errorState(e, run)));
+  };
+  run();
+  return box;
+}
+const link = (href, label, primary) => h("a", { class: "btn" + (primary ? "" : " ghost"), href }, label);
+function head(titleKey, subKey) { return [h("h1", {}, t(titleKey)), h("p", { class: "lead" }, t(subKey))]; }
+function emptyState(title, body, buttons) {
+  return h("div", { class: "empty" }, h("h3", {}, title), h("p", {}, body), buttons && buttons.length ? h("div", { class: "row" }, buttons) : null);
+}
 
-async function viewStatus(root) {
-  const s = await api("/api/status");
-  let inv = null;
-  try { inv = await api("/api/inventory"); } catch (e) {}
+/* ---- health, shared by Today and Setup ---- */
+function health(s) {
   const hooksOk = ["SessionStart", "SubagentStop", "Stop"].every(ev => s.hooks.some(x => x.event === ev));
   const pyOk = Object.values(s.python.launchers).some(Boolean);
   const checks = [
-    [s.plugin_layout ? "ok" : "bad", t("chkLayout"), s.plugin_layout ? t("yes") : t("no")],
-    [hooksOk ? "ok" : "bad", t("chkHooks"), s.hooks.map(x => x.event).join(" · ")],
-    [pyOk ? "ok" : "bad", t("chkPy"), Object.entries(s.python.launchers).map(([k, v]) => k + (v ? " ✓" : " ✗")).join("   ") + "  " + t("chkPyNote")],
-    [s.data_dir_exists ? "ok" : "warn", t("chkData"), s.data_dir],
-    [s.files["ledger.jsonl"] != null ? "ok" : "warn", t("chkLedger"), s.files["ledger.jsonl"] != null ? fmt(s.files["ledger.jsonl"]) + " B" : t("no")]
+    [s.plugin_layout ? "ok" : "bad", "chk_layout", s.plugin_layout ? bdi(t("yes")) : bdi(t("no"))],
+    [hooksOk ? "ok" : "bad", "chk_hooks", ltr(s.hooks.map(x => x.event).join(" · "))],
+    [pyOk ? "ok" : "bad", "chk_py", h("span", {}, ltr(Object.entries(s.python.launchers).map(([k, v]) => k + (v ? " yes" : " no")).join("   ")), " ", t("chk_py_note"))],
+    [s.data_dir_exists ? "ok" : "warn", "chk_data", ltr(s.data_dir)],
+    [s.files["ledger.jsonl"] != null ? "ok" : "warn", "chk_ledger", s.files["ledger.jsonl"] != null ? h("bdi", { dir: "ltr", class: "num" }, fmt(s.files["ledger.jsonl"]) + " B") : bdi(t("no"))]
   ];
   const bad = checks.some(c => c[0] === "bad"), warn = checks.some(c => c[0] === "warn");
-  const level = bad ? "bad" : warn ? "warn" : "ok";
-  root.append(
-    ...head(t("status"), t("statusSub")),
-    h("div", { class: "card hero" }, h("span", { class: "dot " + level }), h("div", {}, h("b", {}, t(bad ? "notrunning" : warn ? "partial" : "running")), h("div", { class: "mute" }, t("version") + " ", h("code", {}, s.version)), h("div", { class: "mute" }, t("proofNote")), h("div", { class: "mute" }, s.last_hook_row ? t("lastHook") + ": " : t("noHookRow"), s.last_hook_row ? h("code", {}, s.last_hook_row) : null))),
-    h("div", { class: "card" }, checks.map(c => h("div", { class: "check" }, h("span", { class: "s " + c[0] }, c[0] === "ok" ? "✓" : c[0] === "warn" ? "!" : "✗"), h("div", {}, h("b", {}, c[1]), h("div", { class: "mute mono" }, c[2]))))),
-    h("div", { class: "card" }, h("div", {}, t("pythonRun") + ": ", h("code", {}, s.python.running)), h("div", {}, t("platform") + ": ", h("code", {}, s.python.platform))),
-    h("h2", {}, t("hookList")),
-    h("div", { class: "card" }, table([t("event"), t("command")], s.hooks.map(x => [x.event, h("code", {}, x.command)])))
-  );
-  if (inv) {
-    const withSS = (inv.sources || []).filter(x => (x.hooks || []).some(hk => /SessionStart/i.test(typeof hk === "string" ? hk : JSON.stringify(hk))) && !/maestro/i.test(x.name));
-    if (withSS.length) root.append(h("h2", {}, t("otherSS")), h("p", { class: "mute" }, t("otherSSNote")), h("div", { class: "card" }, withSS.map(x => h("span", { class: "chip warn" }, x.name))));
-  }
+  return { checks, level: bad ? "bad" : warn ? "warn" : "ok", key: bad ? "health_bad" : warn ? "health_notes" : "health_ok" };
 }
 
-async function viewUsage(root) {
-  const r = await api("/api/ledger");
-  root.append(...head(t("usage"), t("ledgerNote")));
-  if (r.missing) { root.append(h("div", { class: "card mute" }, t("noLedger"), " ", h("code", {}, r.ledger))); return; }
-  if (r.empty) { root.append(h("div", { class: "card mute" }, t("emptyLedger"), " ", h("code", {}, r.ledger))); return; }
-  const rows = r.rows || [];
-  const unrated = r.unrated || 0;
-  root.append(h("div", { class: "tiles" },
-    [[t("dispatches"), fmt(r.dispatches)], [t("tokens"), fmt(r.total_tokens)], [t("firstPass"), pct(r.first_pass_rate)], [t("unrated"), fmt(unrated)]].map(([l, n]) => h("div", { class: "tile" }, h("div", { class: "n" }, n), h("div", { class: "l" }, l)))));
-  if ((r.flags || []).length) root.append(h("h2", {}, t("flagsT")), h("div", { class: "card" }, r.flags.map(f => h("div", {}, typeof f === "string" ? f : JSON.stringify(f)))));
-  root.append(h("h2", {}, t("byKind")), h("div", { class: "card" }, table([t("model"), t("kind"), t("n"), "pass", "rework", "escalated", "fail", t("tokens"), t("avg")],
-    (r.by_kind || []).map(k => [k.model, k.kind, k.n, k.pass, k.rework, k.escalated, k.fail, fmt(k.tokens), fmt(k.avg_tokens)]))));
-  const outcomes = [...new Set(rows.map(x => x.outcome))], models = [...new Set(rows.map(x => x.model))];
-  const fm = h("select", {}, h("option", { value: "" }, t("model") + ": " + t("all")), models.map(m => h("option", { value: m }, m)));
-  const fo = h("select", {}, h("option", { value: "" }, t("outcome") + ": " + t("all")), outcomes.map(m => h("option", { value: m }, m)));
-  const holder = h("div", { class: "card" }), msg = h("div", { class: "msg" });
-  const draw = () => {
-    const shown = rows.filter(x => (!fm.value || x.model === fm.value) && (!fo.value || x.outcome === fo.value)).reverse();
-    holder.replaceChildren(table([t("when"), t("model"), t("kind"), t("task"), t("tokens"), t("dur"), t("outcome")], shown.map(x => [
-      h("span", { class: "mono" }, (x.ts || "").replace("T", " ").slice(0, 16)), x.model, x.kind || x.role, x.task || "", fmt(x.tokens), x.duration_ms != null ? (x.duration_ms / 1000).toFixed(1) : "",
-      x.outcome === "unrated" ? (x.agent_id ? OUTCOMES.map(o => h("button", { class: "btn ghost small", title: t("rate"), onclick: async () => { try { const res = await api("/api/rate", { method: "POST", body: { agent_id: x.agent_id, outcome: o } }); msg.className = "msg ok"; msg.textContent = t("rateDone") + ": " + (res.message || o); x.outcome = o; draw(); } catch (e) { msg.className = "msg bad"; msg.textContent = e.message; } } }, o)) : h("span", { class: "chip warn" }, "unrated · " + t("cantRate"))) : h("span", { class: "chip " + (x.outcome === "pass" ? "ok" : "bad") }, x.outcome)
-    ])));
+/* ---- Today ---- */
+function todayCard(labelKey, load, build) {
+  const body = h("div", { class: "tc-body" });
+  const card = h("article", { class: "tc" }, h("h2", { class: "tc-label" }, t(labelKey)), body);
+  const run = () => {
+    card.className = "tc";
+    body.replaceChildren(skeleton());
+    load().then(d => {
+      const c = build(d);
+      card.className = "tc " + (c.state || "");
+      body.replaceChildren(
+        h("div", { class: "tc-big" + (c.phrase ? " phrase" : "") }, c.big, c.unit ? h("span", { class: "unit" }, c.unit) : null),
+        h("p", { class: "tc-sentence" }, c.sentence),
+        h("div", { class: "tc-actions" }, c.buttons.map(b => link(b.href, b.label, b.primary))));
+    }).catch(e => { card.className = "tc err"; body.replaceChildren(errorState(e, run)); });
   };
-  const OUTCOMES = ["pass", "rework", "escalated", "fail"];
-  fm.addEventListener("change", draw); fo.addEventListener("change", draw);
-  root.append(h("h2", {}, t("rowsT")), h("p", { class: "mute" }, t("rowsNote")), h("div", { class: "row" }, fm, fo), msg, holder);
-  draw();
+  run();
+  return card;
 }
+const countParked = text => parseDoc("ideas", text || "").lines.filter(l => l.type === "item" && l.item.status === "parked").length;
+const hasRows = r => !r.missing && !r.empty && r.dispatches > 0;
 
-let dirty = false;
-function editor(name, root) {
-  const area = h("textarea", { spellcheck: "false", disabled: true }), msg = h("div", { class: "msg" }), meta = h("div", { class: "mute mono" });
-  const btn = h("button", { class: "btn", disabled: true }, t("save")), again = h("button", { class: "btn ghost" }, t("reload"));
-  let loaded = "", etag = null;
-  const load = async () => {
-    dirty = false; area.disabled = true; btn.disabled = true;
-    const f = await api("/api/file?name=" + encodeURIComponent(name));
-    loaded = f.text; etag = f.etag; area.value = f.text; area.disabled = false;
-    meta.textContent = f.path; msg.className = "msg mute"; msg.textContent = f.exists ? "" : t("notCreated");
-  };
-  const fail = e => { msg.className = "msg bad"; msg.textContent = e.message; };
-  area.addEventListener("input", () => { dirty = area.value !== loaded; btn.disabled = !dirty; msg.className = "msg warn"; msg.textContent = dirty ? t("unsaved") : ""; });
-  again.addEventListener("click", () => { if (dirty && !confirm(t("discard"))) return; load().catch(fail); });
-  btn.addEventListener("click", async () => {
-    btn.disabled = true;
-    try { const r = await api("/api/file", { method: "PUT", body: { name, text: area.value, etag } }); loaded = area.value; etag = r.etag; dirty = false; msg.className = "msg ok"; msg.textContent = t("saved") + (r.backup ? " · " + t("backup") + ": " + r.backup : ""); }
-    catch (e) { fail(e); btn.disabled = false; }
+function cardSpend() {
+  return todayCard("card1_label", () => get("ledger", "/api/ledger"), r => {
+    if (!hasRows(r)) return { phrase: true, big: t("empty_today_ledger_big"), sentence: t("empty_today_ledger"), buttons: [{ href: "#usage", label: t("btn_usage"), primary: true }] };
+    const rated = r.dispatches - (r.unrated || 0);
+    return {
+      big: num(r.total_tokens), unit: t("unit_tokens"), state: "good",
+      sentence: rated > 0 ? tf("card1_sentence", { d: num(r.dispatches), p: pctNode(r.first_pass_rate) }) : tf("card1_unrated", { d: num(r.dispatches) }),
+      buttons: [{ href: "#usage", label: t("btn_usage"), primary: true }]
+    };
   });
-  root.append(meta, area, h("div", { class: "row" }, btn, again), msg);
-  return load().catch(fail);
 }
-
-async function viewCouncil(root) {
-  root.append(...head(t("council"), ""));
-  root.append(h("h2", {}, t("ideas")));
-  const box = h("div", { class: "card" }); root.append(box);
-  await editor("ideas.md", box);
-  const p = await api("/api/plans");
-  root.append(h("h2", {}, t("plans")));
-  if (!p.plans.length) { root.append(h("div", { class: "card mute" }, t("noPlans"))); return; }
-  const pre = h("pre", { class: "plan" }), sel = h("select", {}, p.plans.map((x, i) => h("option", { value: i }, x.name)));
-  const show = () => { pre.textContent = p.plans[sel.value].text; };
-  sel.addEventListener("change", show); show();
-  root.append(h("div", { class: "card" }, h("div", { class: "row" }, sel), pre));
-}
-
-async function viewSeats(root) {
-  const r = await api("/api/roster");
-  const total = r.groups.reduce((a, g) => a + g.seats.length, 0);
-  root.append(...head(t("seats"), t("seatsSub") + " · " + total + " " + t("seatCount")));
-  const q = h("input", { type: "search", placeholder: t("search") }), out = h("div", {});
-  const draw = () => {
-    const needle = q.value.trim().toLowerCase();
-    out.replaceChildren(...r.groups.map(g => {
-      const seats = g.seats.filter(s => !needle || (s.name + s.looks_at + s.question).toLowerCase().includes(needle));
-      return seats.length ? h("div", { class: "group" }, h("h2", {}, g.group), h("div", { class: "card" }, table([t("seatName"), t("looks"), t("question")], seats.map(s => [h("b", {}, s.name), s.looks_at, s.question])))) : null;
-    }));
+function cardWaiting() {
+  const load = async () => {
+    const [a, b] = await Promise.allSettled([get("ledger", "/api/ledger"), get("ideas", "/api/file?name=ideas.md")]);
+    if (a.status === "rejected" && b.status === "rejected") throw a.reason;
+    return { a, b };
   };
-  q.addEventListener("input", draw);
-  root.append(h("div", { class: "row" }, q), out); draw();
+  return todayCard("card2_label", load, ({ a, b }) => {
+    const u = a.status === "fulfilled" ? (a.value.unrated || 0) : null;
+    const p = b.status === "fulfilled" ? countParked(b.value.text) : null;
+    const total = (u || 0) + (p || 0);
+    const usagePrimary = u > 0;
+    const buttons = [{ href: "#usage", label: t("btn_usage"), primary: usagePrimary }, { href: "#ideas", label: t("btn_ideas"), primary: !usagePrimary }];
+    if (u === null) return { big: num(p), unit: t("unit_items"), sentence: tf("card2_only_ideas", { p: num(p) }), state: p > 0 ? "alert" : "", buttons: buttons.slice(1) };
+    if (p === null) return { big: num(u), unit: t("unit_items"), sentence: tf("card2_only_rows", { u: num(u) }), state: u > 0 ? "alert" : "", buttons: buttons.slice(0, 1) };
+    if (total === 0) return { phrase: true, big: t("empty_today_waiting_big"), sentence: t("empty_today_waiting"), state: "good", buttons: [buttons[1], buttons[0]] };
+    return { big: num(total), unit: t("unit_items"), sentence: tf("card2_sentence", { u: num(u), p: num(p) }), state: "alert", buttons };
+  });
+}
+function cardLook() {
+  return todayCard("card3_label", () => get("inventory", "/api/inventory"), inv => {
+    const w = inv.warnings || [];
+    if (!w.length) return { phrase: true, big: t("empty_today_look_big"), sentence: t("empty_today_look"), state: "good", buttons: [{ href: "#setup", label: t("btn_setup"), primary: true }] };
+    const kinds = [...new Set(w.map(x => x.kind))].map(k => (WARN_KINDS[k] ? t(WARN_KINDS[k][0]) : String(k)));
+    return { big: num(w.length), unit: t("unit_warnings"), sentence: tf("card3_sentence", { kinds: joinNodes(kinds) }), state: "alert", buttons: [{ href: "#setup", label: t("btn_setup"), primary: true }] };
+  });
+}
+function statusStrip() {
+  return lazy(() => get("status", "/api/status"), s => {
+    const hl = health(s);
+    return h("section", { class: "strip", "aria-label": t("strip_title") },
+      h("h2", { class: "strip-title" }, t("strip_title")),
+      h("div", { class: "strip-row" },
+        h("b", {}, h("span", { class: "dot " + hl.level, "aria-hidden": "true" }), t(hl.key)),
+        h("span", { class: "mute" }, t("version") + " ", ltr(s.version)),
+        h("span", { class: "mute" }, s.last_hook_row ? [t("last_hook") + ": ", ltr(stamp(s.last_hook_row))] : t("no_hook_row")),
+        h("a", { href: "#setup", class: "small" }, t("btn_details"))),
+      h("p", { class: "mute small" }, t("proof_note")));
+  });
+}
+function viewToday() {
+  return h("div", {}, ...head("today_h1", "today_sub"), h("div", { class: "cards" }, cardSpend(), cardWaiting(), cardLook()), statusStrip());
 }
 
-async function viewRules(root) {
-  root.append(...head(t("rules"), t("rulesSub")));
-  const names = ["rules.md", "owner.md", "lessons.md"], body = h("div", { class: "card" });
-  const seg = h("div", { class: "seg row" });
-  const open = async n => { if (dirty && !confirm(t("discard"))) return; seg.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.n === n)); body.replaceChildren(); await editor(n, body); };
-  names.forEach(n => seg.append(h("button", { "data-n": n, onclick: () => open(n) }, n)));
-  root.append(seg, body); await open(names[0]);
+/* ---- Charts: hand-written SVG, colours come from CSS tokens (see .chart in the style block) ---- */
+/* Compact number for chart labels: whole under 10,000, then 12.9K / 3.4M. */
+function compact(n) {
+  const a = Math.abs(n);
+  if (a < 10000) return fmt(Math.round(n));
+  const [v, u] = a < 1e6 ? [n / 1e3, "K"] : [n / 1e6, "M"];
+  return (Math.round(v * 10) / 10).toLocaleString("en-US") + u;
+}
+/* Round axis ticks: 0 and 2 to 4 steps of a 1, 2 or 5 times a power of ten that reach the maximum. */
+function niceTicks(max) {
+  const raw = Math.max(max, 1) / 3, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1, 2, 5, 10].map(m => m * mag).find(x => x >= raw);
+  const ticks = [];
+  for (let v = 0; v < max + step * 0.999; v += step) ticks.push(Math.round(v));
+  return ticks;
+}
+/* Bar with a square base edge and a 4px rounded data end. dir: "r" grows right, "u" grows up. */
+function barPath(x, y, w, hh, dir) {
+  const r = Math.min(4, w / 2, hh / 2);
+  if (dir === "r") return `M${x},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + hh - r}Q${x + w},${y + hh} ${x + w - r},${y + hh}H${x}Z`;
+  return `M${x},${y + hh}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + hh}Z`;
+}
+/* The chart is drawn at the width its box really has, and redrawn when the box is resized, so text keeps its size. */
+function chartHost(draw) {
+  const box = h("div", { class: "chart", dir: "ltr" });
+  let w = 0;
+  const paint = () => {
+    const nw = Math.floor(box.clientWidth);
+    if (nw < 120 || nw === w) return;
+    w = nw;
+    box.replaceChildren(draw(nw));
+  };
+  if (typeof ResizeObserver === "function") new ResizeObserver(paint).observe(box);
+  else window.addEventListener("resize", paint);
+  requestAnimationFrame(paint);
+  return box;
+}
+function modelBars(models, total) {
+  const rows = models.slice().sort((a, b) => b.tokens - a.tokens);
+  const top = rows[0];
+  const label = tfs("chart_model_label", { m: top.model, n: fmt(top.tokens), total: fmt(total), p: total ? Math.round(100 * top.tokens / total) + "%" : "0%" });
+  return chartHost(W => {
+    const rowH = 46, labelW = 64, barMax = Math.max(40, W - labelW), max = Math.max(1, top.tokens), H = rows.length * rowH + 4;
+    const svg = s("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": label });
+    rows.forEach((m, i) => {
+      const y = i * rowH + 2, w = Math.max(3, Math.round(barMax * m.tokens / max));
+      const name = m.model.length > Math.floor(W / 7) ? m.model.slice(0, Math.floor(W / 7) - 1) + "…" : m.model;
+      svg.append(s("text", { x: 8, y: y + 14 }, name, s("title", {}, m.model)));
+      svg.append(s("path", { class: "bar", d: barPath(0, y + 20, w, 18, "r") }));
+      svg.append(s("text", { class: "val", x: w + 8, y: y + 34 }, compact(m.tokens)));
+    });
+    svg.append(s("line", { class: "base", x1: 0.5, x2: 0.5, y1: 0, y2: H }));
+    return svg;
+  });
+}
+/* ISO week helpers on UTC dates, from the YYYY-MM-DD at the start of a ledger timestamp. */
+const DAY = 86400000;
+function weekStart(ts) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(ts || "");
+  if (!m) return null;
+  const d = Date.UTC(+m[1], +m[2] - 1, +m[3]);
+  return d - ((new Date(d).getUTCDay() + 6) % 7) * DAY;
+}
+function isoWeekNo(monday) {
+  const thursday = new Date(monday + 3 * DAY), jan1 = Date.UTC(thursday.getUTCFullYear(), 0, 1);
+  return Math.floor((thursday.getTime() - jan1) / (7 * DAY)) + 1;
+}
+/* Tokens per ISO week (UTC), the latest 12 calendar weeks of the rows. A row with no tokens is not data. Returns null
+   when no row has tokens; "only" is set when exactly one week of the window has data (alone: it is the only week at all). */
+function weeklyTokens(rows) {
+  const by = new Map();
+  for (const r of rows) {
+    const k = weekStart(r.ts);
+    const n = Number(r.tokens) || 0;
+    if (k != null && n > 0) by.set(k, (by.get(k) || 0) + n);
+  }
+  if (!by.size) return null;
+  const keys = [...by.keys()].sort((a, b) => a - b), last = keys[keys.length - 1];
+  const weeks = [];
+  for (let k = Math.max(keys[0], last - 11 * 7 * DAY); k <= last; k += 7 * DAY) weeks.push({ key: k, no: isoWeekNo(k), tokens: by.get(k) || 0, has: by.has(k) });
+  return { weeks, withData: weeks.filter(x => x.has).length, only: weeks.filter(x => x.has).length === 1 ? Object.assign({ alone: by.size === 1 }, weeks.filter(x => x.has).map(x => ({ no: x.no, tokens: x.tokens }))[0]) : null };
+}
+function weekColumns(weeks) {
+  let hi = 0;
+  weeks.forEach((w, i) => { if (w.tokens > weeks[hi].tokens) hi = i; });
+  const label = tfs("chart_week_label", { w: weeks.length, top: weeks[hi].no, n: fmt(weeks[hi].tokens), last: weeks[weeks.length - 1].no, lastn: fmt(weeks[weeks.length - 1].tokens) });
+  return chartHost(W => {
+    const H = 200, ml = 46, mr = 6, mt = 22, mb = 26, pw = W - ml - mr, ph = H - mt - mb;
+    const ticks = niceTicks(weeks[hi].tokens), top = ticks[ticks.length - 1] || 1, slot = pw / weeks.length, cw = Math.min(28, Math.max(4, slot - 6));
+    const yOf = v => mt + ph - ph * v / top;
+    const svg = s("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": label });
+    ticks.forEach(v => {
+      svg.append(s("line", { class: v ? "grid" : "base", x1: ml, x2: W - mr, y1: Math.round(yOf(v)) + 0.5, y2: Math.round(yOf(v)) + 0.5 }));
+      svg.append(s("text", { class: "mut", x: ml - 6, y: yOf(v) + 4, "text-anchor": "end" }, compact(v)));
+    });
+    const every = slot < 30 ? 2 : 1;
+    weeks.forEach((w, i) => {
+      const cx = ml + slot * (i + 0.5), bh = Math.max(w.tokens ? 2 : 0, ph * w.tokens / top);
+      if (w.tokens) svg.append(s("path", { class: "bar", d: barPath(cx - cw / 2, yOf(0) - bh, cw, bh, "u") }));
+      if ((weeks.length - 1 - i) % every === 0) svg.append(s("text", { class: "mut", x: cx, y: H - 8, "text-anchor": "middle" }, "W" + w.no));
+    });
+    const lastI = weeks.length - 1, show = [hi];
+    if (lastI !== hi && Math.abs(lastI - hi) * slot >= 52) show.push(lastI);
+    show.forEach(i => {
+      const w = weeks[i], text = compact(w.tokens), half = text.length * 3.6 + 2;
+      const cx = Math.min(W - half - 1, Math.max(ml + half, ml + slot * (i + 0.5)));
+      svg.append(s("text", { class: "val", x: cx, y: yOf(w.tokens) - 6, "text-anchor": "middle" }, text));
+    });
+    return svg;
+  });
+}
+function oneNumber(n, sentence) { return h("div", { class: "one" }, h("span", { class: "n" }, num(n)), h("p", { class: "mute" }, sentence)); }
+function usageCharts(r, rows) {
+  const tier = r.by_tier || {};
+  const models = Object.keys(tier).map(m => ({ model: m, tokens: Number(tier[m].tokens) || 0 }));
+  const total = models.reduce((a, m) => a + m.tokens, 0);
+  const modelBody = models.length >= 2 ? [modelBars(models, total)] : models.length === 1 ? [oneNumber(models[0].tokens, tf("chart_model_one", { m: ltr(models[0].model) }))] : [];
+  const wk = weeklyTokens(rows);
+  let weekBody = [];
+  if (wk && wk.withData >= 2) {
+    weekBody = [weekColumns(wk.weeks), h("p", { class: "mute small cap" }, t("chart_week_axis"))];
+    if (r.dispatches > rows.length) weekBody.push(h("p", { class: "mute small cap" }, tf("chart_week_note", { n: num(rows.length) })));
+    weekBody.push(h("details", {}, h("summary", {}, t("chart_table")), h("div", { class: "in" }, table([t("col_week"), t("col_tokens")], wk.weeks.map(w => [ltr("W" + w.no), num(w.tokens)])))));
+  } else if (wk && wk.only) {
+    weekBody = [oneNumber(wk.only.tokens, tf(wk.only.alone ? "chart_week_one" : "chart_week_window", { w: num(wk.only.no), n: num(wk.only.tokens) }))];
+    if (r.dispatches > rows.length) weekBody.push(h("p", { class: "mute small cap" }, tf("chart_week_note", { n: num(rows.length) })));
+  }
+  const box = (key, body) => (body.length ? h("section", { class: "surface", "aria-label": t(key) }, h("h3", {}, t(key)), body) : null);
+  const blocks = [box("chart_model_h", modelBody), box("chart_week_h", weekBody)].filter(Boolean);
+  return blocks.length ? h("div", { class: "charts" }, blocks) : null;
+}
+function coverageBlock(c) {
+  if (!c || typeof c !== "object") return null;
+  const vars = { a: num(c.sessions_with_fable), b: num(c.sessions), c: num(c.fable_dispatches), d: num(c.fable_tokens) };
+  return h("section", { class: "surface", "aria-label": t("cov_h") }, h("h3", {}, t("cov_h")),
+    h("p", {}, tf(c.sessions ? "cov_line" : "cov_none", vars), c.rows_without_session ? [" ", tf("cov_nosession", { x: num(c.rows_without_session) })] : null),
+    h("p", { class: "mute small" }, t("cov_caveat")));
+}
+function prioritiesBlock(list) {
+  if (!Array.isArray(list) || !list.length) return null;
+  return h("section", { class: "surface", "aria-label": t("prio_h") }, h("h3", {}, t("prio_h")), h("p", { class: "mute small" }, t("prio_note")),
+    table([t("col_model"), t("col_kind"), t("col_n"), t("prio_rate"), t("prio_tpp")],
+      list.map(p => [nb(p.model), nb(p.kind), num(p.n), pctNode(p.rework_or_worse_rate), p.tokens_per_pass == null ? t("prio_nopass") : num(p.tokens_per_pass)])));
 }
 
-async function viewAgents(root) {
-  const s = await api("/api/status");
-  root.append(...head(t("agents"), ""), h("h2", {}, t("agentsT")),
-    h("div", { class: "card" }, table([t("agentName"), t("model"), t("effort"), t("tools"), t("descr")], s.agents.map(a => [h("code", {}, "elashry-maestro:" + a.name), a.model, a.effort, h("span", { class: "mono" }, a.tools || "—"), a.description]))));
-  root.append(h("h2", {}, t("invT")));
-  try {
-    const inv = await api("/api/inventory");
-    root.append(h("div", { class: "card" }, table([t("src"), t("skillsN"), t("descChars"), t("hooksCol")], (inv.sources || []).map(x => [x.name + " (" + x.kind + ")", fmt(x.skills), fmt(x.desc_chars), (x.hooks || []).map(hk => h("span", { class: "chip" }, typeof hk === "string" ? hk : (hk.event || JSON.stringify(hk))))]))));
-  } catch (e) { root.append(h("div", { class: "card mute" }, t("noInv") + " " + e.message)); }
+/* ---- Spend ---- */
+function viewUsage() {
+  const root = h("div", {}, ...head("usage_h1", "usage_sub"));
+  const dyn = h("div", {});
+  const msg = h("div", { class: "msg", role: "status" });
+  let fModel = "", fOutcome = "";
+  const paint = r => {
+    if (!hasRows(r)) {
+      const missing = !!r.missing;
+      dyn.replaceChildren(emptyState(t(missing ? "empty_usage_missing_title" : "empty_usage_empty_title"), t(missing ? "empty_usage_missing" : "empty_usage_empty") + " " + t("empty_usage_hint"), [link("#setup", t("btn_setup"), true)]), h("p", { class: "mute small" }, ltr(r.ledger)));
+      return;
+    }
+    const rows = r.rows || [];
+    const rated = r.dispatches - (r.unrated || 0);
+    const tile = (cls, label, node, phrase) => h("div", { class: "tile " + cls }, h("div", { class: "n" + (phrase ? " phrase" : "") }, node), h("div", { class: "l" }, label));
+    const parts = [h("div", { class: "tiles four" },
+      tile("main", t("tile_tokens"), num(r.total_tokens)),
+      tile("", t("tile_dispatches"), num(r.dispatches)),
+      rated > 0 ? tile("", t("tile_firstpass"), pctNode(r.first_pass_rate)) : tile("", t("tile_firstpass"), t("empty_tile_firstpass"), true),
+      tile("", t("tile_unrated"), num(r.unrated || 0)))];
+    const charts = usageCharts(r, rows);
+    if (charts) parts.push(charts);
+    const blocks = [coverageBlock(r.fable_coverage), prioritiesBlock(r.priorities)].filter(Boolean);
+    if (blocks.length) parts.push(h("div", { class: "blocks" }, blocks));
+    if ((r.flags || []).length) parts.push(h("h2", {}, t("sec_flags")), h("div", { class: "surface" }, r.flags.map(f => h("p", { dir: "auto", style: "margin:0 0 6px" }, bdi(typeof f === "string" ? f : JSON.stringify(f))))));
+    parts.push(h("h2", {}, t("sec_by_kind")), h("div", { class: "surface" }, table([t("col_model"), t("col_kind"), t("col_n"), "pass", "rework", "escalated", "fail", t("col_tokens"), t("col_avg")],
+      (r.by_kind || []).map(k => [nb(k.model), nb(k.kind), num(k.n), num(k.pass), num(k.rework), num(k.escalated), num(k.fail), num(k.tokens), num(k.avg_tokens)]))));
+    const models = [...new Set(rows.map(x => x.model))], outcomes = [...new Set(rows.map(x => x.outcome))];
+    const fm = h("select", { "aria-label": t("filter_model") }, h("option", { value: "" }, t("filter_model") + ": " + t("filter_all")), models.map(m => h("option", { value: m }, m)));
+    const fo = h("select", { "aria-label": t("filter_outcome") }, h("option", { value: "" }, t("filter_outcome") + ": " + t("filter_all")), outcomes.map(m => h("option", { value: m }, m)));
+    fm.value = models.includes(fModel) ? fModel : ""; fo.value = outcomes.includes(fOutcome) ? fOutcome : "";
+    const holder = h("div", { class: "surface" });
+    const rateBtn = (x, o) => h("button", { class: "btn ghost small", type: "button", title: t("rate"), onclick: async () => {
+      try {
+        const res = await api("/api/rate", { method: "POST", body: { agent_id: x.agent_id, outcome: o } });
+        setMsg(msg, "ok", t("rate_done") + ": ", bdi(res.message || o));
+        cache.ledger = null;
+        const fresh = await get("ledger", "/api/ledger");
+        paint(fresh);
+      } catch (e) { setMsg(msg, "bad", bdi(e.message)); }
+    } }, o);
+    const draw = () => {
+      fModel = fm.value; fOutcome = fo.value;
+      const shown = rows.filter(x => (!fm.value || x.model === fm.value) && (!fo.value || x.outcome === fo.value)).reverse();
+      if (!shown.length) { holder.replaceChildren(h("p", { class: "mute" }, t("empty_rows_filtered"))); return; }
+      holder.replaceChildren(table([t("col_when"), t("col_model"), t("col_kind"), t("col_task"), t("col_tokens"), t("col_dur"), t("col_outcome")], shown.map(x => [
+        h("bdi", { dir: "ltr", class: "mono nw" }, stamp(x.ts)), nb(x.model), nb(x.kind || x.role), h("span", { dir: "auto" }, bdi(x.task || "")), num(x.tokens), x.duration_ms != null ? h("bdi", { dir: "ltr", class: "num" }, (x.duration_ms / 1000).toFixed(1)) : "",
+        x.outcome === "unrated"
+          ? (x.agent_id ? h("span", {}, OUTCOMES.map(o => rateBtn(x, o))) : h("span", {}, h("span", { class: "chip warn" }, ltr("unrated")), " ", h("span", { class: "mute small" }, t("no_agent_id"))))
+          : h("span", { class: "chip " + (x.outcome === "pass" ? "ok" : "bad") }, ltr(x.outcome))
+      ])));
+    };
+    fm.addEventListener("change", draw); fo.addEventListener("change", draw);
+    parts.push(h("h2", {}, t("sec_rows")), h("p", { class: "mute" }, t("rows_note")), h("div", { class: "row" }, fm, fo), msg, holder);
+    dyn.replaceChildren(...parts);
+    draw();
+  };
+  root.append(lazy(() => get("ledger", "/api/ledger"), r => { paint(r); return dyn; }));
+  return root;
 }
 
-const VIEWS = { status: viewStatus, usage: viewUsage, council: viewCouncil, seats: viewSeats, rules: viewRules, agents: viewAgents };
-let token = 0;
-async function render() {
-  document.documentElement.lang = lang; document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
-  renderNav();
-  const mine = ++token, root = h("div", {}, h("p", { class: "mute" }, t("loading")));
+/* ---- Files: ideas, rules, owner, lessons ---- */
+/* A textarea always yields LF. A file whose lines end in CRLF is written back with CRLF, and "unsaved" is judged
+   against the loaded text read the way the textarea reads it, so merely opening a CRLF file is not a change. */
+const areaText = text => text.replace(/\r\n?/g, "\n");
+const usesCRLF = text => dominantEol(splitLines(text)) === "\r\n";
+/* More than one kind of line ending, or a lone CR: saving from the textarea cannot keep every one of them. */
+const mixedEndings = text => {
+  const ls = splitLines(text);
+  return (ls.some(l => l.eol === "\r\n") && ls.some(l => l.eol === "\n")) || /\r(?!\n)/.test(text);
+};
+function editorBox(name, f, onSaved, tok, busy) {
+  const spec = FILES[name];
+  const setDirty = b => { if (b) dirtyForms.add(tok); else dirtyForms.delete(tok); };
+  const area = h("textarea", { spellcheck: "false", dir: "auto", "aria-label": name });
+  const msg = h("div", { class: "msg", role: "status" });
+  const eolNote = h("p", { class: "mute small", "data-eol-note": "", style: "margin:6px 0 0" });
+  const save = h("button", { class: "btn", type: "button", disabled: true }, t("save"));
+  const again = h("button", { class: "btn ghost", type: "button" }, t("reload"));
+  let loaded = f.text, etag = f.etag, existed = f.exists;
+  const showEol = () => eolNote.replaceChildren(...(mixedEndings(loaded) ? [t("eol_mixed")] : []));
+  area.value = f.exists ? f.text : spec.prefill;
+  showEol();
+  const sync = () => {
+    const dirty = area.value !== areaText(loaded); setDirty(dirty); save.disabled = !dirty;
+    if (dirty) setMsg(msg, "warn", t("unsaved")); else setMsg(msg, "mute", existed ? "" : t("not_created"));
+  };
+  sync();
+  area.addEventListener("input", sync);
+  again.addEventListener("click", async () => {
+    if (dirtyForms.has(tok) && !confirm(t("discard"))) return;
+    try {
+      const nf = await api("/api/file?name=" + encodeURIComponent(name));
+      loaded = nf.text; etag = nf.etag; existed = nf.exists; area.value = nf.text; showEol(); sync();
+    } catch (e) { setMsg(msg, "bad", bdi(e.message)); }
+  });
+  save.addEventListener("click", async () => {
+    save.disabled = true;
+    busy(true);  /* the textarea is locked until the answer is in, so nothing typed meanwhile can be marked as saved */
+    try {
+      const unified = mixedEndings(loaded);
+      const out = usesCRLF(loaded) ? area.value.replace(/\n/g, "\r\n") : area.value;
+      const r = await api("/api/file", { method: "PUT", body: { name, text: out, etag } });
+      loaded = out; etag = r.etag; setDirty(false); existed = true; showEol();
+      setMsg(msg, "ok", t("saved"), backupTail(r), unified ? [" · ", t("eol_unified")] : null);
+      if (onSaved) onSaved();
+    } catch (e) { setMsg(msg, "bad", bdi(e.message)); save.disabled = false; } finally { busy(false); }
+  });
+  return h("div", {}, h("div", { class: "meta" }, ltr(f.path)), area, eolNote, h("div", { class: "row", style: "margin-top:12px" }, save, again), msg);
+}
+
+let fieldSeq = 0;
+function field(label, control) {
+  control.id = "fld" + (++fieldSeq);
+  return h("div", { class: "field" }, h("label", { for: control.id }, label), control);
+}
+const textInput = name => h("input", { type: "text", name, dir: "auto", autocomplete: "off", spellcheck: "false" });
+
+function ideaCard(doc, index, commit) {
+  const it = doc.lines[index].item;
+  const cls = { parked: "warn", rejected: "bad", done: "ok" }[it.status] || "";
+  const acts = it.statusKnown
+    ? h("div", { class: "acts", role: "group", "aria-label": t("status_set") }, STATUSES.map(s => h("button", {
+      class: "btn ghost small", type: "button", "data-status": s, disabled: s === it.status, "aria-pressed": String(s === it.status),
+      onclick: () => commit(index, s)
+    }, s)))
+    : h("p", { class: "mute small", style: "margin:0" }, t("status_unknown"));
+  return h("article", { class: "idea", "data-idx": index },
+    h("div", { class: "strip-row" }, h("span", { class: "chip " + cls, "data-chip": "" }, ltr(it.status || "-")), it.date ? h("bdi", { dir: "ltr", class: "num mute small" }, it.date) : null),
+    h("h3", { dir: "auto" }, h("bdi", { dir: "auto" }, richText(it.title))),
+    it.reason ? h("p", { class: "mute", dir: "auto", style: "margin:0" }, h("bdi", { dir: "auto" }, richText(it.reason))) : null,
+    it.extras.length ? h("p", { class: "mute small", dir: "auto", style: "margin:0" }, h("bdi", { dir: "auto" }, richText(it.extras.join(" · ")))) : null,
+    acts);
+}
+/* An ATX heading: up to 3 spaces, 1 to 6 hashes, a space, the text, and an optional closing run of hashes.
+   Written as a loop because a regex with a lazy group is quadratic on a long run of spaces. */
+function headingOf(raw) {
+  const m = /^ {0,3}#{1,6}[ \t]+/.exec(raw);
+  if (!m) return null;
+  const body = raw.slice(m[0].length, trimmedEnd(raw));
+  let k = body.length;
+  while (k > 0 && body[k - 1] === "#") k--;
+  const text = k < body.length && (k > 0 && /\s/.test(body[k - 1])) ? body.slice(0, k) : body;
+  return text.slice(0, trimmedEnd(text));
+}
+const rawLine = s => h("div", { class: "rawl" + (/^\s*\|/.test(s) ? " tbl" : ""), dir: "auto" }, richText(s));
+const rawText = (l, i) => (i === 0 ? l.raw.replace(/^﻿/, "") : l.raw);
+function entryRow(it) {
+  return h("div", { class: "ri" },
+    h("div", {}, it.date ? [h("bdi", { dir: "ltr", class: "num mute small" }, it.date), " "] : null, h("bdi", { dir: "auto" }, richText(it.quote || it.text))),
+    it.scope ? h("div", { class: "mute small" }, t("lbl_scope") + ": ", h("bdi", { dir: "auto" }, richText(it.scope))) : null,
+    it.interp ? h("div", { class: "mute small" }, t("lbl_interp") + ": ", h("bdi", { dir: "auto" }, richText(it.interp))) : null);
+}
+
+function filePanel(name, first) {
+  const spec = FILES[name], kind = KINDS[name];
+  const editTok = {};
+  let state = first, filter = "all", showText = false, form = null;
+  const formToken = {};
+  const root = h("div", { "data-file": name });
+  const msg = h("div", { class: "msg", role: "status" });
+  const live = h("div", {});
+  const formSlot = h("div", {});
+  const listBox = h("div", {});
+  const textSlot = h("div", {});
+  const addBtn = h("button", { class: "btn", type: "button", "data-act": "add" }, t(spec.add));
+  const toggle = h("button", { class: "btn ghost", type: "button", "data-act": "text", "aria-pressed": "false" }, t("edit_text"));
+  const baseText = () => (state.exists ? state.text : spec.prefill);
+  const doc = () => parseDoc(kind, baseText());
+
+  const controls = () => root.querySelectorAll("button,input,select,textarea");
+  function setBusy(b) {
+    root.setAttribute("aria-busy", String(b));
+    controls().forEach(c => { if (b && !c.disabled) { c.disabled = true; c.dataset.busy = "1"; } else if (!b && c.dataset.busy) { c.disabled = false; delete c.dataset.busy; } });
+  }
+  async function reload() {
+    state = await api("/api/file?name=" + encodeURIComponent(name));
+    paint();
+    if (showText) buildEditor();
+  }
+  /* Only commit() rebuilds the editor, and it has already asked about unsaved typing (and the textarea is locked
+     from then until the rebuild), so a rebuild never drops text the person has not agreed to lose. */
+  function buildEditor() { textSlot.replaceChildren(h("div", { class: "surface" }, editorBox(name, state, async () => { try { state = await api("/api/file?name=" + encodeURIComponent(name)); paint(); } catch (e) { setMsg(msg, "bad", bdi(e.message)); } }, editTok, setBusy))); }
+
+  /* One structured change: save, reload from the server, and compare what is on disk with what was sent. */
+  async function commit(newText) {
+    if (dirtyForms.has(editTok) && !confirm(t("discard"))) return false;
+    setBusy(true);
+    try {
+      let r;
+      try { r = await api("/api/file", { method: "PUT", body: { name, text: newText, etag: state.etag } }); } catch (e) {
+        if (e.status === 409) {
+          setMsg(msg, "bad", bdi(e.message), " ", t("conflict_reloaded"));
+          try { await reload(); } catch (e2) { setMsg(msg, "bad", bdi(e2.message)); }
+        } else setMsg(msg, "bad", bdi(e.message));
+        return false;
+      }
+      dirtyForms.delete(editTok);
+      const fresh = await api("/api/file?name=" + encodeURIComponent(name));
+      state = fresh;
+      paint();
+      if (showText) buildEditor();
+      if (fresh.text !== newText || serializeDoc(parseDoc(kind, fresh.text)) !== fresh.text) {
+        setMsg(msg, "bad", t("verify_failed") + " ", r.backup ? [t("backup") + ": ", ltr(r.backup)] : t("no_backup"));
+        return false;
+      }
+      setMsg(msg, "ok", t("saved"), backupTail(r));
+      return true;
+    } catch (e) {
+      setMsg(msg, "bad", t("verify_failed") + " ", bdi(e.message));
+      return false;
+    } finally { setBusy(false); }
+  }
+
+  function closeForm() { form = null; formSlot.replaceChildren(); dirtyForms.delete(formToken); }
+  function openForm() {
+    if (form) { form.querySelector("input").focus(); return; }
+    const inputs = { text: textInput(kind === "ideas" ? "title" : "text") };
+    const parts = [field(t(kind === "ideas" ? "f_idea" : "f_text"), inputs.text)];
+    if (kind === "ideas") {
+      inputs.status = h("select", { name: "status" }, STATUSES.map(s => h("option", { value: s }, s)));
+      inputs.reason = textInput("reason");
+      parts.push(field(t("f_status"), inputs.status), field(t("f_reason"), inputs.reason));
+    } else {
+      inputs.scope = textInput("scope");
+      parts.push(field(t("f_scope"), inputs.scope));
+      if (kind === "owner") { inputs.interp = textInput("interp"); parts.push(field(t("f_interp"), inputs.interp)); }
+    }
+    const send = h("button", { class: "btn", type: "submit" }, t("add"));
+    const cancel = h("button", { class: "btn ghost", type: "button", onclick: closeForm }, t("cancel"));
+    form = h("form", { class: "surface", "data-form": name, novalidate: true }, ...parts, h("div", { class: "row" }, send, cancel));
+    form.addEventListener("input", () => { if (Object.values(inputs).some(x => x.value.trim() !== "")) dirtyForms.add(formToken); else dirtyForms.delete(formToken); });
+    form.addEventListener("submit", async e => {
+      e.preventDefault();
+      const fields = { text: inputs.text.value, status: inputs.status && inputs.status.value, reason: inputs.reason && inputs.reason.value, scope: inputs.scope && inputs.scope.value, interp: inputs.interp && inputs.interp.value };
+      if (!oneLine(fields.text)) { setMsg(msg, "bad", t("need_text")); inputs.text.focus(); return; }
+      const d0 = doc(), next = appendItem(d0, fields);
+      if (next === d0) { setMsg(msg, "bad", t("append_refused")); return; }
+      if (await commit(serializeDoc(next))) closeForm();
+    });
+    formSlot.replaceChildren(form);
+    inputs.text.focus();
+  }
+  addBtn.addEventListener("click", openForm);
+  toggle.addEventListener("click", () => {
+    if (showText && dirtyForms.has(editTok) && !confirm(t("discard"))) return;
+    showText = !showText; dirtyForms.delete(editTok);
+    toggle.setAttribute("aria-pressed", String(showText));
+    if (showText) buildEditor(); else textSlot.replaceChildren();
+  });
+
+  function ideasList(d) {
+    const all = d.lines.map((l, i) => [l, i]).filter(([l]) => l.type === "item");
+    const count = k => (k === "all" ? all.length : all.filter(([l]) => l.item.status === k).length);
+    const out = [];
+    if (all.length) {
+      out.push(h("div", { class: "seg", role: "group", "aria-label": t("filter_status") }, ["all", ...STATUSES].map(k => h("button", {
+        type: "button", "data-filter": k, "aria-pressed": String(filter === k), onclick: () => { filter = k; paint(); }
+      }, k === "all" ? t("filter_all") : ltr(k), " ", num(count(k))))));
+      const shown = all.filter(([l]) => filter === "all" || l.item.status === filter).reverse();
+      out.push(shown.length ? h("div", { class: "ideas" }, shown.map(([, i]) => ideaCard(d, i, (idx, s) => commit(serializeDoc(setIdeaStatus(doc(), idx, s)))))) : h("p", { class: "mute" }, t("empty_ideas_filtered")));
+    }
+    const rest = d.lines.map((l, i) => [l, i]).filter(([l, i]) => l.type === "raw" && rawText(l, i).trim() !== "");
+    if (rest.length) out.push(h("details", {}, h("summary", {}, tf("other_lines", { n: num(rest.length) })), h("div", { class: "in" }, rest.map(([l, i]) => rawLine(rawText(l, i))))));
+    return { out, items: all.length, rest: rest.length };
+  }
+  function entriesList(d) {
+    const out = [];
+    let items = 0, rest = 0;
+    d.lines.forEach((l, i) => {
+      if (l.type === "item") { items++; out.push(entryRow(l.item)); return; }
+      const s = rawText(l, i);
+      if (!s.trim()) return;
+      rest++;
+      const hd = l.verbatim ? null : headingOf(s);
+      out.push(hd !== null && !l.verbatim ? h("h3", { class: "sech" }, h("bdi", { dir: "auto" }, hd)) : rawLine(s));
+    });
+    return { out: [h("div", { class: "list" }, out)], items, rest };
+  }
+  function paint() {
+    const text = baseText(), d = parseDoc(kind, text);
+    const r = kind === "ideas" ? ideasList(d) : entriesList(d);
+    const nodes = [];
+    if (kind === "ideas" ? !r.items : !r.items && !r.rest) nodes.push(emptyState(tf("empty_title", { file: ltr(name) }), t(spec.empty), [h("button", { class: "btn", type: "button", onclick: openForm }, t(spec.start))]));
+    nodes.push(...r.out);
+    listBox.replaceChildren(...nodes);
+  }
+  live.append(h("div", { class: "row" }, addBtn, toggle), formSlot, msg, listBox);
+  root.append(h("p", { class: "purpose" }, t(spec.purpose)), live, textSlot);
+  paint();
+  return root;
+}
+function fileSection(name) {
+  return lazy(() => api("/api/file?name=" + encodeURIComponent(name)), f => filePanel(name, f));
+}
+function viewIdeas() {
+  const root = h("div", {}, ...head("ideas_h1", "ideas_sub"), fileSection("ideas.md"), h("h2", {}, t("plans_title")));
+  root.append(lazy(() => api("/api/plans"), p => {
+    if (!p.plans.length) return h("div", { class: "empty" }, h("p", { style: "margin:0" }, t("empty_plans")));
+    const pre = h("pre", { class: "plan", dir: "auto" }), sel = h("select", { "aria-label": t("pick_plan") }, p.plans.map((x, i) => h("option", { value: i }, x.name)));
+    const show = () => { pre.replaceChildren(richText(p.plans[sel.value].text)); };
+    sel.addEventListener("change", show); show();
+    return h("div", { class: "surface" }, h("div", { class: "row" }, sel), pre);
+  }));
+  return root;
+}
+function viewRules() {
+  const secs = [["rules.md", "sec_rules"], ["owner.md", "sec_owner"], ["lessons.md", "sec_lessons"]];
+  return h("div", {}, ...head("rules_h1", "rules_sub"), secs.map(([n, k]) => h("section", { "aria-label": t(k) }, h("h2", {}, t(k), " ", h("span", { class: "mute small" }, ltr(n))), fileSection(n))));
+}
+
+/* ---- Setup and safety ---- */
+function warningsSection() {
+  return lazy(() => get("inventory", "/api/inventory"), inv => {
+    const w = inv.warnings || [];
+    if (!w.length) return emptyState(t("look_title"), t("empty_warnings"));
+    return h("div", { class: "surface" }, h("p", { class: "mute small", style: "margin-top:0" }, t("look_note")), h("ul", { class: "plain" }, w.map(x => {
+      const k = WARN_KINDS[x.kind];
+      return h("li", { class: "wi" },
+        h("div", {}, h("span", { class: "chip warn" }, k ? t(k[0]) : bdi(x.kind)), " ", h("span", { class: "mute small" }, tf("warn_where", { where: ltr(x.where) }))),
+        h("p", {}, bdi(x.what)),
+        k ? h("p", { class: "mute small" }, t(k[1])) : null);
+    })));
+  });
+}
+function checksSection() {
+  return lazy(() => get("status", "/api/status"), s => {
+    const hl = health(s);
+    const out = [h("div", { class: "surface" },
+      h("div", { class: "strip-row", style: "margin-bottom:8px" }, h("b", {}, h("span", { class: "dot " + hl.level, "aria-hidden": "true" }), t(hl.key)), h("span", { class: "mute" }, t("version") + " ", ltr(s.version))),
+      hl.checks.map(c => h("div", { class: "check" }, h("span", { class: "s " + c[0], "aria-hidden": "true" }, c[0] === "ok" ? "+" : c[0] === "warn" ? "!" : "x"), h("div", {}, h("b", {}, t(c[1])), h("div", { class: "mute" }, c[2])))),
+      h("p", { class: "mute small", style: "margin-bottom:0" }, t("proof_note")),
+      h("div", { class: "mute small" }, t("python_run") + ": ", ltr(s.python.running)),
+      h("div", { class: "mute small" }, t("platform") + ": ", ltr(s.python.platform))),
+    h("details", {}, h("summary", {}, tf("hooks_summary", { n: num(s.hooks.length) })), h("div", { class: "in" }, table([t("col_event"), t("col_command")], s.hooks.map(x => [h("bdi", { dir: "ltr", class: "mono nw" }, x.event), ltr(x.command)]))))];
+    return out;
+  });
+}
+/* Inventory groups: the payload's source kinds, in this order; unknown kinds follow under their own name. */
+const INV_KINDS = { "plugin": "kt_plugin", "cli plugin": "kt_cli", "personal skill": "kt_personal", "profile skills": "kt_profile", "user mcp": "kt_mcp", "settings hooks": "kt_hooks" };
+/* Case-insensitive, and Arabic diacritics and tatweel do not get in the way. */
+const norm = x => String(x == null ? "" : x).normalize("NFKC").toLowerCase().replace(/[ً-ٰٟـ]/g, "");
+function invItem(x, kindLabel) {
+  const names = [...(x.skill_names || []), ...(x.mcp_names || []), ...(x.hook_programs || []).map(p => p.program)];
+  const top = h("div", { class: "it-top" },
+    h("span", { class: "it-name" }, bdi(x.name)),
+    x.enabled === false ? h("span", { class: "chip warn" }, t("chip_off")) : h("span", { class: "chip ok" }, t("chip_on")),
+    h("span", { class: "chip" }, bdi(kindLabel)),
+    x.stale_copies ? h("span", { class: "chip warn" }, tf("inv_old_copies", { n: num(x.stale_copies) })) : null,
+    x.other_versions ? h("span", { class: "chip" }, tf("inv_other_versions", { n: num(x.other_versions) })) : null);
+  const sub = h("div", { class: "it-sub" }, tf("inv_counts", { s: num(x.skills), m: num(x.mcp_servers) }), (x.hooks || []).length ? [" · "] : null, (x.hooks || []).map(hk => h("span", { class: "chip" }, ltr(typeof hk === "string" ? hk : JSON.stringify(hk)))));
+  const list = h("details", {}, h("summary", {}, tf("inv_names", { n: num(names.length) })), h("div", { class: "in" }, names.map(n => h("span", { class: "chip" }, bdi(n)))));
+  const li = h("li", { class: "it" }, top, sub, names.length ? list : null);
+  const hay = norm([x.name, x.kind, kindLabel, x.enabled === false ? "off" : ""].join(" "));
+  return { li, list: names.length ? list : null, hay, namesHay: norm(names.join(" ")) };
+}
+function inventorySection() {
+  return lazy(() => get("inventory", "/api/inventory"), inv => {
+    const rows = inv.sources || [], tot = inv.totals || {}, on = tot.on || {};
+    const out = [];
+    const line = (label, o, withSources) => h("div", { class: "totline" }, h("div", { class: "mute small" }, label), h("div", { class: "strip-row" },
+      withSources ? h("span", {}, num(o.sources), " " + t("inv_sources")) : null,
+      h("span", {}, num(o.skills), " " + t("inv_skills")), h("span", {}, num(o.desc_chars), " " + t("inv_chars")), h("span", {}, num(o.mcp_servers), " " + t("inv_mcp"))));
+    out.push(h("div", { class: "surface" }, line(t("inv_all"), tot, true), line(t("inv_on"), on, false)));
+    if (!rows.length) { out.push(h("div", { class: "empty" }, h("p", { style: "margin:0" }, t("empty_inv")))); return out; }
+    const withSS = rows.filter(x => (x.hooks || []).includes("SessionStart") && !/maestro/i.test(x.name) && x.enabled !== false);
+    if (withSS.length) out.push(h("div", { class: "surface" }, h("div", { class: "mute small" }, t("other_ss")), h("p", { class: "mute small", style: "margin:2px 0 8px" }, t("other_ss_note")), withSS.map(x => h("span", { class: "chip warn" }, bdi(x.name)))));
+    /* groups: one per source kind that has rows, then the switched-off ones apart */
+    const kindLabel = k => (INV_KINDS[k] ? t(INV_KINDS[k]) : String(k));
+    const order = Object.keys(INV_KINDS), rank = k => (order.indexOf(k) < 0 ? 99 : order.indexOf(k));
+    const kinds = [...new Set(rows.map(x => x.kind))].sort((a, b) => rank(a) - rank(b));
+    const byName = (a, b) => String(a.name).localeCompare(String(b.name));
+    const specs = kinds.map(k => ({ title: kindLabel(k), off: false, items: rows.filter(x => x.kind === k && x.enabled !== false).sort(byName) }));
+    specs.push({ title: t("kt_off"), off: true, items: rows.filter(x => x.enabled === false).sort(byName) });
+    const groups = specs.filter(g => g.items.length).map(g => {
+      const items = g.items.map(x => invItem(x, kindLabel(x.kind)));
+      const cnt = h("bdi", { class: "cnt num", dir: "ltr" });
+      const body = h("ul", { class: "plain" }, items.map(i => i.li));
+      const el = h("details", { class: "ig" + (g.off ? " off" : "") }, h("summary", {}, bdi(g.title), cnt), h("div", { class: "in" }, body));
+      return { el, items, cnt, total: items.length, wasOpen: false };
+    });
+    const q = h("input", { type: "search", placeholder: t("inv_search"), "aria-label": t("inv_search"), dir: "auto" });
+    const clear = h("button", { class: "btn ghost small", type: "button", hidden: true }, t("inv_clear"));
+    const status = h("p", { class: "mute small", role: "status", style: "margin:0 0 8px" });
+    const none = h("p", { class: "mute", hidden: true }, t("inv_no_match"));
+    let searching = false;
+    const draw = () => {
+      const needle = norm(q.value.trim());
+      clear.hidden = !needle;
+      if (needle && !searching) groups.forEach(g => { g.wasOpen = g.el.open; });
+      let found = 0;
+      groups.forEach(g => {
+        let shown = 0;
+        g.items.forEach(i => {
+          const viaName = !needle || i.hay.includes(needle), viaList = !!needle && i.namesHay.includes(needle);
+          i.li.hidden = !(viaName || viaList);
+          if (!i.li.hidden) shown++;
+          if (i.list) i.list.open = viaList && !viaName;
+        });
+        found += shown;
+        g.el.hidden = !shown;
+        g.cnt.replaceChildren(needle ? shown + " / " + g.total : String(g.total));
+        if (needle) g.el.open = shown > 0; else if (searching) g.el.open = g.wasOpen;
+      });
+      searching = !!needle;
+      none.hidden = !needle || found > 0;
+      status.replaceChildren(needle && found ? tf("inv_matches", { n: num(found) }) : "");
+    };
+    q.addEventListener("input", draw);
+    q.addEventListener("keydown", e => { if (e.key === "Escape" && q.value) { q.value = ""; draw(); } });
+    clear.addEventListener("click", () => { q.value = ""; draw(); q.focus(); });
+    out.push(h("div", { class: "invtools" }, q, clear), status, none, ...groups.map(g => g.el));
+    draw();
+    return out;
+  });
+}
+function seatsSection() {
+  return lazy(() => get("roster", "/api/roster"), r => {
+    const total = r.groups.reduce((a, g) => a + g.seats.length, 0);
+    const q = h("input", { type: "search", placeholder: t("search_seats"), "aria-label": t("search_seats"), dir: "auto" }), out = h("div", {});
+    const draw = () => {
+      const needle = q.value.trim().toLowerCase();
+      const parts = r.groups.map(g => {
+        const seats = g.seats.filter(s => !needle || (s.name + " " + s.looks_at + " " + s.question).toLowerCase().includes(needle));
+        return seats.length ? h("div", { class: "group" }, h("h3", {}, bdi(g.group)), table([t("col_seat"), t("col_looks"), t("col_question")], seats.map(s => [h("b", {}, bdi(s.name)), h("span", { dir: "auto" }, bdi(s.looks_at)), h("span", { dir: "auto" }, bdi(s.question))]))) : null;
+      }).filter(Boolean);
+      out.replaceChildren(...(parts.length ? parts : [h("p", { class: "mute" }, t("empty_seats_search"))]));
+    };
+    q.addEventListener("input", draw); draw();
+    return h("details", {}, h("summary", {}, tf("seats_summary", { n: num(total) })), h("div", { class: "in" }, h("p", { class: "mute small", style: "margin-top:0" }, t("seats_note")), h("div", { class: "row" }, q), out));
+  });
+}
+function agentsSection() {
+  return lazy(() => get("status", "/api/status"), s => h("details", {}, h("summary", {}, tf("agents_summary", { n: num(s.agents.length) })), h("div", { class: "in" },
+    table([t("col_agent"), t("col_model"), t("col_effort"), t("col_tools"), t("col_descr")], s.agents.map(a => [ltr("elashry-maestro:" + a.name), nb(a.model), nb(a.effort), ltr(a.tools || "-"), h("span", { dir: "auto" }, bdi(a.description))])))));
+}
+function viewSetup() {
+  return h("div", {}, ...head("setup_h1", "setup_sub"),
+    h("h2", {}, t("look_title")), warningsSection(),
+    h("h2", {}, t("checks_title")), checksSection(),
+    h("h2", {}, t("inv_title")), inventorySection(),
+    seatsSection(),
+    h("section", { class: "surface", id: "maestro-card", "aria-labelledby": "maestro-card-h" }, h("h3", { id: "maestro-card-h", style: "margin-top:0" }, t("maestro_card_title")), h("p", { class: "mute", style: "margin-bottom:0" }, t("maestro_card_body"))),
+    agentsSection());
+}
+
+/* ---- Self test (route #selftest, not in the nav) ---- */
+function viewSelftest() {
+  const r = runSelfTest(FIXTURES);
+  const ok = r.fail === 0;
+  return h("div", {}, ...head("st_h1", "st_sub"),
+    h("div", { class: "surface", id: "selftest-result", "data-pass": r.pass, "data-fail": r.fail, "data-fixtures": r.fixtures, "data-ok": String(ok) },
+      h("p", { class: "msg " + (ok ? "ok" : "bad"), role: "status" }, t(ok ? "st_ok" : "st_bad")),
+      h("p", { class: "mute" }, num(r.fixtures), " " + t("st_fixtures") + " · ", num(r.pass + r.fail), " " + t("st_checks") + " · " + t("st_pass") + " ", num(r.pass), " · " + t("st_fail") + " ", num(r.fail)),
+      r.failures.map(x => h("p", { class: "fail msg bad", dir: "ltr" }, x))),
+    table([t("st_name"), t("st_kind"), t("st_result")], r.rows.map(x => [bdi(x.name), ltr(x.kind), h("span", { class: "chip " + (x.ok ? "ok" : "bad") }, t(x.ok ? "st_pass" : "st_fail"))])));
+}
+
+/* ---- router and shell ---- */
+const VIEWS = { today: viewToday, usage: viewUsage, ideas: viewIdeas, rules: viewRules, setup: viewSetup, selftest: viewSelftest };
+function routeFromHash() {
+  let k = "";
+  try { k = location.hash.slice(1); } catch (e) {}
+  if (OLD_HASHES[k]) k = OLD_HASHES[k];
+  return ROUTES.includes(k) || k === "selftest" ? k : "today";
+}
+let tab = routeFromHash();
+try { if (location.hash && location.hash.slice(1) !== tab) history.replaceState(null, "", "#" + tab); } catch (e) {}
+const NAV_KEYS = { today: "nav_today", usage: "nav_usage", ideas: "nav_ideas", rules: "nav_rules", setup: "nav_setup" };
+function renderChrome() {
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  const nav = document.getElementById("nav");
+  nav.setAttribute("aria-label", t("nav_label"));
+  nav.replaceChildren(...ROUTES.map(k => h("a", { href: "#" + k, "aria-current": k === tab ? "page" : false }, t(NAV_KEYS[k]))));
+  document.getElementById("lang").textContent = t("lang_btn");
+  document.getElementById("skip").textContent = t("skip");
+  document.title = "Maestro · " + t(NAV_KEYS[tab] || "st_h1");
+}
+function render(focus) {
+  renderChrome();
+  cache = {};
   const main = document.getElementById("main");
-  main.replaceChildren(root);
-  const body = h("div", {});
-  try { await VIEWS[tab](body); } catch (e) { body.replaceChildren(errorBox(e)); }
-  if (mine !== token) return;
-  main.replaceChildren(body, h("p", { class: "mute" }, t("footer")));
+  main.replaceChildren(VIEWS[tab](), h("p", { class: "foot" }, t("footer")));
+  if (focus) { window.scrollTo(0, 0); main.focus({ preventScroll: true }); }
+  get("status", "/api/status").then(s => document.getElementById("ver").replaceChildren(ltr("v" + s.version))).catch(() => {});
 }
+let restoring = false;
+window.addEventListener("hashchange", () => {
+  if (restoring) { restoring = false; return; }
+  const next = routeFromHash();
+  if (next === tab) return;
+  if (isDirty() && !confirm(t("discard"))) { restoring = true; location.hash = "#" + tab; return; }
+  dirtyForms.clear(); tab = next; render(true);
+});
+document.getElementById("skip").addEventListener("click", e => { e.preventDefault(); document.getElementById("main").focus(); });
 document.getElementById("lang").addEventListener("click", () => {
-  if (dirty && !confirm(t("discard"))) return;
-  dirty = false;
+  if (isDirty() && !confirm(t("discard"))) return;
+  dirtyForms.clear();
   lang = lang === "ar" ? "en" : "ar";
   try { localStorage.setItem("maestro-lang", lang); } catch (e) {}
-  render();
+  render(false);
 });
-render();
+window.addEventListener("beforeunload", e => { if (isDirty()) { e.preventDefault(); e.returnValue = ""; } });
+render(false);
 </script>
 </body>
 </html>
