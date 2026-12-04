@@ -1,5 +1,26 @@
 # Changelog
 
+## 3.8.0 (2026-12-04)
+
+A request is restated with its assumptions before it runs, and briefs sent to agents follow a short set of wording rules.
+
+### Added
+
+- **Request sharpener.** For a medium or large request, or any request that will be sent to an agent, the main session writes «فهمت طلبك كده» in four lines before executing: the goal and why, the output and its form, the limits, and what "done" means. Anything the user did not say is filled with a written assumption marked «افتراض:». It stops and asks with clickable choices only when an assumption changes the output, its cost or something that cannot be undone; otherwise it shows the four lines and continues, and the user can say «عدّل». It never asks twice in a row: if the idea amplifier already asked, the four lines come with the next choice. Small requests, questions, requests with specifications and acceptance criteria, and messages saying «زي ما قلت» or `as is` skip it. The rule is in `references/sharpen.md`.
+- **Brief wording rules** (same file, part two): one line each, with its reason. They include giving the reason with a constraint, saying what to do rather than only what not to do, three to five varied examples inside `<example>` tags when the form of the output matters, XML tags to separate long material, plain wording without capital-letter warnings, and naming irreversible actions in the limits.
+- **Per-model table** for Haiku, Sonnet and Opus agents: two to four brief adjustments per model, taken from each model's own prompting page in Anthropic's documentation (read on 2026-12-04), with the page linked in the row.
+
+### Changed
+
+- `SKILL.md` points to the sharpener from the understanding step and from the brief section, and lists it in the modes table; two lines were merged to stay within the length limit. `references/briefs.md` points to part two, and `references/amplify.md` says sharpening comes after the choice, without a second stop.
+
+### Verification and known limitations
+
+- **Tests:** 243 automated tests on Linux, plus `ruff check` and `ruff format --check`. The new ones are text-level: they pin the sentences that decide when it runs and when it stops, the four line names, the assumption marker, the rule against two stops in a row, that the skip words are the same set as in `references/amplify.md`, and that each model row has its page link.
+- **Request sharpener:** the rule is instructions for the model, not enforced by a hook, and it has not been tried on real use. Four hand-run requests listed in the plan (a request with assumptions and a stop, a small fix, a clear medium request, and a request with «بس نفّذ») have not been run.
+- **Model table:** it comes from one reading of three documentation pages on one date. The aliases haiku, sonnet and opus can point to another version later, and the pages can change.
+- **Review:** an independent review of the new text for contradictions with the amplifier and the skill file has not been done yet.
+
 ## 3.7.0 (2026-12-01)
 
 The control page is redesigned around what its owner needs to see first, and the four personal files become items with forms instead of raw text boxes.
