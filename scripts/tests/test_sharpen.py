@@ -37,7 +37,10 @@ def test_amplify_says_sharpening_comes_after_the_choice_without_a_second_stop():
 
 def test_sharpen_pins_when_and_when_not():
     s = text(REF / "sharpen.md")
-    assert "طلب حجمه متوسط أو كبير" in s and "أي طلب هيتبعت لمنفّذ" in s and "«حسّن الطلب»" in s
+    assert "طلب حجمه متوسط أو كبير" in s and "«حسّن الطلب» على أي حجم" in s
+    assert "الطلب الصغير اللي رايح لمنفّذ بياخد الجزء ب بس، من غير سطور ولا وقفة" in s
+    assert "لو السطور الأربعة كلها اتقالت صراحة في الرسالة فدي مواصفات" in s
+    assert "صفوف «نفّذ على طول» في `amplify.md`" in s and "طلب الرأي أو المراجعة سؤال" in s
     assert "**مش:** للطلب الصغير، ولا للسؤال" in s
     assert "ولا لما الطلب جاي بمواصفات ومعايير قبول" in s
     assert "بتتحسب بس لما تكون أمر تنفيذ" in s
@@ -60,10 +63,14 @@ def test_sharpen_names_the_four_lines_and_marks_assumptions():
 
 def test_sharpen_pins_the_stop_rule():
     s = text(REF / "sharpen.md")
-    assert "لو فيه افتراض بيغيّر الناتج أو تكلفته أو ما يترجعش فيه، وقّف واسأل بأداة الخيارات" in s
-    assert "لو كل الافتراضات آمنة، اعرض السطور الأربعة وكمّل" in s
+    assert "بس لو الافتراض لو طلع مش صح: الشغل هيتعمل من الأول، أو حاجة هتتبعت لحد برّه، أو حاجة ما يترجعش فيها" in s
+    assert "افتراض عن الشكل أو التنسيق يتصلّح بعدين، فمش سبب للوقفة" in s
+    assert "غير كده اعرض السطور الأربعة وكمّل" in s
     assert "ما يبقاش فيه وقفتين ورا بعض" in s
-    assert "من غير وقفة تانية، إلا لو فيه افتراض بيغيّر الناتج أو تكلفته أو ما يترجعش فيه" in s
+    only = "حاجة هتتبعت برّه أو ما يترجعش فيها"
+    assert f"ومن غير وقفة تانية، والافتراض يتكتب «افتراض:» ويتنبّه عليه في الرد. الاستثناء الوحيد: {only}" in s
+    assert only in text(REF / "amplify.md"), "both files state the same single exception"
+    assert "التطوير بيعرض خياراته وما تسألش عن الافتراضات تاني" in s
     assert "تمام نفّذ / عدّل افتراض / زي ما قلت بالحرف" in s
 
 
