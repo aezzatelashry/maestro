@@ -22,7 +22,7 @@ Orchestration multi-modèles attentive aux coûts pour Claude Code
 
 La plupart du travail d'implémentation n'a pas besoin du modèle le plus cher. La relecture et le jugement, si. Maestro garde les deux séparés.
 
-Dernière version : **3.9.0** (2026-12-06). Les changements de chaque version sont dans [CHANGELOG.md](CHANGELOG.md).
+Dernière version : **3.9.1** (2026-12-06). Les changements de chaque version sont dans [CHANGELOG.md](CHANGELOG.md).
 
 ## Fonctionnement
 
@@ -150,7 +150,7 @@ Chaque page existe aussi en arabe, sous `docs/ar/`. Les autres langues renvoient
 - Windows n'a été testé que sur une seule machine Windows 11.
 - Les traductions autres que l'anglais et l'arabe sont des traductions automatiques que personne parlant la langue n'a relues. L'anglais fait référence.
 
-251 tests automatisés s'exécutent sous Linux, ainsi que `ruff check` et `ruff format --check`. La liste complète est dans [docs/limitations.md](docs/limitations.md).
+273 tests automatisés s'exécutent sous Linux, ainsi que `ruff check` et `ruff format --check`. La liste complète est dans [docs/limitations.md](docs/limitations.md).
 
 ## Licence
 

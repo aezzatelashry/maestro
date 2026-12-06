@@ -22,7 +22,7 @@
 
 أغلب شغل التنفيذ ما يحتاجش أغلى موديل، لكن المراجعة والقرار محتاجينه. المايسترو بيفصل بينهم.
 
-آخر إصدار: **3.9.0** (2026-12-06). التغييرات في كل إصدار موجودة في [CHANGELOG.md](CHANGELOG.md).
+آخر إصدار: **3.9.1** (2026-12-06). التغييرات في كل إصدار موجودة في [CHANGELOG.md](CHANGELOG.md).
 
 ## إزاي بيشتغل
 
@@ -150,7 +150,7 @@ Expand-Archive "$env:TEMP\elashry-pro-maestro-skill.zip" "$HOME\.claude\skills" 
 - ويندوز اتجرّب على جهاز Windows 11 واحد بس.
 - الترجمات غير الإنجليزي والعربي (الفرنساوي والإسباني والصيني) ترجمة آلية ما راجعهاش حد بيتكلم اللغة. الإنجليزي هو المرجع.
 
-251 اختبار آلي على Linux، ومعاهم `ruff check` و`ruff format --check`. القايمة الكاملة في [docs/ar/limitations.md](docs/ar/limitations.md).
+273 اختبار آلي على Linux، ومعاهم `ruff check` و`ruff format --check`. القايمة الكاملة في [docs/ar/limitations.md](docs/ar/limitations.md).
 
 ## الترخيص
 

@@ -1,5 +1,31 @@
 # Changelog
 
+## 3.9.1 (2026-12-06)
+
+The repository page is rewritten as a short README in five languages, with the long sections moved to `docs/`, and a test now catches translations that fall behind the English page.
+
+### Added
+
+- **README in five languages** with a language switcher: English (`README.md`), Arabic (`README.ar.md`), French (`README.fr.md`), Spanish (`README.es.md`) and Simplified Chinese (`README.zh-CN.md`). The French, Spanish and Chinese pages carry a line saying they are machine translations and that the English page is the reference.
+- **Translation guard.** `scripts/readme_i18n.py check` compares a fingerprint of `README.md` with the one recorded in each translation and exits with 1 on a difference. The fingerprint ignores the language switcher, the latest-release line and the test-count line, which change with every release. `scripts/readme_i18n.py update` writes the current fingerprint into the four translations; it prints a warning first, and lists the sections that changed since the last commit when git is available, because running it without re-translating switches the guard off.
+- **`scripts/tests/test_readme_i18n.py`**: the fingerprint of each translation, identical command blocks in all five pages, the Mermaid diagram identical apart from its quoted labels, the same headings in the same order and at the same level, a switcher with all five languages and existing links, the machine-translation notice, existing paths in the READMEs and in `docs/`, and an English and Arabic twin for every file in `docs/`.
+- **`scripts/readme_assets.py`** generates the two control page screenshots (`assets/dashboard.png` and `assets/dashboard.ar.png`) from the sample data in `assets/sample/`, with a visible "Sample data" bar on the image.
+- **A new diagram** in the README showing how a request moves through Maestro.
+
+### Changed
+
+- `README.md` is down from 546 lines to 158. The long sections moved to `docs/` (English) and `docs/ar/` (Arabic) without removing any text. Links that pointed to README section anchors no longer work; use the files in `docs/` instead.
+- `test_amplify.py` now reads the Arabic mode table from `README.ar.md`.
+
+### Verification and known limitations
+
+- **Tests:** 273 automated tests on Linux, plus `ruff check` and `ruff format --check`.
+- **Translations:** the French, Spanish and Chinese pages are machine translations that nobody who speaks those languages has reviewed. The Arabic page has not had an independent review either.
+- **What the guard covers:** it detects a translation that is behind the English page, a different page structure, and a different command block. It does not check that a sentence means the same thing in each language.
+- **Screenshot:** the control page image uses sample data, not real usage, and says so on the image.
+- **GitHub rendering** (right-to-left text, the Mermaid diagram in dark mode, mobile width) has not been checked yet.
+- **Independent review** of the new pages has not been done yet.
+
 ## 3.9.0 (2026-12-06)
 
 An idea, once chosen in the amplifier, now ends in a written execution prompt with a fixed template, without a council and without a second stop.

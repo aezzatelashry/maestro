@@ -18,7 +18,7 @@ Cost-aware multi-model orchestration for Claude Code
 
 Most implementation work does not need the most expensive model. Review and judgment do. Maestro keeps the two apart.
 
-Latest release: **3.9.0** (2026-12-06). What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
+Latest release: **3.9.1** (2026-12-06). What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
 
 ## How it works
 
@@ -146,7 +146,7 @@ Each page also exists in Arabic, under `docs/ar/`. The other languages link to t
 - Windows was exercised on one Windows 11 machine only.
 - Translations other than English and Arabic are machine translations that nobody who speaks the language has reviewed. English is the reference.
 
-251 automated tests run on Linux, plus `ruff check` and `ruff format --check`. The full list is in [docs/limitations.md](docs/limitations.md).
+273 automated tests run on Linux, plus `ruff check` and `ruff format --check`. The full list is in [docs/limitations.md](docs/limitations.md).
 
 ## License
 

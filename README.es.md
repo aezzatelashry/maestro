@@ -22,7 +22,7 @@ Orquestación multimodelo atenta al costo para Claude Code
 
 La mayor parte del trabajo de implementación no necesita el modelo más caro. La revisión y el criterio sí. Maestro mantiene ambos separados.
 
-Última versión: **3.9.0** (2026-12-06). Los cambios de cada versión están en [CHANGELOG.md](CHANGELOG.md).
+Última versión: **3.9.1** (2026-12-06). Los cambios de cada versión están en [CHANGELOG.md](CHANGELOG.md).
 
 ## Cómo funciona
 
@@ -150,7 +150,7 @@ Cada página existe también en árabe, en `docs/ar/`. Los demás idiomas enlaza
 - Windows se probó solo en una máquina con Windows 11.
 - Las traducciones distintas del inglés y el árabe son traducciones automáticas que ninguna persona que hable el idioma ha revisado. El inglés es la referencia.
 
-251 pruebas automáticas se ejecutan en Linux, además de `ruff check` y `ruff format --check`. La lista completa está en [docs/limitations.md](docs/limitations.md).
+273 pruebas automáticas se ejecutan en Linux, además de `ruff check` y `ruff format --check`. La lista completa está en [docs/limitations.md](docs/limitations.md).
 
 ## Licencia
 
