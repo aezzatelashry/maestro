@@ -254,7 +254,13 @@ def browse(url, scenario, tmp_path):
     script.write_text(RUNNER, encoding="utf-8")
     env = {**os.environ, "NODE_PATH": root, "HOME": REAL_HOME}
     p = subprocess.run(
-        [node, str(script), url, scenario], capture_output=True, text=True, timeout=240, env=env, check=False
+        [node, str(script), url, scenario],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=240,
+        env=env,
+        check=False,
     )
     if p.returncode != 0 and "Executable doesn't exist" in p.stderr:
         pytest.skip("playwright has no browser installed")

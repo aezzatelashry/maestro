@@ -130,7 +130,13 @@ def test_page_renders_three_cards_without_console_errors(server_url, tmp_path):
     script.write_text(NODE_SCRIPT, encoding="utf-8")
     env = {**os.environ, "NODE_PATH": root, "HOME": REAL_HOME}
     p = subprocess.run(
-        [node, str(script), server_url], capture_output=True, text=True, timeout=90, env=env, check=False
+        [node, str(script), server_url],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=90,
+        env=env,
+        check=False,
     )
     if p.returncode != 0 and "Executable doesn't exist" in p.stderr:
         pytest.skip("playwright has no browser installed")

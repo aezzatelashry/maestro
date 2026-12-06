@@ -53,6 +53,7 @@ def run_model(tmp_path, source):
         [node, str(tmp_path / "run.js"), str(tmp_path / "model.js")],
         capture_output=True,
         text=True,
+        encoding="utf-8",
         timeout=60,
         check=False,
     )
@@ -218,7 +219,9 @@ const { chromium } = require("playwright");
 def run_node(node, env, tmp_path, name, source, *args):
     script = tmp_path / name
     script.write_text(source, encoding="utf-8")
-    p = subprocess.run([node, str(script), *args], capture_output=True, text=True, timeout=120, env=env, check=False)
+    p = subprocess.run(
+        [node, str(script), *args], capture_output=True, text=True, encoding="utf-8", timeout=120, env=env, check=False
+    )
     if p.returncode != 0 and "Executable doesn't exist" in p.stderr:
         pytest.skip("playwright has no browser installed")
     assert p.returncode == 0, p.stderr
@@ -344,6 +347,7 @@ def eval_in_model(tmp_path, expr_source):
         [node, str(tmp_path / "eval.js"), str(tmp_path / "model.js"), str(tmp_path / "expr.js")],
         capture_output=True,
         text=True,
+        encoding="utf-8",
         timeout=60,
         check=False,
     )
@@ -523,7 +527,9 @@ def test_long_runs_of_word_characters_are_not_scanned_for_paths(tmp_path):
         "console.log(JSON.stringify(res));\n",
         encoding="utf-8",
     )
-    p = subprocess.run([node, str(tmp_path / "rich.js")], capture_output=True, text=True, timeout=60, check=False)
+    p = subprocess.run(
+        [node, str(tmp_path / "rich.js")], capture_output=True, text=True, encoding="utf-8", timeout=60, check=False
+    )
     assert p.returncode == 0, p.stderr
     res = json.loads(p.stdout)
     assert all(r["ms"] < 500 for r in res.values()), res
