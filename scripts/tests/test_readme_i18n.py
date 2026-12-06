@@ -104,10 +104,13 @@ def test_every_doc_page_references_existing_paths():
 
 def test_source_hash_ignores_release_lines_but_not_real_text():
     base = (
-        "# Maestro\n\n**Language:** English | [العربية](README.ar.md)\n\n"
-        "Latest release: **3.9.0** (2026-12-06). Changes are in the changelog.\n\n"
+        "# Maestro\n\n"
+        "**Language:** English | [العربية](README.ar.md) | [Français](README.fr.md) | [Español](README.es.md) | "
+        "[简体中文](README.zh-CN.md)\n\n"
+        "Latest release: **3.9.0** (2026-12-06). What changed in each version is in [CHANGELOG.md](CHANGELOG.md).\n\n"
         "## Why\n\nIt splits work across models.\n\n"
-        "251 automated tests run on Linux.\n"
+        "251 automated tests run on Linux, plus `ruff check` and `ruff format --check`. "
+        "The full list is in [docs/limitations.md](docs/limitations.md).\n"
     )
     h = readme_i18n.source_hash(base)
     assert len(h) == 16
@@ -120,3 +123,42 @@ def test_every_doc_has_a_twin_in_the_other_language():
     english = {p.name for p in (REPO / "docs").glob("*.md")}
     arabic = {p.name for p in (REPO / "docs" / "ar").glob("*.md")}
     assert english and english == arabic, sorted(english ^ arabic)
+
+
+def test_extra_text_on_a_release_line_changes_the_hash():
+    base = "## Why\n\nText.\n\nLatest release: **3.9.1** (2026-12-06). What changed in each version is in [CHANGELOG.md](CHANGELOG.md).\n"
+    h = readme_i18n.source_hash(base)
+    assert readme_i18n.source_hash(base.replace("3.9.1", "4.0.0").replace("2026-12-06", "2027-01-02")) == h
+    assert readme_i18n.source_hash(base.rstrip("\n") + " This release deletes your ledger.\n") != h
+
+
+def test_a_limitation_that_mentions_automated_tests_changes_the_hash():
+    base = "## Limits\n\n273 automated tests run on Linux, plus `ruff check` and `ruff format --check`. The full list is in [docs/limitations.md](docs/limitations.md).\n"
+    h = readme_i18n.source_hash(base)
+    assert readme_i18n.source_hash(base.replace("273", "300")) == h
+    assert readme_i18n.source_hash(base + "- The hooks run without automated tests on Windows.\n") != h
+    assert readme_i18n.source_hash(base.replace("Linux", "Linux and macOS")) != h
+
+
+def test_a_changed_intro_is_reported_as_a_section():
+    old = "# Title\n\nIntro text.\n\n## One\n\nBody.\n"
+    assert readme_i18n.changed_headings(old, old.replace("Intro text", "New intro")) == ["(intro)"]
+    assert readme_i18n.changed_headings(old, old.replace("Body", "Other")) == ["## One"]
+    assert readme_i18n.changed_headings(old, old) == []
+
+
+def local_targets(path):
+    text = re.sub(r"^```.*?^```", "", path.read_text(encoding="utf-8"), flags=re.MULTILINE | re.DOTALL)
+    text = re.sub(r"`[^`\n]*`", "", text)
+    found = re.findall(r"\]\(([^)\s]+)\)", text) + re.findall(r'src="([^"]+)"', text)
+    return [t for t in found if not re.match(r"[a-z][a-z0-9+.-]*:", t) and not t.startswith("#")]
+
+
+def test_every_relative_link_and_image_exists():
+    pages = [REPO / n for n in ALL] + sorted((REPO / "docs").glob("*.md")) + sorted((REPO / "docs" / "ar").glob("*.md"))
+    broken = []
+    for page in pages:
+        for target in local_targets(page):
+            if not (page.parent / target.split("#")[0]).exists():
+                broken.append(f"{page.relative_to(REPO)} -> {target}")
+    assert not broken, broken
