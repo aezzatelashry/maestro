@@ -44,8 +44,8 @@ def test_agents_line_names_all_four(tmp_path):
 def test_menu_sentence_uses_absolute_path_when_file_exists(tmp_path):
     root, scripts, project = plugin_with_menu(tmp_path)
     ctx = context(scripts, project)
-    menu = (root / "skills" / "maestro" / "references" / "menu.md").resolve()
-    assert f"show the menu from {menu} as pick-an-option choices" in ctx
+    assert "show the menu from ROOT/skills/maestro/references/menu.md as pick-an-option choices" in ctx
+    assert f"ROOT = {root.resolve()}" in ctx
     assert "if it is a concrete task, do the task." in ctx
     assert "not a concrete task (a greeting, 'continue', something vague)" in ctx
 
@@ -74,9 +74,8 @@ def test_size_cap_with_menu_and_long_owner(tmp_path):
 
 
 def amplify_sentence(root):
-    path = (root / "skills" / "maestro" / "references" / "amplify.md").resolve()
     return (
-        f"Before executing a request that builds something new, apply {path}; "
+        "Before executing a request that builds something new, apply ROOT/skills/maestro/references/amplify.md; "
         "skip it for fixes and small edits, and when the user tells you to run it as asked («زي ما قلت», «بس نفّذ», «كما هو», `as is`)."
     )
 
@@ -88,7 +87,7 @@ def test_amplify_sentence_present_with_absolute_path(tmp_path):
 
 def test_amplify_sentence_is_short():
     sentence = amplify_sentence(Path("/x"))
-    assert len(sentence) - len("/x/skills/maestro/references/amplify.md") + len("{path}") < 300
+    assert len(sentence) < 300
 
 
 def test_amplify_sentence_omitted_without_file(tmp_path):
@@ -139,10 +138,9 @@ def test_hook_skip_words_are_the_ones_in_the_reference_file():
 
 
 def every_message_sentence(root):
-    path = (root / "skills" / "maestro" / "references" / "every-message.md").resolve()
     return (
         "On every message, classify it, start the reply with the status line and stay inside the "
-        f"current goal (one goal at a time, new builds are queued), as in {path}; skip it when the user says «من غير مايسترو»."
+        "current goal (one goal at a time, new builds are queued), as in ROOT/skills/maestro/references/every-message.md; skip it when the user says «من غير مايسترو»."
     )
 
 

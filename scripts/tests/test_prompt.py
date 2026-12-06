@@ -10,6 +10,7 @@ HEADINGS = [
     "## القيود الثابتة",
     "## اللي يتبني",
     "## معايير القبول",
+    "## التسليم",
     "## خارج النطاق",
     "## جدول المهام والموديلات",
     "## 3 طرق ممكن يفشل بيها في الواقع",
@@ -24,7 +25,7 @@ def step7():
     return text(REF / "council.md").split("### 7.")[1].split("### 8.")[0]
 
 
-def test_template_has_the_eight_headings_in_order_and_paths_exist():
+def test_template_has_the_nine_headings_in_order_and_paths_exist():
     t = text(REF / "templates" / "prompt.md")
     lines = [line for line in t.splitlines() if line.startswith("## ")]
     assert lines == HEADINGS

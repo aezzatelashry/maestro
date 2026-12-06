@@ -6,10 +6,23 @@ from pathlib import Path
 import hooklib as h
 
 LIMIT = 3000
+REF = "skills/maestro/references"
 RULES_CAP, OWNER_CAP, LESSONS_CAP = 600, 900, 500
 RULES_HEAD = "User rules (take precedence over the skill defaults):"
 OWNER_HEAD = "Owner profile (follow without being reminded):"
 LESSONS_HEAD = "Lessons from past runs:"
+
+
+GUIDE = (
+    "إزاي بيشتغل معاك:\n"
+    "• سؤال: بيرد على طول.\n"
+    "• تعديل صغير: بينفّذ ويقولك «تم».\n"
+    "• شغل جديد: الأول بيقولك فهم إيه في 4 سطور (الهدف، الناتج، الحدود، إمتى نعتبره خلص)، وبعدين يبدأ.\n"
+    "• فكرة: ابدأ بـ «فكرة:» وهيطلّعلك 3 بدائل ورأي معارض وبرومبت جاهز.\n"
+    "• ايميل: اكتب «ايميل» ومعاها الطلب، وهيطلع جاهز ومختصر، ومعاه 3 ملاحظات تتعلّم منها. «ايميل مراوغ» بيحميك من غير كدب.\n"
+    "• التوفير: الشغل الكبير على موديل أرخص، والأقوى للتخطيط والمراجعة.\n"
+    "• تقفله: اكتب «من غير مايسترو»."
+)
 
 
 def intro():
@@ -43,7 +56,7 @@ def menu_line():
         return ""
     return (
         "If the user's first message is not a concrete task (a greeting, 'continue', something vague), "
-        f"show the menu from {path} as pick-an-option choices; if it is a concrete task, do the task."
+        f"show the menu from ROOT/{REF}/menu.md as pick-an-option choices; if it is a concrete task, do the task."
     )
 
 
@@ -57,7 +70,7 @@ def amplify_line():
     if not path.is_file():
         return ""
     return (
-        f"Before executing a request that builds something new, apply {path}; "
+        f"Before executing a request that builds something new, apply ROOT/{REF}/amplify.md; "
         "skip it for fixes and small edits, and when the user tells you to run it as asked («زي ما قلت», «بس نفّذ», «كما هو», `as is`)."
     )
 
@@ -73,7 +86,22 @@ def every_message_line():
         return ""
     return (
         "On every message, classify it, start the reply with the status line and stay inside the "
-        f"current goal (one goal at a time, new builds are queued), as in {path}; skip it when the user says «من غير مايسترو»."
+        f"current goal (one goal at a time, new builds are queued), as in ROOT/{REF}/every-message.md; skip it when the user says «من غير مايسترو»."
+    )
+
+
+def writing_path():
+    return Path(__file__).resolve().parents[2] / "skills" / "maestro" / "references" / "writing.md"
+
+
+def writing_line():
+    """The writing rule, or "" when the file is not shipped (per-project layout)."""
+    path = writing_path()
+    if not path.is_file():
+        return ""
+    return (
+        f"Write for the user in plain, short Egyptian Arabic, no filler (ROOT/{REF}/writing.md; open it only for "
+        "emails or long text). «ايميل» / «ايميل مراوغ» = its email sections. Checker: ROOT/scripts/writing_check.py"
     )
 
 
@@ -119,9 +147,13 @@ def main(payload, cdir):
     if unrated:
         msg += f", {h.ltr(unrated)} بدون تقييم"
         en += f", {unrated} unrated"
-    msg = f"{msg}\n{en}"
+    msg = f"{msg}\n{en}\n{GUIDE}"
 
-    front = [x for x in (intro(), AGENTS, menu_line(), amplify_line(), every_message_line()) if x]
+    root = Path(__file__).resolve().parents[2]
+    root_line = f"ROOT = {root}" if (root / "skills").is_dir() else ""
+    front = [
+        x for x in (intro(), AGENTS, root_line, menu_line(), amplify_line(), every_message_line(), writing_line()) if x
+    ]
     tail = [f"Unrated dispatches: {unrated} (run `{h.ledger_cmd()} unrated`)"] if unrated else []
     used = len("\n\n".join([*front, *tail]))
 
