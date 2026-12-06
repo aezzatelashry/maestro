@@ -1,5 +1,28 @@
 # Changelog
 
+## 3.9.0 (2026-12-06)
+
+An idea, once chosen in the amplifier, now ends in a written execution prompt with a fixed template, without a council and without a second stop.
+
+### Added
+
+- **Instant prompt.** After the user chooses in the idea amplifier for a medium or large request, or when a message states an idea with no order to execute («عندي فكرة»، «إيه رأيك لو»)، or for each idea in a regular ideas round (the scheduled round writes a short prompt in the reply only), the main session writes an execution prompt file. Small requests with an order to execute, the "execute directly" rows and skip words, and «فكرة:» (the council writes its own) do not get one. The rule is the "instant prompt" paragraph in step 7 of `references/council.md`.
+- **Prompt template** in `references/templates/prompt.md`: a header line and eight sections in a fixed order (idea and chosen alternative, what was checked and what was not, fixed constraints, what to build, acceptance criteria, out of scope, task and model table, three ways it can fail in practice).
+- Rules for the file: assumptions are marked «افتراض:» and may cover audience, format, file name and place, size, the success number and the order of phases, but never claims about project code or data, figures or commitments in a document, or anything sent outside or irreversible. A budget of five read-only reads or commands applies before writing; what was not checked is written as such and becomes "phase 0: verify", the executor's first task. No options call is added beyond the amplifier's; a risky assumption becomes a second question inside that same call, and one found later is marked in the reply and in phase 0. The existing exception in `references/sharpen.md` (something sent outside or irreversible) still applies. For an idea with no order to execute, and for an ideas round, the reply ends with the next steps (execute now, park it, send it to the council, edit an assumption) written as plain numbered lines, not as a second options call. A request with an order to execute inside a project is written to `docs/plans/` and the work continues; an idea without an order, or an ideas round, goes to `~/.claude/maestro/councils/`.
+
+### Changed
+
+- Step 7 of `references/council.md` now lists the template sections; the stop after it is stated as the council's own. `references/amplify.md` and `references/sharpen.md` link to the rule, and the four lines of the sharpener become the first section of the file rather than being shown again on their own. The standalone «ما يبقاش فيه وقفتين ورا بعض» sentence is unchanged.
+- When the setting is «مقفول» there are no amplifier choices, so the file is written without them. A chosen idea gets the next-step lines instead of entering the council directly; if it does enter the council, the council overwrites the same file and updates the header. The template header also records the project's last commit, and the first section carries the sharpener's four lines. The ideas round writes a full prompt file per idea. The weekly scheduled text asks for a short prompt (twelve lines at most) under each idea and says the full file is written when the user chooses; its first sentence, which forbids editing project files, is unchanged.
+- `SKILL.md`: the amplifier row mentions the prompt file on the same line; the line count stays 209.
+
+### Verification and known limitations
+
+- **Tests:** 251 automated tests on Linux, plus `ruff check` and `ruff format --check`. The new ones are text-level: they pin the template headings and their order, the sentences of the step 7 rules, the links from the amplifier and sharpener, the skill file row and line count, and the weekly text including its safety sentence.
+- **Instant prompt:** the rule is instructions for the model, not enforced by a hook, and it has not been tried on real use. The four requests listed in the plan (an idea without an order, a medium request with the larger option, a small spelling fix, and an ideas round) were run once each as a simulation: a fresh agent read the skill files and answered the message in a scratch project, with numbered choices instead of the options tool and without hooks. In that run the file was written where and when the rule says, with the header line and the eight sections, and no file was written for the small fix. The same four requests have not been run in a session with the plugin installed.
+- **No independent critique:** a prompt written this way has not been through a council, so nothing independent has challenged it. Its header says so, and the "what was checked" section is the place to see how much it rests on assumptions.
+- **Review:** an independent review of the new text for contradictions with the amplifier, the sharpener and the skill file was done in two rounds, and its findings were fixed in the text. The last point it raised, a second options call after the amplifier's choice for an idea with no order to execute, was resolved by writing the next steps as plain lines; that last change was not sent back for another review round.
+
 ## 3.8.0 (2026-12-04)
 
 A request is restated with its assumptions before it runs, and briefs sent to agents follow a short set of wording rules.
