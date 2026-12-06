@@ -114,7 +114,7 @@ def test_goal_commands_in_the_file_exist_in_ledger_help():
             assert flag in help_text and flag in s, (cmd, flag)
     assert ledger("goal", "phase", "--help").returncode == 0
     assert "`ledger.py goal set --name NAME --phases N [--phase i] [--prompt PATH]`" in s
-    assert "`ledger.py goal queue --name NAME [--prompt PATH]`" in s
+    assert "`ledger.py goal queue --name NAME [--phases N] [--prompt PATH]`" in s
 
 
 def test_queue_rule_and_one_goal_at_a_time():
