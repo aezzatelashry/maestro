@@ -30,7 +30,7 @@ def test_template_has_the_eight_headings_in_order_and_paths_exist():
     assert lines == HEADINGS
     assert "من غير مجلس: مفيش نقد مستقل" in t
     assert "ورقم آخر commit في المشروع لو فيه مشروع" in t
-    assert "السطور الأربعة بتاعة «فهمت طلبك كده» (`references/sharpen.md`) بافتراضاتها، وبعدها" in t
+    assert "السطور الأربعة بتاعة «فهمت طلبك كده» (`references/sharpen.md`) بافتراضاتها" in t
     assert "القسم ما ينفعش يتساب فاضي: لو مفيش حاجة اتحققت يتكتب كده صريح" in t
     for name in ("council.md", "amplify.md", "sharpen.md"):
         assert missing_paths(REF / name) == [], name
@@ -45,12 +45,12 @@ def test_step7_points_to_the_template_and_keeps_the_council_stop():
     assert "في المجلس، بعدها وقّف: اعرض الملف" in s
     assert "في المجلس `docs/plans/<اسم>.md` جوه المشروع، أو `~/.claude/maestro/councils/<اسم>.md` لو مفيش مشروع" in s
     assert "قاعدتا «المكان» و«الرد» اللي فوق بتاعة البرومبت الفوري بس" in s
-    assert "المجلس بيكتب برومبته فوق نفس الملف وسطر الرأس يتحدّث" in s
+    assert "المجلس بيكتب برومبته في مسار الملف الفوري نفسه" in s
 
 
 def test_step7_pins_when_and_when_not():
     s = step7()
-    assert "(أ) بعد اختيار المستخدم في التطوير لو حجم الطلب متوسط أو كبير" in s
+    assert "(أ) بعد اختيار المستخدم في التطوير لو حجم الخيار اللي اتاختار متوسط أو كبير" in s
     assert "(ب) رسالة فيها فكرة من غير أمر تنفيذ" in s and "الملف يتكتب ومفيش تنفيذ" in s
     assert "(ج) كل فكرة في جولة الأفكار العادية (المجدولة ممنوع تكتب ملفات" in s
     assert "ولما بتطلب رأي في حاجة موجودة فده سؤال" in s
@@ -70,7 +70,7 @@ def test_step7_pins_what_may_and_may_not_be_assumed():
 
 def test_step7_pins_the_question_location_and_reply_rules():
     s = step7()
-    assert "ولا نداء خيارات زيادة عن نداء التطوير" in s
+    assert "ولا نداء خيارات زيادة عن نداء التطوير قبل ما الملف يتكتب" in s
     assert "ويتحط سؤال تاني جوه نفس النداء" in s
     assert "ويبقى في «المرحلة 0: تحقق»، من غير نداء جديد" in s
     assert "الاستثناء بتاع `sharpen.md` (برّه أو ما يترجعش فيه) زي ما هو" in s
@@ -82,7 +82,7 @@ def test_step7_pins_the_question_location_and_reply_rules():
         in s
     )
     assert "وفي حالة (ب) و(ج) الرد بيخلص بخيارات الخطوة الجاية" in s
-    assert "مش وقفة قبل الشغل" in s
+    assert "في (أ) مفيش خيارات بعد الملف: الشغل بيكمّل" in s
     assert "نفّذ دلوقتي / سيبه في البنك / دخّله المجلس" in s and "197 ألف token" in s
 
 
