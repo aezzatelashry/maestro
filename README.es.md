@@ -151,7 +151,7 @@ Cada página existe también en árabe, en `docs/ar/`. Los demás idiomas enlaza
 - Windows se probó solo en una máquina con Windows 11.
 - Las traducciones distintas del inglés y el árabe son traducciones automáticas que ninguna persona que hable el idioma ha revisado. El inglés es la referencia.
 
-273 pruebas automáticas se ejecutan en Linux, además de `ruff check` y `ruff format --check`. La lista completa está en [docs/limitations.md](docs/limitations.md).
+277 pruebas automáticas se ejecutan en Linux, además de `ruff check` y `ruff format --check`. La lista completa está en [docs/limitations.md](docs/limitations.md).
 
 ## Licencia
 

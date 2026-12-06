@@ -151,7 +151,7 @@ Chaque page existe aussi en arabe, sous `docs/ar/`. Les autres langues renvoient
 - Windows n'a été testé que sur une seule machine Windows 11.
 - Les traductions autres que l'anglais et l'arabe sont des traductions automatiques que personne parlant la langue n'a relues. L'anglais fait référence.
 
-273 tests automatisés s'exécutent sous Linux, ainsi que `ruff check` et `ruff format --check`. La liste complète est dans [docs/limitations.md](docs/limitations.md).
+277 tests automatisés s'exécutent sous Linux, ainsi que `ruff check` et `ruff format --check`. La liste complète est dans [docs/limitations.md](docs/limitations.md).
 
 ## Licence
 

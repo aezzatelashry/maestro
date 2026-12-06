@@ -171,7 +171,7 @@ Expand-Archive "$env:TEMP\elashry-pro-maestro-skill.zip" "$HOME\.claude\skills" 
 - ويندوز اتجرّب على جهاز Windows 11 واحد بس.
 - الترجمات غير الإنجليزي والعربي (الفرنساوي والإسباني والصيني) ترجمة آلية ما راجعهاش حد بيتكلم اللغة. الإنجليزي هو المرجع.
 
-273 اختبار آلي على Linux، ومعاهم `ruff check` و`ruff format --check`. القايمة الكاملة في [docs/ar/limitations.md](docs/ar/limitations.md).
+277 اختبار آلي على Linux، ومعاهم `ruff check` و`ruff format --check`. القايمة الكاملة في [docs/ar/limitations.md](docs/ar/limitations.md).
 
 ## الترخيص
 

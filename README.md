@@ -147,7 +147,7 @@ Each page also exists in Arabic, under `docs/ar/`. The other languages link to t
 - Windows was exercised on one Windows 11 machine only.
 - Translations other than English and Arabic are machine translations that nobody who speaks the language has reviewed. English is the reference.
 
-273 automated tests run on Linux, plus `ruff check` and `ruff format --check`. The full list is in [docs/limitations.md](docs/limitations.md).
+277 automated tests run on Linux, plus `ruff check` and `ruff format --check`. The full list is in [docs/limitations.md](docs/limitations.md).
 
 ## License
 
