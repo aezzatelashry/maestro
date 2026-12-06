@@ -10,5 +10,31 @@
         ]
       }
     ]
+  },
+  "permissions": {
+    "deny": [
+      "Workflow",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "ScheduleWakeup",
+      "SuggestConnectors",
+      "SuggestPluginInstall",
+      "SuggestSkills",
+      "SearchMcpRegistry",
+      "SearchPlugins",
+      "SearchSkills",
+      "ListConnectors",
+      "ListPlugins",
+      "ListSkills",
+      "ShowOnboardingRolePicker",
+      "PushNotification",
+      "ReportFindings",
+      "NotebookEdit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "McpTaskCheck",
+      "DesignSync"
+    ]
   }
 }
