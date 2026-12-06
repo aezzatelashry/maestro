@@ -29,8 +29,8 @@ The repository page is rewritten as a short README in five languages, with the l
 - **What the guard covers:** it detects a translation that is behind the English page, a different page structure, and a different command block. It does not check that a sentence means the same thing in each language.
 - **Not detected by the guard:** a change to a page in `docs/` that is not mirrored in its Arabic twin, and a change to the wording of one translation outside code blocks. `update` only prints a warning; it does not stop anyone from refreshing the fingerprint without translating.
 - **Screenshot:** the control page image uses sample data, not real usage, and says so on the image.
-- **GitHub rendering** (right-to-left text, the Mermaid diagram in dark mode, mobile width) has not been checked yet.
-- **Independent review** of the new pages has not been done yet.
+- **GitHub rendering** (right-to-left text, the Mermaid diagram in dark mode, mobile width) has not been checked.
+- **Independent review:** one round, by a reviewer that saw only the change, the original request and the sources. It found no lost text, no changed command and no reversed meaning in the warnings and limitations of the three machine translations. Its findings (the diagram overstating the path, fingerprint exclusions that were too wide, the update command's section report, command blocks inside right-to-left blocks, stale cross-references) were fixed; the fixes were checked by tests and not sent back for a second round.
 
 ## 3.9.0 (2026-12-06)
 
