@@ -16,7 +16,7 @@
 
 **Language:** [English](README.md) | العربية | [Français](README.fr.md) | [Español](README.es.md) | [简体中文](README.zh-CN.md)
 
-<!-- source-hash: PENDING -->
+<!-- source-hash: b8fd032664e9e648 -->
 
 **المايسترو** plugin لـ Claude Code. أقوى موديل متاح عندك (Fable، أو Opus لو Fable مش موجود) بيخطط ويوجّه ويراجع، والموديلات الأصغر (Opus وSonnet وHaiku) بتنفّذ. كل مهمة بتروح لأصغر موديل يعملها صح.
 

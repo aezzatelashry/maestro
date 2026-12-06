@@ -14,7 +14,7 @@ Orchestration multi-modèles attentive aux coûts pour Claude Code
 
 **Language:** [English](README.md) | [العربية](README.ar.md) | Français | [Español](README.es.md) | [简体中文](README.zh-CN.md)
 
-<!-- source-hash: PENDING -->
+<!-- source-hash: b8fd032664e9e648 -->
 
 > Cette page est une traduction automatique qu'aucun francophone n'a relue. Le [README anglais](README.md) fait référence : si les deux versions diffèrent, c'est la version anglaise qui est juste.
 

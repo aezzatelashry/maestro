@@ -14,7 +14,7 @@ Orquestación multimodelo atenta al costo para Claude Code
 
 **Language:** [English](README.md) | [العربية](README.ar.md) | [Français](README.fr.md) | Español | [简体中文](README.zh-CN.md)
 
-<!-- source-hash: PENDING -->
+<!-- source-hash: b8fd032664e9e648 -->
 
 > Esta página es una traducción automática que ninguna persona hispanohablante ha revisado. El [README en inglés](README.md) es la referencia: si ambos textos difieren, el inglés es el correcto.
 

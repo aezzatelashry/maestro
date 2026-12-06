@@ -14,7 +14,7 @@
 
 **Language:** [English](README.md) | [العربية](README.ar.md) | [Français](README.fr.md) | [Español](README.es.md) | 简体中文
 
-<!-- source-hash: PENDING -->
+<!-- source-hash: b8fd032664e9e648 -->
 
 > 本页是机器翻译，没有任何会说中文的人审阅过。英文版 [README.md](README.md) 是准确的参考；如果两者有出入，以英文版为准。
 
