@@ -1,6 +1,9 @@
 import json
+import subprocess
+import sys
 
-from helpers import LEDGER, run
+import hooklib
+from helpers import LEDGER, env_for, run
 
 
 def add(ledger_file, tokens=100, outcome="pass"):
@@ -476,12 +479,18 @@ def test_priorities_max_five(tmp_path):
     assert len(json.loads(_rep("--json", "--file", f))["priorities"]) == 5
 
 
-def goal(home, *args):
-    return run(LEDGER, "goal", *args, home=home / "h", env_extra={"MAESTRO_HOME": home / "mh"})
+def goal(home, *args, project=None, extra=None):
+    env = {"MAESTRO_HOME": home / "mh", "CLAUDE_PROJECT_DIR": project or home, **(extra or {})}
+    return run(LEDGER, "goal", *args, home=home / "h", env_extra=env)
 
 
-def state_of(home):
+def raw_state(home):
     return json.loads((home / "mh" / "state.json").read_text(encoding="utf-8"))
+
+
+def state_of(home, project=None):
+    """The goals of one project (the tests' default project is the test directory)."""
+    return {"goals": raw_state(home)["goals"][hooklib.project_key(project or home)]}
 
 
 def test_goal_set_refuses_a_second_open_goal(tmp_path):
@@ -496,7 +505,7 @@ def test_goal_set_refuses_a_second_open_goal(tmp_path):
     assert "already open" in r.stderr and "goal queue" in r.stderr and "goal switch" in r.stderr
     st = state_of(tmp_path)
     assert st["goals"]["current"]["name"] == "alpha" and st["goals"]["current"]["prompt"] == "/p/a.md"
-    assert st["synced_lines"] == 7 and st["nudged_lines"] == 3
+    assert raw_state(tmp_path)["synced_lines"] == 7 and raw_state(tmp_path)["nudged_lines"] == 3
 
 
 def test_goal_queue_phase_done_switch_show(tmp_path):
@@ -607,3 +616,158 @@ def test_estimate_kind_filter(tmp_path):
     assert run(LEDGER, *args, "--kind", "implement").stdout.startswith("sonnet/builder/implement: n=5")
     assert run(LEDGER, *args, "--kind", "docs").stdout.strip() == "not enough data (n=3)"
     assert "n=8" in run(LEDGER, *args).stdout
+
+
+def test_goal_is_per_project(tmp_path):
+    a, b = tmp_path / "a", tmp_path / "b"
+    a.mkdir()
+    b.mkdir()
+    assert goal(tmp_path, "set", "--name", "alpha", "--phases", "3", project=a).returncode == 0
+    r = goal(tmp_path, "set", "--name", "beta", "--phases", "2", project=b)
+    assert r.returncode == 0, r.stderr
+    assert "current: none" in goal(tmp_path, "show", project=tmp_path / "c").stdout
+    assert state_of(tmp_path, a)["goals"]["current"]["name"] == "alpha"
+    assert state_of(tmp_path, b)["goals"]["current"]["name"] == "beta"
+    # --project overrides the environment; the old single-goal shape in state.json is ignored
+    shown = json.loads(goal(tmp_path, "show", "--json", "--project", str(a), project=b).stdout)
+    assert shown["current"]["name"] == "alpha"
+    (tmp_path / "mh" / "state.json").write_text('{"goals": {"current": {"name": "old"}}}', encoding="utf-8")
+    assert "current: none" in goal(tmp_path, "show", project=a).stdout
+    assert goal(tmp_path, "set", "--name", "new", "--phases", "1", project=a).returncode == 0
+
+
+def test_twenty_parallel_queues_lose_nothing(tmp_path):
+    env = env_for(tmp_path / "h", {"MAESTRO_HOME": tmp_path / "mh", "CLAUDE_PROJECT_DIR": tmp_path})
+    procs = [
+        subprocess.Popen(
+            [sys.executable, LEDGER, "goal", "queue", "--name", f"g{i}"],
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        for i in range(20)
+    ]
+    outs = [p.communicate() for p in procs]
+    assert [p.returncode for p in procs] == [0] * 20, outs
+    names = {g["name"] for g in state_of(tmp_path)["goals"]["queue"]}
+    assert names == {f"g{i}" for i in range(20)}
+    assert not list((tmp_path / "mh").glob("*.tmp")) and not (tmp_path / "mh" / "state.json.lock").exists()
+
+
+def test_lock_times_out_without_writing_and_stale_lock_is_cleared(tmp_path):
+    import os
+    import time
+
+    mh = tmp_path / "mh"
+    mh.mkdir()
+    lock = mh / "state.json.lock"
+    lock.write_text("", encoding="utf-8")
+    old = time.time() - 60
+    os.utime(lock, (old, old))
+    assert goal(tmp_path, "queue", "--name", "x").returncode == 0  # stale: removed, then proceeds
+    assert not lock.exists()
+    lock.write_text("", encoding="utf-8")  # fresh lock held by someone else
+    r = goal(tmp_path, "queue", "--name", "y")
+    assert r.returncode == 1 and "nothing was written" in r.stderr
+    assert [g["name"] for g in state_of(tmp_path)["goals"]["queue"]] == ["x"]
+
+
+def test_goal_arabic_name_with_a_narrow_console(tmp_path):
+    extra = {"PYTHONIOENCODING": "cp1252"}
+    r = goal(tmp_path, "set", "--name", "استيراد البيانات", "--phases", "3", extra=extra)
+    assert r.returncode == 0, r.stderr
+    r = goal(tmp_path, "queue", "--name", "تقرير الموقع", extra=extra)
+    again = goal(tmp_path, "queue", "--name", "تقرير الموقع", extra=extra)
+    assert r.returncode == 0 and again.returncode == 0 and "already there" in again.stdout
+    assert goal(tmp_path, "show", extra=extra).returncode == 0
+    goals = state_of(tmp_path)["goals"]
+    assert goals["current"]["name"] == "استيراد البيانات" and len(goals["queue"]) == 1
+
+
+def test_goal_queue_does_not_duplicate_names(tmp_path):
+    goal(tmp_path, "set", "--name", "alpha", "--phases", "2")
+    for name in ("alpha", "beta", "beta"):
+        assert goal(tmp_path, "queue", "--name", name).returncode == 0
+    goal(tmp_path, "switch")
+    assert goal(tmp_path, "queue", "--name", "alpha").returncode == 0  # alpha is paused now
+    goals = state_of(tmp_path)["goals"]
+    assert goals["queue"] == [] and [g["name"] for g in goals["paused"]] == ["alpha"]
+
+
+def test_goal_names_are_cleaned_and_capped_when_saved(tmp_path):
+    goal(tmp_path, "set", "--name", "  a \n  b\t" + "x" * 200, "--phases", "2")
+    name = state_of(tmp_path)["goals"]["current"]["name"]
+    assert name.startswith("a b xxx") and len(name) == 80
+    for bad in ("", "   "):
+        r = goal(tmp_path, "queue", "--name", bad)
+        assert r.returncode == 1, bad
+    assert goal(tmp_path, "set", "--name", "   ", "--phases", "1").returncode == 1
+
+
+def test_goal_phase_limits_and_unknown_phase_count(tmp_path):
+    goal(tmp_path, "set", "--name", "alpha", "--phases", "3")
+    assert goal(tmp_path, "phase", "4").returncode == 1
+    assert goal(tmp_path, "phase", "3").returncode == 0
+    goal(tmp_path, "queue", "--name", "beta")
+    goal(tmp_path, "queue", "--name", "gamma", "--phases", "4")
+    assert state_of(tmp_path)["goals"]["queue"][1]["phases"] == 4
+    goal(tmp_path, "done")
+    # a goal that came off the queue with no phase count: the hook prints no "of 0"
+    goal(tmp_path, "set", "--name", "delta", "--phases", "2")
+    goal(tmp_path, "switch")
+    cur = state_of(tmp_path)["goals"]["current"]
+    assert cur["name"] == "beta" and "phases" not in cur and cur["phase"] == 1
+    from helpers import hook, install_plugin
+
+    scripts = install_plugin(tmp_path / "plugin")
+    r = hook("user_prompt", {"prompt": "hi"}, tmp_path, env_extra={"MAESTRO_HOME": tmp_path / "mh"}, scripts=scripts)
+    assert r.stdout.splitlines()[1] == "Current goal: beta · phase 1 · queued: 1"
+    assert goal(tmp_path, "phase", "9").returncode == 0  # count unknown: nothing to check against
+
+
+def est_rows(path, rows):
+    lines = [
+        json.dumps({"ts": "t", "model": m, "role": r, "kind": r, "tokens": t, "duration_ms": d, "outcome": "pass"})
+        for m, r, t, d in rows
+    ]
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def estimate_json(f, *args):
+    out = run(LEDGER, "estimate", "--json", "--file", f, *args)
+    assert out.returncode == 0, out.stderr
+    return json.loads(out.stdout)
+
+
+def test_estimate_counts_only_rows_with_valid_tokens(tmp_path):
+    f = tmp_path / "l.jsonl"
+    est_rows(f, [("sonnet", "builder", 1000, 5)] + [("sonnet", "builder", t, 5) for t in (0, -4, "x", None, True)])
+    data = estimate_json(f, "--model", "sonnet", "--role", "builder")
+    assert data["n"] == 1 and data["enough"] is False and "tokens" not in data
+    assert run(LEDGER, "estimate", "--model", "sonnet", "--role", "builder", "--file", f).stdout.strip() == (
+        "not enough data (n=1)"
+    )
+
+
+def test_estimate_duration_has_its_own_count(tmp_path):
+    f = tmp_path / "l.jsonl"
+    est_rows(f, [("sonnet", "builder", 100 * i, 1000 if i == 1 else 0) for i in range(1, 6)])
+    data = estimate_json(f, "--model", "sonnet", "--role", "builder")
+    assert data["n"] == 5 and data["tokens"]["avg"] == 300
+    assert data["n_duration"] == 1 and data["duration_ms"] is None
+    text = run(LEDGER, "estimate", "--model", "sonnet", "--role", "builder", "--file", f).stdout
+    assert "tokens: avg 300" in text and "duration_ms: not enough data (n_duration=1)" in text
+    est_rows(f, [("sonnet", "builder", 100 * i, 1000 * i) for i in range(1, 7)])
+    data = estimate_json(f, "--model", "sonnet", "--role", "builder")
+    assert data["n_duration"] == 6 and data["duration_ms"] == {"avg": 3500, "min": 1000, "max": 6000}
+
+
+def test_estimate_matches_plugin_roles_and_model_ids(tmp_path):
+    f = tmp_path / "l.jsonl"
+    rows = [("sonnet", "elashry-maestro:builder", 100, 10)] * 3 + [("claude-sonnet-5-5", "builder", 200, 10)] * 2
+    est_rows(f, [*rows, ("opus", "builder", 9999, 10), ("sonnet", "reviewer", 9999, 10)])
+    for role in ("builder", "elashry-maestro:builder"):
+        data = estimate_json(f, "--model", "sonnet", "--role", role)
+        assert data["n"] == 5 and data["tokens"]["avg"] == 140, role
+    assert estimate_json(f, "--model", "claude-sonnet-5-5", "--role", "builder")["n"] == 5

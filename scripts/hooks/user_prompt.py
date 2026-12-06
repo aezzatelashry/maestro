@@ -34,9 +34,10 @@ def whole(value, default=0):
     return value if isinstance(value, int) and not isinstance(value, bool) else default
 
 
-def goal_line(state):
-    """The 'Current goal' line from state.json, or '' when there is no open goal."""
-    goals = state.get("goals")
+def goal_line(state, key):
+    """The 'Current goal' line for this project from state.json, or '' when it has no open goal."""
+    all_goals = state.get("goals")
+    goals = all_goals.get(key) if isinstance(all_goals, dict) else None
     if not isinstance(goals, dict) or not isinstance(goals.get("current"), dict):
         return ""
     cur = goals["current"]
@@ -48,7 +49,9 @@ def goal_line(state):
         return f"Current goal: {name} · paused at phase {phase}"
     queue = goals.get("queue")
     queued = len(queue) if isinstance(queue, list) else 0
-    return f"Current goal: {name} · phase {phase} of {whole(cur.get('phases'))} · queued: {queued}"
+    total = whole(cur.get("phases"))
+    where = f"phase {phase} of {total}" if total > 0 else f"phase {phase}"
+    return f"Current goal: {name} · {where} · queued: {queued}"
 
 
 def main():
@@ -65,7 +68,7 @@ def main():
     if h.read_config(cdir).get("every_message") is False:
         return 0
     lines = [RULE]
-    goal = goal_line(h.read_state(cdir))
+    goal = goal_line(h.read_state(cdir), h.project_key(h.project_dir(payload)))
     if goal:
         lines.append(goal)
     sys.stdout.write("\n".join(lines) + "\n")
