@@ -72,7 +72,7 @@ def test_status_reports_version_hooks_agents_and_launchers(served):
     code, data, _ = call(served, "GET", "/api/status")
     assert code == 200
     assert data["version"] and data["plugin_layout"] is True
-    assert {h["event"] for h in data["hooks"]} == {"SessionStart", "SubagentStop", "Stop"}
+    assert {h["event"] for h in data["hooks"]} == {"SessionStart", "SubagentStop", "Stop", "UserPromptSubmit"}
     assert {a["name"] for a in data["agents"]} >= {"builder", "runner", "reviewer", "deep-reviewer", "expert"}
     assert set(data["python"]["launchers"]) == {"python3", "python", "py"}
     assert data["data_dir"] == str(served["home"])
