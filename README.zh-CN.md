@@ -22,7 +22,7 @@
 
 大多数实现工作不需要最贵的模型，审查和判断才需要。Maestro 把两者分开。
 
-最新版本：**3.9.1**（2026-12-06）。每个版本的变更见 [CHANGELOG.md](CHANGELOG.md)。
+最新版本：**3.10.0**（2026-12-06）。每个版本的变更见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 工作方式
 
@@ -152,7 +152,7 @@ Maestro 需要 Claude Code。plugin 还需要 Python 3.10 或更新版本，仅�
 - Windows 只在一台 Windows 11 机器上测试过。
 - 除英语和阿拉伯语以外的翻译都是机器翻译，没有任何会说该语言的人审阅过。英文版是参考。
 
-277 个自动化测试在 Linux 上运行，另外还有 `ruff check` 和 `ruff format --check`。完整列表见 [docs/limitations.md](docs/limitations.md)。
+324 个自动化测试在 Linux 上运行，另外还有 `ruff check` 和 `ruff format --check`。完整列表见 [docs/limitations.md](docs/limitations.md)。
 
 ## 许可证
 
