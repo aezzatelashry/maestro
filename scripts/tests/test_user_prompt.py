@@ -34,8 +34,8 @@ def test_fixed_output_and_word_count(tmp_path):
     assert r.stdout == (
         "Maestro, every message: (1) classify this message as question, small or build "
         "(references/every-message.md). (2) Start the reply with the status line. (3) Stay inside the "
-        "current goal; before any work outside it, stop and say why («خروج عن السياق»). (4) A new build "
-        "request while a goal is open is written as a prompt and queued, not started.\n"
+        "current goal; before work outside it that the user did not request, stop and say why («خروج عن السياق»). (4) A build "
+        "request while a goal is open is queued as a prompt, not started.\n"
     )
     assert len(r.stdout.split()) <= 60
     assert "decision" not in r.stdout

@@ -73,7 +73,7 @@ def every_message_line():
         return ""
     return (
         "On every message, classify it, start the reply with the status line and stay inside the "
-        f"current goal, as in {path}; skip it when the user says «من غير مايسترو»."
+        f"current goal (one goal at a time, new builds are queued), as in {path}; skip it when the user says «من غير مايسترو»."
     )
 
 

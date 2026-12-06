@@ -53,15 +53,18 @@ def test_ladder_has_three_tiers_that_point_at_the_existing_rules():
     assert [r[0] for r in rows] == ["**سؤال**", "**صغير**", "**بناء**"]
     question, small, build = rows
     assert "إجابة على طول" in question[2] and "من غير تطوير ولا سطور أربعة ولا ملف" in question[2]
-    assert "صفوف «نفّذ على طول» في `references/amplify.md`" in small[1]
-    assert "حجم «صغير» من الفقرة 1 في `SKILL.md`" in small[1]
+    assert "الحجم «صغير» في جدول الفقرة 1 من `SKILL.md`" in small[1]
+    assert "تعديل واضح في ملف أو اتنين" in small[1] and "«نفّذ على طول»" not in small[1]
     assert "جملة «فهمت» في سطر الحالة وتنفيذ. من غير وقفة ومن غير السطور الأربعة" in small[2]
     assert "`references/sharpen.md`" in small[2]
-    assert "فكرة من غير أمر تنفيذ" in build[1]
+    assert "أي شغل حجمه متوسط أو كبير" in build[1] and "رد على استشاري" in build[1]
+    assert "ناتج لمرة واحدة حجمه متوسط أو كبير" in build[1] and "فكرة من غير أمر تنفيذ" in build[1]
     assert "التطوير (`references/amplify.md`)" in build[2]
     assert "«برومبت فوري» في الخطوة 7 من `references/council.md`" in build[2]
     assert "«زي ما قلت»، «بس نفّذ»، «كما هو»، `as is`" in s and "رسالة «فكرة:» لسه مجلس" in s
-    assert "حجم الطلب (صغير / متوسط / كبير) لسه بيتحدد بالفقرة 1 في `SKILL.md`" in s
+    assert "صفوف «نفّذ على طول» ومفاتيح التخطّي في `references/amplify.md` بتقرر **هل خيارات التطوير بتتعرض** بس" in s
+    assert "ما بتقررش الدرجة ولا الطابور" in s
+    assert "لكنه لسه «بناء»، ولو فيه هدف مفتوح بيروح الطابور" in s
     # the rules it points to still say what the ladder relies on
     a, sh = text(REF / "amplify.md"), text(REF / "sharpen.md")
     assert "| **نفّذ على طول** |" in a and "«زي ما قلت» / «بس نفّذ» / «كما هو» / `as is`" in a
@@ -79,6 +82,10 @@ def test_status_line_shape_and_omission_rule():
     assert "سطر واحد مش أكتر" in s and "أول سطر في كل رد" in s
     assert "مفيش هدف مفتوح يبقى «الهدف الحالي» و«في الطابور» يتشالوا" in s
     assert "واقف عند المرحلة i" in s
+    assert "الدرجة «متابعة»" in s and "الطابور الفاضي ما يتكتبش «0»" in s
+    assert "جزء «فهمت» يتشال" in s
+    assert "`· العدسة: <كذا> (افتراض)` جوه السطر نفسه" in s
+    assert "بالشكل العربي ده دايمًا، حتى لو سطر الهدف جاي من الـ hook بالإنجليزي" in s
 
 
 def test_every_lens_is_a_real_roster_seat():
@@ -94,7 +101,7 @@ def test_every_lens_is_a_real_roster_seat():
         assert name in seats, name
     assert "قواعد `references/documents.md`" in rows[1][2]
     assert "من غير قايمة تانية" in block
-    assert "اختار واحد واكتب «افتراض: العدسة <كذا>»" in block
+    assert "اختار واحد واكتبه في سطر الحالة بـ «(افتراض)»" in block
     assert "العدسة دور لنفس الموديل مش خبير حقيقي" in block
     assert "حتى لو المالك ما قالوش" in block
     assert "الجزء ب في `references/sharpen.md`" in block
@@ -125,10 +132,19 @@ def test_queue_rule_and_one_goal_at_a_time():
     assert "`goal switch` بس لما المالك يقول صريح «بدّل» أو «وقّف الحالي»" in s
     assert "السؤال والتعديل الصغير اللي جوه الهدف بيتنفّذوا عادي" in s
     assert "المايسترو ما يبدأش هدف من عنده" in s
+    assert "قاعدة الطابور بتمشي الأول قبل «المكان» و«الرد» في `references/council.md`" in s
+    assert "والشغل **ما يكمّلش**" in s and "بدّل ونفّذه دلوقتي (الهدف الحالي يتوقّف عند مرحلته)" in s
+    assert "فكرة من غير أمر تنفيذ ما تدخلش الطابور غير لو المالك اختار تنفيذها" in s
+    assert "خيار `--project` لأوامر `goal` بس، و`estimate` و`unrated` مالهمش" in text()
 
 
 def test_scope_guard_text_options_and_the_two_examples():
     s = section("## 5. حارس السياق", "## 6.")
+    assert "برّه مراحل الهدف الحالي **المالك ما طلبوش في رسالته**" in s
+    assert "الحارس على مبادرة المايسترو والمنفّذين، مش على طلبات المالك" in s
+    assert "المعيار بين الاتنين هو معيار قبول المرحلة الحالية" in s
+    assert "فهي جزء من الهدف" in s and "فهي اكتشاف جانبي" in s
+    assert "`goal set ... --phases` والعدّاد يتحدّث ويتقال في سطر" in s
     assert "«خروج عن السياق» في 4 سطور: هو إيه، وليه محتاجه، وتكلفته التقريبية" in s
     assert "وإيه اللي يحصل لو ما اتعملش" in s
     assert "**كمّل جوه الهدف** / **اسمح بالخروج ده** / **حطّه في البنك**" in s
@@ -139,9 +155,9 @@ def test_scope_guard_text_options_and_the_two_examples():
     assert "`parked` في `ideas.md`" in side[2] and "ما يتنفّذش، ومن غير وقفة" in side[2]
     assert "ما يكملش من غيرها" in needed[0] and "جزء من الهدف مش خروج" in needed[2]
     assert "بتتقال في سطر الحالة" in needed[2]
-    assert "رسالة من المالك نفسه بتطلب حاجة برّه الهدف" in s
+    assert "رسالة المالك نفسه بتطلب حاجة برّه الهدف بتتصنّف عادي" in s
     assert "بناء يروح الطابور بقاعدة البند 4، وسؤال أو صغير يتنفّذ" in s
-    assert "واقف عند مرحلته" in s
+    assert "الهدف لسه مفتوح وواقف عند مرحلته" in s
     assert "وقفة الحارس هي الوحيدة اللي الملف ده بيضيفها" in s
     assert "الفقرة 6 في `SKILL.md`" in s and "قاعدة «الرد» في `references/council.md`" in s
     assert "ما يبقاش فيه وقفتين ورا بعض" in text(REF / "sharpen.md")
@@ -156,12 +172,18 @@ def test_goal_map_rules():
     assert "«الباقي عشان الهدف يتقفل: ...»" in s
     assert "PR مسودة، أو فرع ما اترفعش، أو معيار «ماتجرّبش»" in s
     assert "من غير قرار" in s and "`goal done`" in s
+    assert "الدفاتر مش خروج وبتتعمل من غير وقفة" in s
+    for ledger_item in ("برومبت الهدف اللي في الطابور", "سطور `ideas.md`", "`docs/STATUS.md` و`state.json`"):
+        assert ledger_item in s, ledger_item
 
 
 def test_counter_sources_default_table_and_limits():
     s = section("## 7. العدّاد", "## 8.")
     assert "«الحالة» و«تقدير tokens» و«تقدير الوقت»" in s and "سطر إجمالي وسطر المصدر" in s
-    assert "`المرحلة 2 من 5 · خلص: ... · باقي: ... · tokens: 180 ألف من تقدير 420 ألف · الباقي حوالي 40 دقيقة`" in s
+    assert (
+        "`المرحلة 2 من 5 · خلص: ... · باقي: ... · tokens: 180 ألف من تقدير 420 ألف (تخمين × 1.5) · "
+        "الباقي حوالي 40 دقيقة (تخمين)`"
+    ) in s
     assert "الفعلي قدام التقدير في جدول، وسبب الفرق في سطر" in s
     assert "**المصدر إجباري.**" in s and "ممنوع رقم تقدير من غير وسم" in s
     assert "`ledger.py estimate --model M --role R`" in s
@@ -176,7 +198,10 @@ def test_counter_sources_default_table_and_limits():
         ["expert", "10 إلى 20 ألف"],
     ]
     assert "استهلاك الجلسة الرئيسية مش داخل في العدّاد، لأن السجل بيقيس المنفّذين بس" in s
-    assert "أقل من الفعلي بحوالي 60%" in s and "اضرب أرقام الجدول في 1.5 واكتب إنك عملت كده" in s
+    assert "الفعلي في الجلسة اللي اتقاست طلع حوالي مرة ونص التقدير" in s and "أقل من الفعلي" not in s
+    assert "اضرب أرقام الجدول في 1.5 واكتب إنك عملت كده" in s
+    assert "المدة قاعدة واحدة: لو `estimate` رجّع المدة `not enough data`، اكتب «ما اتقدّرش»" in s
+    assert "لحد ما أول منفّذ في الهدف يخلص" in s and s.count("ما اتقدّرش") == 1
 
 
 def test_estimate_command_matches_the_rule(tmp_path):
@@ -219,7 +244,9 @@ def test_hook_rule_points_at_the_file_and_uses_the_same_three_tiers():
     ladder = {r[0].strip("*") for r in table_rows(section("## 1. السلّم", "## 2."))}
     assert ladder == {"سؤال", "صغير", "بناء"}
     assert "«خروج عن السياق»" in user_prompt.RULE and "«خروج عن السياق»" in text()
-    assert "queued, not started" in user_prompt.RULE
+    assert "queued as a prompt, not started" in user_prompt.RULE
+    assert "that the user did not request" in user_prompt.RULE
+    assert len(user_prompt.RULE.split()) <= 60
 
 
 def test_prompt_template_keeps_eight_headings_and_names_the_counter():
