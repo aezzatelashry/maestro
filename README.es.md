@@ -14,7 +14,7 @@ Orquestación multimodelo atenta al costo para Claude Code
 
 **Language:** [English](README.md) | [العربية](README.ar.md) | [Français](README.fr.md) | Español | [简体中文](README.zh-CN.md)
 
-<!-- source-hash: e3b38a1702d62af2 -->
+<!-- source-hash: 1768d31d9e9eac00 -->
 
 > Esta página es una traducción automática que ninguna persona hispanohablante ha revisado. El [README en inglés](README.md) es la referencia: si ambos textos difieren, el inglés es el correcto.
 
@@ -22,7 +22,7 @@ Orquestación multimodelo atenta al costo para Claude Code
 
 La mayor parte del trabajo de implementación no necesita el modelo más caro. La revisión y el criterio sí. Maestro mantiene ambos separados.
 
-Última versión: **3.9.1** (2026-12-06). Los cambios de cada versión están en [CHANGELOG.md](CHANGELOG.md).
+Última versión: **3.10.0** (2026-12-06). Los cambios de cada versión están en [CHANGELOG.md](CHANGELOG.md).
 
 ## Cómo funciona
 
@@ -121,6 +121,7 @@ Diga "maestro" o «المايسترو» (el maestro), o ejecute el comando que c
 | Amplificador de ideas | Toda solicitud que construya algo nuevo: la solicitud tal como se pidió, una versión más grande y un enfoque distinto, cada uno con el movimiento que lo produjo, como opciones (`references/amplify.md`) | [modos](docs/modes.md) |
 | Afinador de solicitud | «فهمت طلبك كده» (así entendí su solicitud) en cuatro líneas (objetivo, resultado, límites, qué significa terminado) con supuestos escritos; está diseñado para detenerse solo cuando un supuesto erróneo implicaría rehacer el trabajo, enviar algo al exterior o algo irreversible (`references/sharpen.md`) | [modos](docs/modes.md) |
 | Prompt instantáneo | Un archivo de prompt de ejecución con una plantilla fija (ocho secciones), sin consejo y sin una segunda parada; el archivo indica que no hubo crítica independiente (`references/templates/prompt.md`) | [modos](docs/modes.md) |
+| Cada mensaje | Un hook le recuerda al modelo, en cada mensaje, que lo clasifique como pregunta, cambio pequeño o construcción, y que empiece la respuesta con una línea de estado; un solo objetivo a la vez, los demás esperan en una cola, y se detiene antes de cualquier trabajo fuera del objetivo que usted no pidió. Un contador de ejecución muestra estimaciones con su fuente escrita al lado (`references/every-message.md`); son instrucciones para el modelo, no probadas en uso real, y `{"every_message": false}` las desactiva | [modes](docs/modes.md) |
 | Modo consejo | Una idea se convierte en tres alternativas y un prompt de ejecución, con tres tamaños: rápido, estándar y completo | [consejo](docs/council.md) |
 | Documentos | Respuestas a licitaciones, submittals, informes de proyecto, presentaciones y BOQ. Cada cifra se rastrea hasta su fuente y no se inventa nada | [modos](docs/modes.md) |
 | Página de control | Una página local para el ledger, las ideas, sus reglas y la verificación de la configuración | [página de control](docs/control-page.md) |
@@ -139,19 +140,19 @@ Cada página existe también en árabe, en `docs/ar/`. Los demás idiomas enlaza
 | [Ledger e informe](docs/ledger.md) | Los comandos del ledger, cobertura de Fable, prioridades | [ar](docs/ar/ledger.md) |
 | [Inventario](docs/inventory.md) | Qué lista el inventario y el bloque de lo que vale la pena revisar | [ar](docs/ar/inventory.md) |
 | [Requisitos e instalación](docs/requirements-and-install.md) | Requisitos y las dos formas de instalación | [ar](docs/ar/requirements-and-install.md) |
-| [Hooks](docs/hooks.md) | Los tres hooks, cómo desactivarlos, la línea de estado | [ar](docs/ar/hooks.md) |
+| [Hooks](docs/hooks.md) | Los cuatro hooks, cómo desactivarlos, la línea de estado | [ar](docs/ar/hooks.md) |
 | [Archivos y archivos privados](docs/files.md) | Qué hay en el repositorio y en `~/.claude/maestro/` | [ar](docs/ar/files.md) |
 | [Limitaciones conocidas](docs/limitations.md) | La lista completa | [ar](docs/ar/limitations.md) |
 | [Si viene de fable-conductor](docs/migrating.md) | Cómo pasar desde la skill retirada | [ar](docs/ar/migrating.md) |
 
 ## Limitaciones conocidas
 
-- Varios modos son instrucciones para el modelo, no código con cumplimiento garantizado. El amplificador de ideas, el afinador de solicitud y el prompt instantáneo no se han probado en uso real, y los modos menú, solo plan, watch, dashboard, audit, owner profile y evolve no se han ejecutado de principio a fin.
+- Varios modos son instrucciones para el modelo, no código con cumplimiento garantizado. El amplificador de ideas, el afinador de solicitud, el prompt instantáneo y la actualización «cada mensaje» no se han probado en uso real, y los modos menú, solo plan, watch, dashboard, audit, owner profile y evolve no se han ejecutado de principio a fin.
 - Los hooks registran e informan; no pueden obligar al modelo a usar una herramienta ni a seguir una regla.
 - Windows se probó solo en una máquina con Windows 11.
 - Las traducciones distintas del inglés y el árabe son traducciones automáticas que ninguna persona que hable el idioma ha revisado. El inglés es la referencia.
 
-277 pruebas automáticas se ejecutan en Linux, además de `ruff check` y `ruff format --check`. La lista completa está en [docs/limitations.md](docs/limitations.md).
+324 pruebas automáticas se ejecutan en Linux, además de `ruff check` y `ruff format --check`. La lista completa está en [docs/limitations.md](docs/limitations.md).
 
 ## Licencia
 

@@ -18,7 +18,7 @@ Cost-aware multi-model orchestration for Claude Code
 
 Most implementation work does not need the most expensive model. Review and judgment do. Maestro keeps the two apart.
 
-Latest release: **3.9.1** (2026-12-06). What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
+Latest release: **3.10.0** (2026-12-06). What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
 
 ## How it works
 
@@ -117,6 +117,7 @@ Say "maestro" or «المايسترو», or run the command for the way you inst
 | Idea amplifier | Any request that builds something new: your request as asked, a bigger version and a different angle, each with the move that produced it, as choices (`references/amplify.md`) | [modes](docs/modes.md) |
 | Request sharpener | «فهمت طلبك كده» in four lines (goal, output, limits, what done means) with written assumptions; it is written to stop only when a wrong assumption would mean redoing the work, sending something outside, or something irreversible (`references/sharpen.md`) | [modes](docs/modes.md) |
 | Instant prompt | An execution prompt file in a fixed template (eight sections), without a council and without a second stop; the file says there was no independent critique (`references/templates/prompt.md`) | [modes](docs/modes.md) |
+| Every message | A hook reminds the model on every message to classify it as a question, a small change or a build, and to start the reply with a status line; one goal at a time, the rest wait in a queue, and it stops before any work outside the goal that you did not ask for. A run counter shows estimates with the source written beside each (`references/every-message.md`); these are instructions to the model, not tried on real use, and `{"every_message": false}` turns it off | [modes](docs/modes.md) |
 | Council mode | An idea becomes three alternatives and an execution prompt, with three sizes: quick, standard and full | [council](docs/council.md) |
 | Documents | Tender responses, submittals, project reports, decks and BOQs. Every figure is traced to its source, and nothing is invented | [modes](docs/modes.md) |
 | Control page | A local page for the ledger, ideas, your rules and the setup check | [control page](docs/control-page.md) |
@@ -135,19 +136,19 @@ Each page also exists in Arabic, under `docs/ar/`. The other languages link to t
 | [Ledger and report](docs/ledger.md) | The ledger commands, Fable coverage, priorities | [ar](docs/ar/ledger.md) |
 | [Inventory](docs/inventory.md) | What the inventory lists and the worth-a-look block | [ar](docs/ar/inventory.md) |
 | [Requirements and install](docs/requirements-and-install.md) | Requirements and both install paths | [ar](docs/ar/requirements-and-install.md) |
-| [Hooks](docs/hooks.md) | The three hooks, how to turn them off, the status line | [ar](docs/ar/hooks.md) |
+| [Hooks](docs/hooks.md) | The four hooks, how to turn them off, the status line | [ar](docs/ar/hooks.md) |
 | [Files and private files](docs/files.md) | What is in the repository and in `~/.claude/maestro/` | [ar](docs/ar/files.md) |
 | [Known limitations](docs/limitations.md) | The full list | [ar](docs/ar/limitations.md) |
 | [Coming from fable-conductor](docs/migrating.md) | Moving from the retired skill | [ar](docs/ar/migrating.md) |
 
 ## Known limitations
 
-- Several modes are instructions to the model, not enforced code. The idea amplifier, request sharpener and instant prompt have not been tried on real use, and the menu, plan only, watch, dashboard, audit, owner profile and evolve modes have not been run end to end.
+- Several modes are instructions to the model, not enforced code. The idea amplifier, request sharpener, instant prompt and every-message update have not been tried on real use, and the menu, plan only, watch, dashboard, audit, owner profile and evolve modes have not been run end to end.
 - Hooks record and inform; they cannot make the model use a tool or follow a rule.
 - Windows was exercised on one Windows 11 machine only.
 - Translations other than English and Arabic are machine translations that nobody who speaks the language has reviewed. English is the reference.
 
-277 automated tests run on Linux, plus `ruff check` and `ruff format --check`. The full list is in [docs/limitations.md](docs/limitations.md).
+324 automated tests run on Linux, plus `ruff check` and `ruff format --check`. The full list is in [docs/limitations.md](docs/limitations.md).
 
 ## License
 

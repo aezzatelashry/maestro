@@ -14,7 +14,7 @@ Orchestration multi-modèles attentive aux coûts pour Claude Code
 
 **Language:** [English](README.md) | [العربية](README.ar.md) | Français | [Español](README.es.md) | [简体中文](README.zh-CN.md)
 
-<!-- source-hash: e3b38a1702d62af2 -->
+<!-- source-hash: 1768d31d9e9eac00 -->
 
 > Cette page est une traduction automatique qu'aucun francophone n'a relue. Le [README anglais](README.md) fait référence : si les deux versions diffèrent, c'est la version anglaise qui est juste.
 
@@ -22,7 +22,7 @@ Orchestration multi-modèles attentive aux coûts pour Claude Code
 
 La plupart du travail d'implémentation n'a pas besoin du modèle le plus cher. La relecture et le jugement, si. Maestro garde les deux séparés.
 
-Dernière version : **3.9.1** (2026-12-06). Les changements de chaque version sont dans [CHANGELOG.md](CHANGELOG.md).
+Dernière version : **3.10.0** (2026-12-06). Les changements de chaque version sont dans [CHANGELOG.md](CHANGELOG.md).
 
 ## Fonctionnement
 
@@ -121,6 +121,7 @@ Dites « maestro » ou «المايسترو» (« le chef d'orchestre »), o
 | Amplificateur d'idées | Toute demande qui construit quelque chose de nouveau : votre demande telle quelle, une version plus ambitieuse et un angle différent, chacun avec le procédé qui l'a produit, présentés comme des choix (`references/amplify.md`) | [modes](docs/modes.md) |
 | Reformulation de la demande | «فهمت طلبك كده» (« voici comment j'ai compris votre demande ») en quatre lignes (objectif, livrable, limites, critère de fin) avec des hypothèses écrites ; il est conçu pour s'arrêter uniquement si une hypothèse fausse obligerait à refaire le travail, à envoyer quelque chose à l'extérieur, ou à faire quelque chose d'irréversible (`references/sharpen.md`) | [modes](docs/modes.md) |
 | Prompt instantané | Un fichier de prompt d'exécution selon un modèle fixe (huit sections), sans conseil et sans second arrêt ; le fichier indique qu'il n'y a pas eu de critique indépendante (`references/templates/prompt.md`) | [modes](docs/modes.md) |
+| Chaque message | Un hook rappelle au modèle, à chaque message, de le classer comme question, petite modification ou construction, et de commencer la réponse par une ligne d'état ; un seul objectif à la fois, les autres attendent dans une file, et il s'arrête avant tout travail hors de l'objectif que vous n'avez pas demandé. Un compteur d'exécution donne des estimations avec leur source écrite à côté (`references/every-message.md`) ; ce sont des instructions données au modèle, non essayées en usage réel, et `{"every_message": false}` les désactive | [modes](docs/modes.md) |
 | Mode conseil | Une idée devient trois alternatives et un prompt d'exécution, avec trois tailles : rapide, standard et complète | [conseil](docs/council.md) |
 | Documents | Réponses à appel d'offres, soumissions techniques, rapports de projet, présentations et bordereaux de quantités. Chaque chiffre est relié à sa source, et rien n'est inventé | [modes](docs/modes.md) |
 | Page de contrôle | Une page locale pour le registre, les idées, vos règles et la vérification de l'installation | [page de contrôle](docs/control-page.md) |
@@ -139,19 +140,19 @@ Chaque page existe aussi en arabe, sous `docs/ar/`. Les autres langues renvoient
 | [Registre et rapport](docs/ledger.md) | Les commandes du registre, couverture de Fable, priorités | [ar](docs/ar/ledger.md) |
 | [Inventaire](docs/inventory.md) | Ce que l'inventaire liste et le bloc « à voir » | [ar](docs/ar/inventory.md) |
 | [Prérequis et installation](docs/requirements-and-install.md) | Prérequis et les deux méthodes d'installation | [ar](docs/ar/requirements-and-install.md) |
-| [Hooks](docs/hooks.md) | Les trois hooks, comment les désactiver, la ligne d'état | [ar](docs/ar/hooks.md) |
+| [Hooks](docs/hooks.md) | Les quatre hooks, comment les désactiver, la ligne d'état | [ar](docs/ar/hooks.md) |
 | [Fichiers et fichiers privés](docs/files.md) | Ce que contient le dépôt et `~/.claude/maestro/` | [ar](docs/ar/files.md) |
 | [Limites connues](docs/limitations.md) | La liste complète | [ar](docs/ar/limitations.md) |
 | [Si vous venez de fable-conductor](docs/migrating.md) | Passer depuis l'ancien skill retiré | [ar](docs/ar/migrating.md) |
 
 ## Limites connues
 
-- Plusieurs modes sont des instructions données au modèle, pas du code qui les impose. L'amplificateur d'idées, la reformulation de la demande et le prompt instantané n'ont pas été essayés en usage réel, et les modes menu, plan seul, watch, dashboard, audit, profil du propriétaire et evolve n'ont pas été exécutés de bout en bout.
+- Plusieurs modes sont des instructions données au modèle, pas du code qui les impose. L'amplificateur d'idées, la reformulation de la demande, le prompt instantané et la mise à jour « chaque message » n'ont pas été essayés en usage réel, et les modes menu, plan seul, watch, dashboard, audit, profil du propriétaire et evolve n'ont pas été exécutés de bout en bout.
 - Les hooks enregistrent et informent ; ils ne peuvent pas obliger le modèle à utiliser un outil ni à suivre une règle.
 - Windows n'a été testé que sur une seule machine Windows 11.
 - Les traductions autres que l'anglais et l'arabe sont des traductions automatiques que personne parlant la langue n'a relues. L'anglais fait référence.
 
-277 tests automatisés s'exécutent sous Linux, ainsi que `ruff check` et `ruff format --check`. La liste complète est dans [docs/limitations.md](docs/limitations.md).
+324 tests automatisés s'exécutent sous Linux, ainsi que `ruff check` et `ruff format --check`. La liste complète est dans [docs/limitations.md](docs/limitations.md).
 
 ## Licence
 

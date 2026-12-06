@@ -1,5 +1,38 @@
 # Changelog
 
+## 3.10.0 (2026-12-06)
+
+Maestro now reminds the model of its rules on every message you send: each message is classified, each reply starts with a status line, work stays inside one current goal, and execution carries a counter with the source of every estimate.
+
+### Added
+
+- **A fourth hook, `UserPromptSubmit`** (`scripts/hooks/user_prompt.py`, registered in `hooks/hooks.json` with a 5 second timeout). On every message it prints a fixed reminder of 60 words and, when the project has an open goal, one line with the goal, its phase and the queue length. It reads the text of the message only to look for the opt-out phrase and never writes it anywhere. It reports and never blocks: on any error it prints nothing and exits with 0.
+- **The rules file `skills/maestro/references/every-message.md`.** Sections: the ladder (question, small, build), the status line, the specialist lens (the existing council seats), the current goal and the queue, the context guard, the goal map, the counter, the opt-out, and the limits.
+- **`ledger.py goal`** (`set`, `phase`, `queue`, `done`, `switch`, `show`). Goals are kept per project in `state.json`, keyed by the full project path. `set` refuses a different goal while one is open, and every write takes a lock on `state.json`.
+- **`ledger.py estimate --model M --role R`**, which prints the average, minimum and maximum of `tokens` and `duration_ms` from the ledger. It gives no average below 5 valid runs and prints `not enough data` instead.
+- **Counter columns in the prompt template** (`references/templates/prompt.md`): status, token estimate and time estimate, with a total line. The eight section headings are unchanged.
+- **Opt-out:** `{"every_message": false}` in `config.json`, or the phrase «من غير مايسترو» (or `no maestro`) in a message for that message only.
+
+### Changed
+
+- `write_state` in `scripts/hooks/hooklib.py` writes through a temporary file with a unique name, so two processes no longer share one.
+- The first line of a session now points to the every-message rules.
+- `PRIVACY.md` describes the new hook (what it reads, that it saves nothing) and the goal and queue names now kept in `state.json`.
+- The README in five languages, `docs/modes.md`, `docs/hooks.md`, `docs/ledger.md` and `docs/limitations.md` (and their Arabic twins) describe the feature; the hook count is now four.
+- The control page screenshots were regenerated so that they show 3.10.0.
+
+### Verification and known limitations
+
+- **Tests:** 324 automated tests on Linux, plus `ruff check` and `ruff format --check`.
+- **Instructions, not enforcement:** the rules are instructions to the model. The hook reminds it and cannot block, so a reply can come back without the status line.
+- **Not tried in a real Claude Code session.** That the hook payload carries the message in `prompt` and that the hook's output reaches the model rest on the Claude Code documentation read on 2026-12-06. Not tried on Windows.
+- **Independent review of the hook and the two commands for privacy:** it found no leak of the message text and five defects. They were fixed and their cases run again.
+- **Independent review of the texts for contradictions:** 8 findings, all addressed.
+- **Simulation:** 4 messages were run through an executor with a fresh context, not a session with the plugin installed. Three matched what the rules expect. The fourth showed that a large one-off job was classified as small and did not go to the queue. The rule text was fixed, and that case was **not simulated again**.
+- **The counter** covers executors only; the main session's own tokens have no source and are not counted. The default estimates are a measurement of one session, not an average.
+- **No lock on two writers:** `stop_nudge` and `export-store` write `state.json` without the lock that `ledger.py goal` takes.
+- **Cost:** the hook adds about 60 words to every message. What that costs in tokens has not been measured.
+
 ## 3.9.1 (2026-12-06)
 
 The repository page is rewritten as a short README in five languages, with the long sections moved to `docs/`, and a test now catches translations that fall behind the English page.

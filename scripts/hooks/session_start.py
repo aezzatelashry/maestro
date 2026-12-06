@@ -62,6 +62,21 @@ def amplify_line():
     )
 
 
+def every_message_path():
+    return Path(__file__).resolve().parents[2] / "skills" / "maestro" / "references" / "every-message.md"
+
+
+def every_message_line():
+    """The every-message rule, or "" when the file is not shipped (per-project layout)."""
+    path = every_message_path()
+    if not path.is_file():
+        return ""
+    return (
+        "On every message, classify it, start the reply with the status line and stay inside the "
+        f"current goal (one goal at a time, new builds are queued), as in {path}; skip it when the user says «من غير مايسترو»."
+    )
+
+
 def read(path):
     try:
         return path.read_text(encoding="utf-8", errors="replace")
@@ -106,7 +121,7 @@ def main(payload, cdir):
         en += f", {unrated} unrated"
     msg = f"{msg}\n{en}"
 
-    front = [x for x in (intro(), AGENTS, menu_line(), amplify_line()) if x]
+    front = [x for x in (intro(), AGENTS, menu_line(), amplify_line(), every_message_line()) if x]
     tail = [f"Unrated dispatches: {unrated} (run `{h.ledger_cmd()} unrated`)"] if unrated else []
     used = len("\n\n".join([*front, *tail]))
 
