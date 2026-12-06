@@ -1,5 +1,28 @@
 # Changelog
 
+## 3.9.0 (2026-12-06)
+
+An idea, once chosen in the amplifier, now ends in a written execution prompt with a fixed template, without a council and without a second stop.
+
+### Added
+
+- **Instant prompt.** After the user chooses in the idea amplifier for a medium or large request, or when a message states an idea with no order to execute («عندي فكرة»، «إيه رأيك لو»)، or for each idea in an ideas round, the main session writes an execution prompt file. Small requests with an order to execute, the "execute directly" rows and skip words, and «فكرة:» (the council writes its own) do not get one. The rule is the "instant prompt" paragraph in step 7 of `references/council.md`.
+- **Prompt template** in `references/templates/prompt.md`: a header line and eight sections in a fixed order (idea and chosen alternative, what was checked and what was not, fixed constraints, what to build, acceptance criteria, out of scope, task and model table, three ways it can fail in practice).
+- Rules for the file: assumptions are marked «افتراض:» and may cover audience, format, file name and place, size, the success number and the order of phases, but never claims about project code or data, figures or commitments in a document, or anything sent outside or irreversible. A budget of five read-only reads or commands applies before writing; what was not checked is written as such and becomes "phase 0: verify", the executor's first task. No question is added beyond the amplifier choice, apart from the existing exception in `references/sharpen.md`. A request with an order to execute inside a project is written to `docs/plans/` and the work continues; an idea without an order, or an ideas round, goes to `~/.claude/maestro/councils/`.
+
+### Changed
+
+- Step 7 of `references/council.md` now lists the template sections; the stop after it is stated as the council's own. `references/amplify.md` and `references/sharpen.md` link to the rule, and the four lines of the sharpener become the first section of the file rather than being shown again on their own. The standalone «ما يبقاش فيه وقفتين ورا بعض» sentence is unchanged.
+- The ideas round writes a full prompt file per idea. The weekly scheduled text asks for a short prompt (twelve lines at most) under each idea and says the full file is written when the user chooses; its first sentence, which forbids editing project files, is unchanged.
+- `SKILL.md`: the amplifier row mentions the prompt file on the same line; the line count stays 209.
+
+### Verification and known limitations
+
+- **Tests:** 251 automated tests on Linux, plus `ruff check` and `ruff format --check`. The new ones are text-level: they pin the template headings and their order, the sentences of the step 7 rules, the links from the amplifier and sharpener, the skill file row and line count, and the weekly text including its safety sentence.
+- **Instant prompt:** the rule is instructions for the model, not enforced by a hook, and it has not been tried on real use. Four hand-run requests listed in the plan (an idea without an order, a medium request with the larger option, a small spelling fix, and an ideas round) have not been run.
+- **No independent critique:** a prompt written this way has not been through a council, so nothing independent has challenged it. Its header says so, and the "what was checked" section is the place to see how much it rests on assumptions.
+- **Review:** an independent review of the new text for contradictions with the amplifier, the sharpener and the skill file has not been done yet.
+
 ## 3.8.0 (2026-12-04)
 
 A request is restated with its assumptions before it runs, and briefs sent to agents follow a short set of wording rules.
