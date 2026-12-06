@@ -474,3 +474,136 @@ def test_priorities_max_five(tmp_path):
     rows = [_row("sonnet", f"k{i}", 10, "rework" if j else "pass") for i in range(7) for j in range(4)]
     f = _write(tmp_path / "l.jsonl", rows)
     assert len(json.loads(_rep("--json", "--file", f))["priorities"]) == 5
+
+
+def goal(home, *args):
+    return run(LEDGER, "goal", *args, home=home / "h", env_extra={"MAESTRO_HOME": home / "mh"})
+
+
+def state_of(home):
+    return json.loads((home / "mh" / "state.json").read_text(encoding="utf-8"))
+
+
+def test_goal_set_refuses_a_second_open_goal(tmp_path):
+    (tmp_path / "mh").mkdir()
+    (tmp_path / "mh" / "state.json").write_text('{"synced_lines": 7, "nudged_lines": 3}', encoding="utf-8")
+    r = goal(tmp_path, "set", "--name", "alpha", "--phases", "4", "--prompt", "/p/a.md")
+    assert r.returncode == 0, r.stderr
+    again = goal(tmp_path, "set", "--name", "alpha", "--phases", "4", "--phase", "2")
+    assert again.returncode == 0 and state_of(tmp_path)["goals"]["current"]["phase"] == 2
+    r = goal(tmp_path, "set", "--name", "beta", "--phases", "2")
+    assert r.returncode == 1
+    assert "already open" in r.stderr and "goal queue" in r.stderr and "goal switch" in r.stderr
+    st = state_of(tmp_path)
+    assert st["goals"]["current"]["name"] == "alpha" and st["goals"]["current"]["prompt"] == "/p/a.md"
+    assert st["synced_lines"] == 7 and st["nudged_lines"] == 3
+
+
+def test_goal_queue_phase_done_switch_show(tmp_path):
+    goal(tmp_path, "set", "--name", "alpha", "--phases", "3")
+    assert goal(tmp_path, "phase", "2").returncode == 0
+    goal(tmp_path, "queue", "--name", "beta", "--prompt", "/p/b.md")
+    goal(tmp_path, "queue", "--name", "gamma")
+    shown = json.loads(goal(tmp_path, "show", "--json").stdout)
+    assert shown["current"]["phase"] == 2 and [g["name"] for g in shown["queue"]] == ["beta", "gamma"]
+
+    r = goal(tmp_path, "done")
+    assert r.returncode == 0 and "next in queue: beta" in r.stdout
+    st = state_of(tmp_path)["goals"]
+    assert st["current"] is None and [g["name"] for g in st["queue"]] == ["beta", "gamma"]
+
+    # the owner starts beta from the queue: it leaves the queue and keeps its prompt
+    goal(tmp_path, "set", "--name", "beta", "--phases", "5", "--phase", "3")
+    st = state_of(tmp_path)["goals"]
+    assert st["current"]["name"] == "beta" and st["current"]["prompt"] == "/p/b.md"
+    assert [g["name"] for g in st["queue"]] == ["gamma"]
+
+
+def test_goal_switch_parks_current_and_promotes_queue_head(tmp_path):
+    goal(tmp_path, "set", "--name", "alpha", "--phases", "3", "--phase", "2")
+    goal(tmp_path, "queue", "--name", "beta", "--prompt", "/p/b.md")
+    r = goal(tmp_path, "switch")
+    assert "paused: alpha at phase 2" in r.stdout and "current: beta" in r.stdout
+    st = state_of(tmp_path)["goals"]
+    assert st["current"]["name"] == "beta" and st["queue"] == []
+    assert st["paused"][0]["name"] == "alpha" and st["paused"][0]["phase"] == 2
+    text = goal(tmp_path, "show").stdout
+    assert "current: beta" in text and "paused: 1" in text and "alpha" in text
+    # with an empty queue the current goal is paused where it stands
+    goal(tmp_path, "done")
+    goal(tmp_path, "set", "--name", "gamma", "--phases", "2", "--phase", "2")
+    assert "paused: gamma at phase 2" in goal(tmp_path, "switch").stdout
+    assert state_of(tmp_path)["goals"]["current"]["paused"] is True
+
+
+def test_goal_commands_without_a_goal(tmp_path):
+    assert goal(tmp_path, "done").returncode == 1
+    assert goal(tmp_path, "phase", "2").returncode == 1
+    assert goal(tmp_path, "show").stdout.startswith("current: none")
+
+
+def test_goal_state_feeds_the_hook(tmp_path):
+    from helpers import hook, install_plugin
+
+    goal(tmp_path, "set", "--name", "alpha", "--phases", "4", "--phase", "2")
+    goal(tmp_path, "queue", "--name", "beta")
+    scripts = install_plugin(tmp_path / "plugin")
+    r = hook("user_prompt", {"prompt": "hi"}, tmp_path, env_extra={"MAESTRO_HOME": tmp_path / "mh"}, scripts=scripts)
+    assert r.stdout.splitlines()[1] == "Current goal: alpha · phase 2 of 4 · queued: 1"
+
+
+def estimate_ledger(path, n, tokens=100, step=10, kind=None):
+    for i in range(n):
+        args = ["--model", "sonnet", "--role", "builder", "--tokens", tokens + i * step]
+        args += ["--duration-ms", 1000 * (i + 1), "--outcome", "pass", "--task", "t", "--file", path]
+        if kind:
+            args += ["--kind", kind]
+        assert run(LEDGER, "add", *args).returncode == 0
+
+
+def test_estimate_averages_from_the_ledger(tmp_path):
+    f = tmp_path / "l.jsonl"
+    estimate_ledger(f, 5)  # tokens 100..140 avg 120, duration 1000..5000 avg 3000
+    run(
+        LEDGER,
+        "add",
+        "--model",
+        "opus",
+        "--role",
+        "builder",
+        "--tokens",
+        9999,
+        "--outcome",
+        "pass",
+        "--task",
+        "t",
+        "--file",
+        f,
+    )
+    r = run(LEDGER, "estimate", "--model", "Sonnet", "--role", "builder", "--file", f)
+    assert r.returncode == 0 and "n=5" in r.stdout and "from your ledger" in r.stdout
+    data = json.loads(run(LEDGER, "estimate", "--model", "sonnet", "--role", "builder", "--json", "--file", f).stdout)
+    assert data["n"] == 5 and data["enough"] is True
+    assert data["tokens"] == {"avg": 120, "min": 100, "max": 140}
+    assert data["duration_ms"] == {"avg": 3000, "min": 1000, "max": 5000}
+
+
+def test_estimate_needs_five_rows(tmp_path):
+    f = tmp_path / "l.jsonl"
+    estimate_ledger(f, 4)
+    r = run(LEDGER, "estimate", "--model", "sonnet", "--role", "builder", "--file", f)
+    assert r.returncode == 0 and r.stdout.strip() == "not enough data (n=4)"
+    data = json.loads(run(LEDGER, "estimate", "--model", "sonnet", "--role", "builder", "--json", "--file", f).stdout)
+    assert data == {"n": 4, "model": "sonnet", "role": "builder", "enough": False}
+    missing = run(LEDGER, "estimate", "--model", "sonnet", "--role", "builder", "--file", tmp_path / "none.jsonl")
+    assert missing.returncode == 0 and missing.stdout.strip() == "not enough data (n=0)"
+
+
+def test_estimate_kind_filter(tmp_path):
+    f = tmp_path / "l.jsonl"
+    estimate_ledger(f, 5, kind="implement")
+    estimate_ledger(f, 3, tokens=1000, kind="docs")
+    args = ("estimate", "--model", "sonnet", "--role", "builder", "--file", f)
+    assert run(LEDGER, *args, "--kind", "implement").stdout.startswith("sonnet/builder/implement: n=5")
+    assert run(LEDGER, *args, "--kind", "docs").stdout.strip() == "not enough data (n=3)"
+    assert "n=8" in run(LEDGER, *args).stdout

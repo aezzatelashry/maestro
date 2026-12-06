@@ -40,6 +40,8 @@ separately in cache_read_tokens.
   ledger.py rate (--agent-id ID | --last N) --outcome pass|rework|escalated|fail
   ledger.py unrated
   ledger.py export-store [--all]   JSON batches for the shared dashboard store
+  ledger.py goal set|phase|queue|done|switch|show   the current goal and its queue, kept in state.json
+  ledger.py estimate --model M --role R [--kind K] [--json]   average tokens and time from this ledger
 """
 
 import argparse
@@ -622,6 +624,171 @@ def cmd_export_store(a):
     return 0
 
 
+MIN_ESTIMATE = 5  # rows before an average is shown: 2 or 3 runs look precise and are not
+
+
+def stat(values):
+    return {"avg": round(sum(values) / len(values)), "min": min(values), "max": max(values)}
+
+
+def whole_number(value):
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+def cmd_estimate(a):
+    rows = load(ledger_path(a.file), 0)[0]
+    model, role = a.model.lower(), a.role.lower()
+    kind = a.kind.lower() if a.kind else None
+    hits = [
+        r
+        for r in rows
+        if str(r.get("model", "")).lower() == model
+        and str(r.get("role", "")).lower() == role
+        and (kind is None or str(r.get("kind", "")).lower() == kind)
+    ]
+    n = len(hits)
+    out = {"n": n, "model": model, "role": role, "enough": n >= MIN_ESTIMATE}
+    if kind:
+        out["kind"] = kind
+    if n >= MIN_ESTIMATE:
+        for key in ("tokens", "duration_ms"):
+            vals = [v for v in (whole_number(r.get(key)) for r in hits) if v is not None]
+            out[key] = stat(vals) if vals else None
+    if a.json:
+        print(json.dumps(out, ensure_ascii=False))
+        return 0
+    if n < MIN_ESTIMATE:
+        print(f"not enough data (n={n})")
+        return 0
+    label = f"{model}/{role}" + (f"/{kind}" if kind else "")
+    print(f"{label}: n={n} (from your ledger)")
+    for key, unit in (("tokens", "tokens"), ("duration_ms", "ms")):
+        s = out[key]
+        if s:
+            print(f"  {unit}: avg {s['avg']}, min {s['min']}, max {s['max']}")
+    return 0
+
+
+def goals_of(state):
+    g = state.get("goals")
+    g = g if isinstance(g, dict) else {}
+    queue = g.get("queue")
+    paused = g.get("paused")
+    cur = g.get("current")
+    return {
+        "current": cur if isinstance(cur, dict) and cur.get("name") else None,
+        "queue": [x for x in queue if isinstance(x, dict) and x.get("name")] if isinstance(queue, list) else [],
+        "paused": [x for x in paused if isinstance(x, dict) and x.get("name")] if isinstance(paused, list) else [],
+    }
+
+
+def save_goals(cdir, goals):
+    state = hooklib.read_state(cdir)  # every other key in state.json stays as it is
+    state["goals"] = goals
+    hooklib.write_state(cdir, state)
+
+
+def goal_entry(name, phases=None, phase=None, prompt=None):
+    entry = {"name": " ".join(name.split())}
+    if phases is not None:
+        entry["phases"] = phases
+    if phase is not None:
+        entry["phase"] = phase
+    if prompt:
+        entry["prompt"] = prompt
+    return entry
+
+
+def goal_text(g):
+    text = g["name"]
+    if g.get("phases") is not None:
+        text += f" (phase {g.get('phase', 1)} of {g['phases']})"
+    if g.get("paused"):
+        text += f" [paused at phase {g.get('phase', 1)}]"
+    return text
+
+
+def act_numbers_bad(a):
+    return any(isinstance(getattr(a, k, None), int) and getattr(a, k) < 1 for k in ("phases", "phase"))
+
+
+def cmd_goal(a):
+    cdir = data_dir()
+    if act_numbers_bad(a):
+        print("phase numbers must be 1 or more", file=sys.stderr)
+        return 1
+    goals = goals_of(hooklib.read_state(cdir))
+    cur, act = goals["current"], a.goal_cmd
+    if act == "show":
+        if a.json:
+            print(json.dumps(goals, ensure_ascii=False))
+            return 0
+        print(f"current: {goal_text(cur)}" if cur else "current: none")
+        for key in ("queue", "paused"):
+            print(f"{key}: {len(goals[key])}")
+            for i, g in enumerate(goals[key], 1):
+                print(f"  {i}. {goal_text(g)}")
+        return 0
+    if act == "set":
+        name = " ".join(a.name.split())
+        if cur and cur["name"] != name:
+            print(
+                f"a goal is already open: {cur['name']}. Use `goal queue` to line the new one up, "
+                "or `goal switch` if the owner asked to change.",
+                file=sys.stderr,
+            )
+            return 1
+        resumed = next((g for g in goals["paused"] if g["name"] == name), None)
+        if resumed:
+            goals["paused"].remove(resumed)
+        queued = next((g for g in goals["queue"] if g["name"] == name), None)
+        if queued:  # starting a queued goal takes it off the queue
+            goals["queue"].remove(queued)
+        base = cur or resumed or queued or {}
+        entry = goal_entry(name, a.phases, a.phase, a.prompt)
+        new = {**{k: v for k, v in base.items() if k != "paused"}, **entry}
+        new.setdefault("phase", 1)
+        goals["current"] = new
+        save_goals(cdir, goals)
+        print(f"goal: {goal_text(new)}")
+        return 0
+    if act == "queue":
+        goals["queue"].append(goal_entry(a.name, prompt=a.prompt))
+        save_goals(cdir, goals)
+        print(f"queued: {goals['queue'][-1]['name']} (queue: {len(goals['queue'])})")
+        return 0
+    if not cur:
+        print("no current goal", file=sys.stderr)
+        return 1
+    if act == "phase":
+        cur["phase"] = a.phase
+        cur.pop("paused", None)
+        goals["current"] = cur
+        save_goals(cdir, goals)
+        print(f"goal: {goal_text(cur)}")
+        return 0
+    if act == "done":
+        goals["current"] = None
+        save_goals(cdir, goals)
+        print(f"done: {cur['name']}")
+        if goals["queue"]:  # named, not started: the owner decides when it begins
+            print(f"next in queue: {goals['queue'][0]['name']}")
+        return 0
+    nxt = goals["queue"].pop(0) if goals["queue"] else None
+    # switch: park the current goal where it stands and make the head of the queue current
+    cur.setdefault("phase", 1)
+    if nxt:
+        goals["paused"].append(cur)
+        goals["current"] = {**nxt, "phase": nxt.get("phase", 1)}
+    else:
+        goals["current"] = {**cur, "paused": True}
+    save_goals(cdir, goals)
+    print(f"paused: {cur['name']} at phase {cur['phase']}")
+    if nxt:
+        print(f"current: {nxt['name']}")
+    return 0
+
+
 def main():
     p = argparse.ArgumentParser(description="Maestro dispatch ledger")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -674,6 +841,32 @@ def main():
     ex.add_argument("--all", action="store_true", help="ignore the sync marker")
     ex.add_argument("--file")
     ex.set_defaults(func=cmd_export_store)
+
+    est = sub.add_parser("estimate", help="average tokens and time for a model and role")
+    est.add_argument("--model", required=True)
+    est.add_argument("--role", required=True)
+    est.add_argument("--kind")
+    est.add_argument("--json", action="store_true")
+    est.add_argument("--file")
+    est.set_defaults(func=cmd_estimate)
+
+    goal = sub.add_parser("goal", help="the current goal and the queue (state.json)")
+    gsub = goal.add_subparsers(dest="goal_cmd", required=True)
+    gset = gsub.add_parser("set", help="start the current goal")
+    gset.add_argument("--name", required=True)
+    gset.add_argument("--phases", type=int, required=True)
+    gset.add_argument("--phase", type=int)
+    gset.add_argument("--prompt", metavar="PATH")
+    gph = gsub.add_parser("phase", help="update the phase of the current goal")
+    gph.add_argument("phase", type=int)
+    gq = gsub.add_parser("queue", help="line a goal up behind the current one")
+    gq.add_argument("--name", required=True)
+    gq.add_argument("--prompt", metavar="PATH")
+    gsub.add_parser("done", help="close the current goal and name the next one")
+    gsub.add_parser("switch", help="pause the current goal; the head of the queue becomes current")
+    gshow = gsub.add_parser("show", help="current goal, queue and paused goals")
+    gshow.add_argument("--json", action="store_true")
+    goal.set_defaults(func=cmd_goal)
 
     a = p.parse_args()
     return a.func(a)
