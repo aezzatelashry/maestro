@@ -14,6 +14,13 @@ LEDGER = str(SCRIPTS / "ledger.py")
 IGNORE = shutil.ignore_patterns("__pycache__", "tests", "*.pyc")
 
 
+def python_cmd():
+    """The launcher the hooks put in the commands they print: python3, or py -3 / python on Windows."""
+    if sys.platform != "win32":
+        return "python3"
+    return "py -3" if shutil.which("py") else "python"
+
+
 def npm_root_global():
     """`npm root -g`, or "" when npm is not installed. On Windows npm is npm.cmd, which only a full path finds."""
     npm = shutil.which("npm")

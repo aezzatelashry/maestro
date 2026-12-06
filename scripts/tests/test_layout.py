@@ -11,6 +11,7 @@ from helpers import (
     install_plugin,
     install_project,
     ledger_rows_of,
+    python_cmd,
     run,
     stop_payload,
     transcript,
@@ -82,7 +83,7 @@ def test_plugin_layout_hooks_end_to_end(tmp_path):
     out = json.loads(r.stdout)
     assert "7.8.9" in out["systemMessage"] and "المايسترو شغّال هنا" in out["systemMessage"]
     ctx = out["hookSpecificOutput"]["additionalContext"]
-    cmd = f'python3 "{(scripts.resolve() / "ledger.py")}"'
+    cmd = f'{python_cmd()} "{(scripts.resolve() / "ledger.py")}"'
     assert f"{cmd} rate --agent-id ID" in ctx
     # subagent stop: row goes to ~/.claude/maestro with the project folder name
     r = hook("subagent_stop", stop_payload(tx), project, scripts=scripts)

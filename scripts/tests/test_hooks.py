@@ -6,6 +6,7 @@ from helpers import (
     hook,
     install_project,
     ledger_rows_of,
+    python_cmd,
     stop_payload,
     transcript,
     write_tx,
@@ -135,7 +136,7 @@ def test_session_start_full(tmp_path):
     assert "Owner profile (follow without being reminded):" in ctx
     assert "User rules (take precedence over the skill defaults):\n# rules\nnever merge on Friday" in ctx
     assert "lesson two" in ctx and "Unrated dispatches: 1" in ctx
-    cmd = f'python3 "{(c / "ledger.py").resolve()}"'
+    cmd = f'{python_cmd()} "{(c / "ledger.py").resolve()}"'
     assert f"{cmd} rate --agent-id ID" in ctx and f"{cmd} unrated" in ctx
     assert ".claude/conductor/ledger.py" not in ctx.replace(str(c.resolve()), "")
     assert len(ctx) <= 3000
@@ -162,7 +163,7 @@ def test_session_start_caps_long_inputs(tmp_path):
 
 def test_stop_nudge_flow(tmp_path):
     c = conductor_fixture(tmp_path, rows=2, unrated=1)
-    cmd = f'python3 "{(c / "ledger.py").resolve()}"'
+    cmd = f'{python_cmd()} "{(c / "ledger.py").resolve()}"'
     active = hook("stop_nudge", {"stop_hook_active": True}, tmp_path)
     assert active.stdout == ""
     r = hook("stop_nudge", {}, tmp_path)
