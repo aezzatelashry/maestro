@@ -82,5 +82,6 @@ def test_forbidden_claims_are_never_used_as_a_promise():
 
 def test_readme_lists_the_mode_in_both_languages():
     readme = text(REPO / "README.md")
-    assert "Idea amplifier" in readme and "التطوير" in readme
-    assert "references/amplify.md" in readme
+    assert "Idea amplifier" in readme and "references/amplify.md" in readme
+    # the Arabic README carries the mode table too
+    assert "التطوير" in text(REPO / "README.ar.md")
