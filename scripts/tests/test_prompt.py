@@ -70,7 +70,7 @@ def test_step7_pins_what_may_and_may_not_be_assumed():
 
 def test_step7_pins_the_question_location_and_reply_rules():
     s = step7()
-    assert "ولا نداء خيارات زيادة عن نداء التطوير قبل ما الملف يتكتب" in s
+    assert "ولا نداء خيارات زيادة عن نداء التطوير، لا قبل الملف ولا بعده" in s
     assert "ويتحط سؤال تاني جوه نفس النداء" in s
     assert "ويبقى في «المرحلة 0: تحقق»، من غير نداء جديد" in s
     assert "الاستثناء بتاع `sharpen.md` (برّه أو ما يترجعش فيه) زي ما هو" in s
@@ -81,8 +81,8 @@ def test_step7_pins_the_question_location_and_reply_rules():
         "مسار الملف، والسطور الأربعة، وقايمة الافتراضات، وعدد المعايير، وعدد اللي اتحقق واللي ما اتحققش. مش الملف كله"
         in s
     )
-    assert "وفي حالة (ب) و(ج) الرد بيخلص بخيارات الخطوة الجاية" in s
-    assert "في (أ) مفيش خيارات بعد الملف: الشغل بيكمّل" in s
+    assert "وفي حالة (ب) و(ج) الرد بيخلص بسطور الخطوة الجاية، مكتوبة سطور عادية مرقّمة من غير نداء خيارات" in s
+    assert "في (أ) مفيش سطور بعد الملف: الشغل بيكمّل" in s
     assert "نفّذ دلوقتي / سيبه في البنك / دخّله المجلس" in s and "197 ألف token" in s
 
 
@@ -121,5 +121,5 @@ def test_weekly_text_asks_for_short_prompts_and_keeps_the_safety_sentence():
     assert "كل فكرة معاها ملف برومبت كامل في `~/.claude/maestro/councils/`" in c
     ideas = c.split("## جولة الأفكار")[1].split("### نص المهمة المجدولة")[0]
     assert "يدخل المجلس من الخطوة 1" not in ideas
-    assert "واللي يتختار ياخد خيارات الخطوة الجاية في قاعدة «الرد»" in ideas
-    assert "ملفها الكامل بيتكتب بقاعدة «برومبت فوري» وياخد نفس خيارات الخطوة الجاية" in c
+    assert "واللي يتختار ياخد سطور الخطوة الجاية في قاعدة «الرد»" in ideas
+    assert "ملفها الكامل بيتكتب بقاعدة «برومبت فوري» وياخد نفس سطور الخطوة الجاية" in c
