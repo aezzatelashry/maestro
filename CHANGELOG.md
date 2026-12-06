@@ -19,9 +19,9 @@ An idea, once chosen in the amplifier, now ends in a written execution prompt wi
 ### Verification and known limitations
 
 - **Tests:** 251 automated tests on Linux, plus `ruff check` and `ruff format --check`. The new ones are text-level: they pin the template headings and their order, the sentences of the step 7 rules, the links from the amplifier and sharpener, the skill file row and line count, and the weekly text including its safety sentence.
-- **Instant prompt:** the rule is instructions for the model, not enforced by a hook, and it has not been tried on real use. Four hand-run requests listed in the plan (an idea without an order, a medium request with the larger option, a small spelling fix, and an ideas round) have not been run.
+- **Instant prompt:** the rule is instructions for the model, not enforced by a hook, and it has not been tried on real use. The four requests listed in the plan (an idea without an order, a medium request with the larger option, a small spelling fix, and an ideas round) were run once each as a simulation: a fresh agent read the skill files and answered the message in a scratch project, with numbered choices instead of the options tool and without hooks. In that run the file was written where and when the rule says, with the header line and the eight sections, and no file was written for the small fix. The same four requests have not been run in a session with the plugin installed.
 - **No independent critique:** a prompt written this way has not been through a council, so nothing independent has challenged it. Its header says so, and the "what was checked" section is the place to see how much it rests on assumptions.
-- **Review:** an independent review of the new text for contradictions with the amplifier, the sharpener and the skill file has not been done yet.
+- **Review:** an independent review of the new text for contradictions with the amplifier, the sharpener and the skill file was done in two rounds, and its findings were fixed in the text. One point it raised is kept by design: for an idea with no order to execute, the reply ends with next-step choices after the amplifier's choice. The text states that these come after the file is written and that no work waits on them.
 
 ## 3.8.0 (2026-12-04)
 
