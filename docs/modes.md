@@ -14,10 +14,10 @@
 - **Keeps state** in `docs/STATUS.md`, so a new session picks up where the last one stopped.
 - **Handles documents too:** tender responses, submittals, project reports, decks and BOQs. Every figure is traced to its source, and nothing is invented.
 - **Learns.** Lessons and the run log live in `~/.claude/maestro/`, outside the plugin, so updates do not erase them.
-- **Council mode:** turns an idea into three alternatives and an execution prompt. See the section below.
+- **Council mode:** turns an idea into three alternatives and an execution prompt. See [Council mode](council.md).
 - **Bundled agents** with a pinned model: `runner` (Haiku), `builder`, `reviewer` and `expert` (Sonnet), `deep-reviewer` (Opus, for money, data, auth, security, migrations and concurrency).
 - **Modes**, picked in plain words: a menu of choices, plan only, spend and quality (watch), a live dashboard of the ledger, an audit of installed skills and plugins, and an update of the plugin from evidence.
-- **Control page** and **inventory of your setup:** two local tools, described below.
+- **Control page** and **inventory of your setup:** two local tools, described in [control page](control-page.md) and [inventory](inventory.md).
 - **Owner profile.** Your corrections and standing preferences are kept as dated lines in `~/.claude/maestro/owner.md`; you can show, edit or delete them.
 
 ## Use

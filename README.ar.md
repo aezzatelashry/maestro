@@ -16,7 +16,7 @@
 
 **Language:** [English](README.md) | العربية | [Français](README.fr.md) | [Español](README.es.md) | [简体中文](README.zh-CN.md)
 
-<!-- source-hash: b8fd032664e9e648 -->
+<!-- source-hash: e3b38a1702d62af2 -->
 
 **المايسترو** plugin لـ Claude Code. أقوى موديل متاح عندك (Fable، أو Opus لو Fable مش موجود) بيخطط ويوجّه ويراجع، والموديلات الأصغر (Opus وSonnet وHaiku) بتنفّذ. كل مهمة بتروح لأصغر موديل يعملها صح.
 
@@ -26,14 +26,17 @@
 
 ## إزاي بيشتغل
 
+</div>
+
 ```mermaid
 flowchart TD
     R["طلبك"] --> A["التطوير<br>3 خيارات"]
     A --> S["تحسين الطلب<br>4 سطور، بافتراضات"]
-    S --> X["برومبت التنفيذ<br>محفوظ كملف"]
+    S --> X["برومبت التنفيذ<br>محفوظ كملف<br>(متوسط أو كبير)"]
     R -.->|"فكرة: ..."| C["المجلس<br>3 بدائل"]
-    C -.-> X
+    C -.->|"وبعدها بيستنى موافقتك"| X
     X --> P["المايسترو بيخطط"]
+    R -->|"إصلاح أو تعديل صغير"| P
     P --> O["Opus<br>المنطق الصعب"]
     P --> M["Sonnet<br>البناء العادي"]
     P --> H["Haiku<br>الشغل الآلي"]
@@ -49,6 +52,8 @@ flowchart TD
     class C,O,M,H worker
     class R,X,D io
 ```
+
+<div dir="rtl">
 
 ## لوحة الإدارة
 
@@ -66,16 +71,24 @@ flowchart TD
 
 جوه Claude Code:
 
+</div>
+
 ```
 /plugin marketplace add aezzatelashry/maestro
 /plugin install elashry-maestro@maestro
 ```
 
+<div dir="rtl">
+
 التحديث بعدين:
+
+</div>
 
 ```
 /plugin marketplace update maestro
 ```
+
+<div dir="rtl">
 
 التشغيل: `/elashry-maestro:maestro`
 
@@ -87,21 +100,29 @@ flowchart TD
 
 macOS / Linux:
 
+</div>
+
 ```bash
 curl -L -o /tmp/elashry-pro-maestro-skill.zip https://github.com/aezzatelashry/maestro/releases/latest/download/elashry-pro-maestro-skill.zip
 mkdir -p ~/.claude/skills && unzip -o /tmp/elashry-pro-maestro-skill.zip -d ~/.claude/skills
 ```
 
+<div dir="rtl">
+
 ويندوز (PowerShell):
+
+</div>
 
 ```powershell
 Invoke-WebRequest https://github.com/aezzatelashry/maestro/releases/latest/download/elashry-pro-maestro-skill.zip -OutFile "$env:TEMP\elashry-pro-maestro-skill.zip"
 Expand-Archive "$env:TEMP\elashry-pro-maestro-skill.zip" "$HOME\.claude\skills" -Force
 ```
 
+<div dir="rtl">
+
 التشغيل: `/elashry-pro-maestro-skill`
 
-المايسترو محتاج Claude Code. الـ plugin محتاج كمان Python 3.10 أو أحدث، standard library بس. شوف [المتطلبات والتركيب](docs/ar/requirements-and-install.md).
+المايسترو محتاج Claude Code. الـ plugin محتاج كمان Python 3.10 أو أحدث، standard library بس. شوف [المتطلبات والتركيب](docs/ar/requirements-and-install.md). الـ hooks اللي بتكتب الـ ledger، والـ 5 منفّذين الجاهزين، جايين مع الـ plugin بس، مش مع الـ skill اللي لوحدها.
 
 ## أول استخدام
 

@@ -4,7 +4,9 @@
 
 # السجل والتقرير
 
-كل تشغيل لمنفّذ بيتسجّل لوحده بـ hook (شوف الـ hooks تحت) كصف `unrated` في `~/.claude/maestro/ledger.jsonl`: الموديل والدور والنوع والـ tokens والمدة والمشروع، ومعاهم الـ session id لو الـ hook لقيه، وأول 80 حرف من المهمة إلا لو وقفت ده. السجل بيعدّ شغل المنفّذين بس؛ tokens المايسترو نفسه مش فيه (شوفها في `/usage`).
+كل تشغيل لمنفّذ بيتسجّل لوحده بـ hook (شوف [الـ hooks](hooks.md)) كصف `unrated` في `~/.claude/maestro/ledger.jsonl`: الموديل والدور والنوع والـ tokens والمدة والمشروع، ومعاهم الـ session id لو الـ hook لقيه، وأول 80 حرف من المهمة إلا لو وقفت ده. السجل بيعدّ شغل المنفّذين بس؛ tokens المايسترو نفسه مش فيه (شوفها في `/usage`).
+
+</div>
 
 ```
 ledger.py report [--prices FILE]
@@ -12,6 +14,8 @@ ledger.py unrated
 ledger.py rate --agent-id ID --outcome pass|rework|escalated|fail
 ledger.py export-store
 ```
+
+<div dir="rtl">
 
 `report` بيلخّص حسب الموديل والنوع، وحسب المشروع، ومعاه تقدير تكلفة لو إديته ملف أسعار. `unrated` بيعرض الصفوف اللي لسه ما اتحكمش عليها. `rate` ما بيعيدش كتابة السجل: بيضيف **صف تقييم** في الآخر، وكل قارئ بيدمجه مع صف التكليف، فالتقييم مش ممكن يضيّع صف hook بيتضاف في نفس اللحظة. `export-store` بيطبع دفعات JSON للوحة مشتركة.
 

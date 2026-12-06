@@ -14,7 +14,7 @@
 
 **Language:** [English](README.md) | [العربية](README.ar.md) | [Français](README.fr.md) | [Español](README.es.md) | 简体中文
 
-<!-- source-hash: b8fd032664e9e648 -->
+<!-- source-hash: e3b38a1702d62af2 -->
 
 > 本页是机器翻译，没有任何会说中文的人审阅过。英文版 [README.md](README.md) 是准确的参考；如果两者有出入，以英文版为准。
 
@@ -30,10 +30,11 @@
 flowchart TD
     R["你的请求"] --> A["想法放大器<br>3 个选项"]
     A --> S["请求澄清器<br>4 行，含假设"]
-    S --> X["执行提示词<br>保存为文件"]
+    S --> X["执行提示词<br>保存为文件<br>（中型或大型）"]
     R -.->|"idea: ..."| C["议会<br>3 个备选方案"]
-    C -.-> X
+    C -.->|"然后等待你的批准"| X
     X --> P["Maestro 制定计划"]
+    R -->|"修复或小改动"| P
     P --> O["Opus<br>复杂逻辑"]
     P --> M["Sonnet<br>常规构建"]
     P --> H["Haiku<br>机械性工作"]
@@ -101,7 +102,7 @@ Expand-Archive "$env:TEMP\elashry-pro-maestro-skill.zip" "$HOME\.claude\skills" 
 
 运行：`/elashry-pro-maestro-skill`
 
-Maestro 需要 Claude Code。plugin 还需要 Python 3.10 或更新版本，仅使用标准库。见 [requirements and install](docs/requirements-and-install.md)。
+Maestro 需要 Claude Code。plugin 还需要 Python 3.10 或更新版本，仅使用标准库。见 [requirements and install](docs/requirements-and-install.md)。写入 ledger 的 hooks 和内置的五个 agent 只随 plugin 提供，独立 skill 不包含。
 
 ## 首次使用
 

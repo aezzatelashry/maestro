@@ -14,7 +14,7 @@ Orchestration multi-modèles attentive aux coûts pour Claude Code
 
 **Language:** [English](README.md) | [العربية](README.ar.md) | Français | [Español](README.es.md) | [简体中文](README.zh-CN.md)
 
-<!-- source-hash: b8fd032664e9e648 -->
+<!-- source-hash: e3b38a1702d62af2 -->
 
 > Cette page est une traduction automatique qu'aucun francophone n'a relue. Le [README anglais](README.md) fait référence : si les deux versions diffèrent, c'est la version anglaise qui est juste.
 
@@ -30,10 +30,11 @@ Dernière version : **3.9.1** (2026-12-06). Les changements de chaque version s
 flowchart TD
     R["Votre demande"] --> A["Amplificateur d'idées<br>3 options"]
     A --> S["Reformulation<br>4 lignes, hypothèses"]
-    S --> X["Prompt d'exécution<br>enregistré en fichier"]
+    S --> X["Prompt d'exécution<br>enregistré en fichier<br>(moyen ou grand)"]
     R -.->|"idea: ..."| C["Conseil<br>3 alternatives"]
-    C -.-> X
+    C -.->|"puis attend votre accord"| X
     X --> P["Maestro planifie"]
+    R -->|"correctif ou petite modification"| P
     P --> O["Opus<br>logique difficile"]
     P --> M["Sonnet<br>développements courants"]
     P --> H["Haiku<br>travail mécanique"]
@@ -101,7 +102,7 @@ Expand-Archive "$env:TEMP\elashry-pro-maestro-skill.zip" "$HOME\.claude\skills" 
 
 Lancer : `/elashry-pro-maestro-skill`
 
-Maestro a besoin de Claude Code. Le plugin nécessite aussi Python 3.10 ou plus récent, bibliothèque standard uniquement. Voir [prérequis et installation](docs/requirements-and-install.md).
+Maestro a besoin de Claude Code. Le plugin nécessite aussi Python 3.10 ou plus récent, bibliothèque standard uniquement. Voir [prérequis et installation](docs/requirements-and-install.md). Les hooks, qui écrivent le ledger, et les cinq agents fournis ne sont livrés qu'avec le plugin, pas avec la skill autonome.
 
 ## Premier usage
 

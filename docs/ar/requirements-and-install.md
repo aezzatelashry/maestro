@@ -19,16 +19,24 @@
 
 جوه Claude Code:
 
+</div>
+
 ```
 /plugin marketplace add aezzatelashry/maestro
 /plugin install elashry-maestro@maestro
 ```
 
+<div dir="rtl">
+
 التحديث بعدين:
+
+</div>
 
 ```
 /plugin marketplace update maestro
 ```
+
+<div dir="rtl">
 
 التشغيل: `/elashry-maestro:maestro`
 
@@ -40,17 +48,25 @@
 
 macOS / Linux:
 
+</div>
+
 ```bash
 curl -L -o /tmp/elashry-pro-maestro-skill.zip https://github.com/aezzatelashry/maestro/releases/latest/download/elashry-pro-maestro-skill.zip
 mkdir -p ~/.claude/skills && unzip -o /tmp/elashry-pro-maestro-skill.zip -d ~/.claude/skills
 ```
 
+<div dir="rtl">
+
 Windows (PowerShell):
+
+</div>
 
 ```powershell
 Invoke-WebRequest https://github.com/aezzatelashry/maestro/releases/latest/download/elashry-pro-maestro-skill.zip -OutFile "$env:TEMP\elashry-pro-maestro-skill.zip"
 Expand-Archive "$env:TEMP\elashry-pro-maestro-skill.zip" "$HOME\.claude\skills" -Force
 ```
+
+<div dir="rtl">
 
 التشغيل: `/elashry-pro-maestro-skill`
 

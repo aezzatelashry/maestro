@@ -14,7 +14,7 @@ Orquestación multimodelo atenta al costo para Claude Code
 
 **Language:** [English](README.md) | [العربية](README.ar.md) | [Français](README.fr.md) | Español | [简体中文](README.zh-CN.md)
 
-<!-- source-hash: b8fd032664e9e648 -->
+<!-- source-hash: e3b38a1702d62af2 -->
 
 > Esta página es una traducción automática que ninguna persona hispanohablante ha revisado. El [README en inglés](README.md) es la referencia: si ambos textos difieren, el inglés es el correcto.
 
@@ -30,10 +30,11 @@ La mayor parte del trabajo de implementación no necesita el modelo más caro. L
 flowchart TD
     R["Su solicitud"] --> A["Amplificador de ideas<br>3 opciones"]
     A --> S["Afinador de solicitud<br>4 líneas, con supuestos"]
-    S --> X["Prompt de ejecución<br>guardado como archivo"]
+    S --> X["Prompt de ejecución<br>guardado como archivo<br>(mediano o grande)"]
     R -.->|"idea: ..."| C["Consejo<br>3 alternativas"]
-    C -.-> X
+    C -.->|"luego espera su aprobación"| X
     X --> P["Maestro planifica"]
+    R -->|"corrección o cambio pequeño"| P
     P --> O["Opus<br>lógica difícil"]
     P --> M["Sonnet<br>desarrollo habitual"]
     P --> H["Haiku<br>trabajo mecánico"]
@@ -101,7 +102,7 @@ Expand-Archive "$env:TEMP\elashry-pro-maestro-skill.zip" "$HOME\.claude\skills" 
 
 Ejecute: `/elashry-pro-maestro-skill`
 
-Maestro necesita Claude Code. El plugin necesita además Python 3.10 o superior, solo biblioteca estándar. Consulte [requisitos e instalación](docs/requirements-and-install.md).
+Maestro necesita Claude Code. El plugin necesita además Python 3.10 o superior, solo biblioteca estándar. Consulte [requisitos e instalación](docs/requirements-and-install.md). Los hooks, que escriben el ledger, y los cinco agentes incluidos vienen solo con el plugin, no con la skill independiente.
 
 ## Primer uso
 

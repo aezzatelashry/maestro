@@ -7,7 +7,7 @@
 - Claude Code, because Maestro relies on the `Agent` and `SendMessage` tools and on worktrees.
 - Works best with Fable for planning. Without it, Opus takes that role.
 - Python 3.10 or newer, for the hooks and scripts (plugin install only; the standalone skill has none). The code targets 3.10 and the release checks run on 3.12. Standard library only, nothing to install.
-- On Windows, where this README shows `python3`, use the `py -3` launcher. The hook commands fall back to it by themselves.
+- On Windows, where these docs show `python3`, use the `py -3` launcher. The hook commands fall back to it by themselves.
 
 ## Install
 

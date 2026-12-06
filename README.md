@@ -26,10 +26,11 @@ Latest release: **3.9.1** (2026-12-06). What changed in each version is in [CHAN
 flowchart TD
     R["Your request"] --> A["Idea amplifier<br>3 options"]
     A --> S["Request sharpener<br>4 lines, with assumptions"]
-    S --> X["Execution prompt<br>saved as a file"]
+    S --> X["Execution prompt<br>saved as a file<br>(medium or large)"]
     R -.->|"idea: ..."| C["Council<br>3 alternatives"]
-    C -.-> X
+    C -.->|"then waits for your approval"| X
     X --> P["Maestro plans"]
+    R -->|"fix or small change"| P
     P --> O["Opus<br>hard logic"]
     P --> M["Sonnet<br>regular builds"]
     P --> H["Haiku<br>mechanical work"]
@@ -97,7 +98,7 @@ Expand-Archive "$env:TEMP\elashry-pro-maestro-skill.zip" "$HOME\.claude\skills" 
 
 Run: `/elashry-pro-maestro-skill`
 
-Maestro needs Claude Code. The plugin also needs Python 3.10 or newer, standard library only. See [requirements and install](docs/requirements-and-install.md).
+Maestro needs Claude Code. The plugin also needs Python 3.10 or newer, standard library only. See [requirements and install](docs/requirements-and-install.md). The hooks, which write the ledger, and the five bundled agents come only with the plugin, not with the standalone skill.
 
 ## First use
 

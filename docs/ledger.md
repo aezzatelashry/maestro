@@ -2,7 +2,7 @@
 
 # Ledger and report
 
-Every subagent run is logged automatically by a hook (see Hooks below) as one `unrated` row in `~/.claude/maestro/ledger.jsonl`: model, role, kind, tokens, duration and project, plus the session id when the hook has it, and the first 80 characters of the task unless you turn that off. The ledger counts subagent work only; Maestro's own tokens are not in it (see `/usage`).
+Every subagent run is logged automatically by a hook (see [Hooks](hooks.md)) as one `unrated` row in `~/.claude/maestro/ledger.jsonl`: model, role, kind, tokens, duration and project, plus the session id when the hook has it, and the first 80 characters of the task unless you turn that off. The ledger counts subagent work only; Maestro's own tokens are not in it (see `/usage`).
 
 ```
 ledger.py report [--prices FILE]
