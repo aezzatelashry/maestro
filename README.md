@@ -27,7 +27,7 @@ flowchart TD
     R["Your request"] --> A["Idea amplifier<br>3 options"]
     A --> S["Request sharpener<br>4 lines, with assumptions"]
     S --> X["Execution prompt<br>saved as a file"]
-    A -.->|optional| C["Council<br>3 alternatives"]
+    R -.->|"idea: ..."| C["Council<br>3 alternatives"]
     C -.-> X
     X --> P["Maestro plans"]
     P --> O["Opus<br>hard logic"]
