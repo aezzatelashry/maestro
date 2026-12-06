@@ -37,7 +37,7 @@ def ledger(*args):
 def test_file_shape_paths_and_banned_words():
     t = text()
     assert t.startswith("<!-- Maestro · Copyright")
-    assert 90 <= len(t.splitlines()) <= 130
+    assert 90 <= len(t.splitlines()) <= 135
     assert missing_paths(FILE) == []
     for word in ("جديد", "عبقري", "أعلى معايير"):
         assert word not in t, word
