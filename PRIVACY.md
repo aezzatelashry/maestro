@@ -10,7 +10,7 @@
 
 **Maestro (elashry-maestro) collects no data.**
 
-- The plugin is a set of Markdown instructions plus three small local Python scripts that Claude Code runs as hooks (since 2.3.0). It has no server, no MCP connector, no network calls and no telemetry. The scripts make no network calls and send nothing.
+- The plugin is a set of Markdown instructions plus four small local Python scripts that Claude Code runs as hooks (three since 2.3.0, the fourth since 3.10.0). It has no server, no MCP connector, no network calls and no telemetry. The scripts make no network calls and send nothing.
 - Nothing is sent to the author or to any third party.
 - It writes only to your own machine:
   - `~/.claude/maestro/` (`rules.md`, `lessons.md`, `runs.md`): your settings, lessons and run log;
@@ -33,7 +33,7 @@ Questions: [open an issue](https://github.com/aezzatelashry/maestro/issues).
 
 **المايسترو (elashry-maestro) ما بيجمعش أي بيانات.**
 
-- الـ plugin عبارة عن تعليمات مكتوبة بـ Markdown، ومعاها 3 سكربتات Python صغيرة على جهازك بيشغّلها Claude Code كـ hooks (من 2.3.0). مالوش سيرفر، ولا MCP connector، ولا بيتصل بالنت، ولا بيبعت أي إحصائيات. السكربتات ما بتتصلش بالنت وما بتبعتش أي حاجة.
+- الـ plugin عبارة عن تعليمات مكتوبة بـ Markdown، ومعاها 4 سكربتات Python صغيرة على جهازك بيشغّلها Claude Code كـ hooks (3 من 2.3.0 والرابع من 3.10.0). مالوش سيرفر، ولا MCP connector، ولا بيتصل بالنت، ولا بيبعت أي إحصائيات. السكربتات ما بتتصلش بالنت وما بتبعتش أي حاجة.
 - مفيش أي حاجة بتتبعت للمؤلف ولا لأي طرف تالت.
 - بيكتب على جهازك إنت بس:
   - `~/.claude/maestro/` (`rules.md` و`lessons.md` و`runs.md`): إعداداتك ودروسك وسجل التشغيل؛

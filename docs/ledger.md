@@ -14,3 +14,28 @@ ledger.py export-store
 `report` summarises by model and kind, by project, and with a cost estimate if you give it a price file. `unrated` lists rows nobody has judged yet. `rate` does not rewrite the ledger: it **appends a rating row**, and every reader merges it with the dispatch row, so a rating can never drop a row that a hook is appending at the same moment. `export-store` prints JSON batches for a shared dashboard store.
 
 Two additions in the report: **Fable coverage** (how many sessions with two or more dispatches included an agent on the strongest model; it counts agent rows, not whether a decision was followed, and reads zero when the session itself runs on the strongest model or uses the advisor) and **priorities** (up to five model-and-kind groups ordered by rework rate, among those with enough rated runs). Plugin only. The full path of `ledger.py` is printed in the hook messages.
+
+## Goals and estimates
+
+Two commands support the [every-message rule](modes.md#every-message). Both are for the plugin.
+
+```
+ledger.py goal set --name NAME --phases N [--phase i] [--prompt PATH] [--project PATH]
+ledger.py goal phase i [--project PATH]
+ledger.py goal queue --name NAME [--phases N] [--prompt PATH] [--project PATH]
+ledger.py goal done [--project PATH]
+ledger.py goal switch [--project PATH]
+ledger.py goal show [--json] [--project PATH]
+ledger.py estimate --model M --role R [--kind K] [--json] [--file FILE]
+```
+
+`goal` keeps the current goal, the queue and the stopped goals in `state.json`, per project: the key is the full path of the project folder, which is `--project`, or `CLAUDE_PROJECT_DIR`, or the current folder. A goal of one project does not show in another.
+
+- `set` starts the current goal. It refuses a different name while a goal is already open (use `queue`, or `switch` if you asked to change), and starting a goal that is in the queue or stopped takes it from there. `phase` moves the current goal to another phase and cannot go past its number of phases.
+- `queue` lines a goal up behind the current one; a name that is already there is not added twice.
+- `done` closes the current goal and names the next one in the queue without starting it.
+- `switch` stops the current goal at its phase and makes the head of the queue current; with an empty queue the current goal is only marked stopped.
+- `show` prints the current goal, the queue and the stopped goals.
+- Each write takes a lock on `state.json` first and retries for a short time; if it cannot get it, nothing is written and the command exits with 1. Names are cut to 80 characters.
+
+`estimate` reads the ledger and prints the average, minimum and maximum of `tokens` (and of `duration_ms` when enough rows have it) for one model and role, and optionally one kind. Below 5 rows with a token count it prints `not enough data (n=...)` and no average: the rules then use the default table, marked as a guess. `--json` prints the same as one JSON object.
