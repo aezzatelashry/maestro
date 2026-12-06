@@ -6,7 +6,7 @@ from pathlib import Path
 from helpers import hook, install_plugin
 
 
-def plugin_with_menu(tmp_path, menu=True, amplify=True):
+def plugin_with_menu(tmp_path, menu=True, amplify=True, every=True):
     root = tmp_path / "plugin"
     scripts = install_plugin(root)
     if menu:
@@ -17,6 +17,10 @@ def plugin_with_menu(tmp_path, menu=True, amplify=True):
         ref = root / "skills" / "maestro" / "references"
         ref.mkdir(parents=True, exist_ok=True)
         (ref / "amplify.md").write_text("# amplify\n", encoding="utf-8")
+    if every:
+        ref = root / "skills" / "maestro" / "references"
+        ref.mkdir(parents=True, exist_ok=True)
+        (ref / "every-message.md").write_text("# every message\n", encoding="utf-8")
     project = tmp_path / "proj"
     project.mkdir()
     return root, scripts, project
@@ -132,3 +136,31 @@ def test_hook_skip_words_are_the_ones_in_the_reference_file():
     text = ref.read_text(encoding="utf-8")
     for word in [*words, "as is"]:
         assert word in text, word
+
+
+def every_message_sentence(root):
+    path = (root / "skills" / "maestro" / "references" / "every-message.md").resolve()
+    return (
+        "On every message, classify it, start the reply with the status line and stay inside the "
+        f"current goal, as in {path}; skip it when the user says «من غير مايسترو»."
+    )
+
+
+def test_every_message_sentence_present_with_absolute_path(tmp_path):
+    root, scripts, project = plugin_with_menu(tmp_path)
+    assert every_message_sentence(root) in context(scripts, project)
+
+
+def test_every_message_sentence_omitted_without_file(tmp_path):
+    _, scripts, project = plugin_with_menu(tmp_path, every=False)
+    assert "On every message" not in context(scripts, project)
+
+
+def test_every_message_sentence_survives_huge_files_and_cap(tmp_path):
+    root, scripts, project = plugin_with_menu(tmp_path)
+    data = project / "_home" / ".claude" / "maestro"
+    data.mkdir(parents=True)
+    (data / "rules.md").write_text("R" * 9000, encoding="utf-8")
+    ctx = context(scripts, project)
+    assert len(ctx) <= 3000
+    assert every_message_sentence(root) in ctx
