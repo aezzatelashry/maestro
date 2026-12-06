@@ -14,6 +14,14 @@ LEDGER = str(SCRIPTS / "ledger.py")
 IGNORE = shutil.ignore_patterns("__pycache__", "tests", "*.pyc")
 
 
+def npm_root_global():
+    """`npm root -g`, or "" when npm is not installed. On Windows npm is npm.cmd, which only a full path finds."""
+    npm = shutil.which("npm")
+    if not npm:
+        return ""
+    return subprocess.run([npm, "root", "-g"], capture_output=True, text=True, check=False).stdout.strip()
+
+
 def env_for(home, extra=None):
     """A clean environment: no Maestro variables, HOME inside the test directory."""
     env = {k: v for k, v in os.environ.items() if k not in ("MAESTRO_HOME", "CONDUCTOR_LEDGER", "CLAUDE_PROJECT_DIR")}

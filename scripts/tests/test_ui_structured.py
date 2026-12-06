@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pytest
 import ui
+from helpers import npm_root_global
 
 REAL_HOME = os.environ.get("HOME", "")
 PAGE = (ui.SCRIPTS / "ui" / "index.html").read_text(encoding="utf-8")
@@ -24,7 +25,7 @@ def node_env():
     node = shutil.which("node")
     if not node:
         pytest.skip("node is not installed")
-    root = subprocess.run(["npm", "root", "-g"], capture_output=True, text=True, check=False).stdout.strip()
+    root = npm_root_global()
     return node, root
 
 
