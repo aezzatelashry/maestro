@@ -79,6 +79,7 @@ def hook(name, payload, project, env_extra=None, raw=None, scripts=None):
         input=raw if raw is not None else json.dumps(payload),
         capture_output=True,
         text=True,
+        encoding="utf-8",
         check=False,
         env=env,
     )
