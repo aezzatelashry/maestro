@@ -11,10 +11,8 @@ import sys
 import hooklib as h
 
 RULE = (
-    "Maestro, every message: (1) classify this message as question, small or build "
-    "(references/every-message.md). (2) Start the reply with the status line. (3) Stay inside the "
-    "current goal; before work outside it that the user did not request, stop and say why («خروج عن السياق»). (4) A build "
-    "request while a goal is open is queued as a prompt, not started."
+    "Maestro: classify as question, small or build (references/every-message.md); status line; "
+    "stop before work that the user did not request («خروج عن السياق»); builds: queued as a prompt, not started."
 )
 OPT_OUT = ("من غير مايسترو", "no maestro")
 NAME_CAP = 80

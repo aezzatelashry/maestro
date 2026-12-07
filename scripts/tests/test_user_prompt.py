@@ -6,7 +6,7 @@ import hooklib
 from helpers import env_for, hook, install_plugin
 
 MARK = "ZXQ-PRIVATE-7781"
-RULE_START = "Maestro, every message: (1) classify this message as question, small or build"
+RULE_START = "Maestro: classify as question, small or build"
 
 
 def run_hook(tmp_path, payload=None, raw=None, home=None, scripts=None):
@@ -28,15 +28,18 @@ def goals_state(tmp_path, goals, **extra):
     return {"goals": {key_of(tmp_path): goals}, **extra}
 
 
+def user_prompt_rule():
+    return (
+        "Maestro: classify as question, small or build (references/every-message.md); status line; "
+        "stop before work that the user did not request («خروج عن السياق»); builds: queued as a prompt, not started."
+    )
+
+
 def test_fixed_output_and_word_count(tmp_path):
     r = run_hook(tmp_path, {"prompt": "hello"})
     assert r.returncode == 0 and r.stderr == ""
-    assert r.stdout == (
-        "Maestro, every message: (1) classify this message as question, small or build "
-        "(references/every-message.md). (2) Start the reply with the status line. (3) Stay inside the "
-        "current goal; before work outside it that the user did not request, stop and say why («خروج عن السياق»). (4) A build "
-        "request while a goal is open is queued as a prompt, not started.\n"
-    )
+    assert r.stdout == user_prompt_rule() + "\n"
+    assert len(r.stdout) <= 200
     assert len(r.stdout.split()) <= 60
     assert "decision" not in r.stdout
 
