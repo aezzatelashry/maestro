@@ -133,47 +133,77 @@ def lock_path(path):
     return path.with_name(path.name + ".lock")
 
 
+def wait_or_timeout(lock, deadline, timeout):
+    if time.monotonic() >= deadline:
+        raise TimeoutError(f"could not lock {lock} within {timeout}s")
+    time.sleep(0.01 + random.random() * 0.03)
+
+
 @contextlib.contextmanager
 def file_lock(lock, timeout=None):
-    """Exclusive lock on a lock file: created with O_EXCL, retried until `timeout` (TimeoutError after that).
+    """Exclusive lock between processes, TimeoutError when it cannot be had within `timeout` seconds.
 
-    A lock older than LOCK_STALE was left by a dead process and is removed. On Windows another process that
-    holds the file makes open/stat/unlink raise PermissionError: that means "busy, try again" (or, when
-    removing, "already gone"), never an error. MAESTRO_TEST_NO_LOCK=1 turns the lock off; it exists only so
-    a test can show the lock is what prevents lost rows.
+    Windows: the operating system's byte lock (msvcrt.locking) on the first byte of the lock file. The file is
+    never deleted, and Windows releases the lock when the process dies, so there is no stale-lock logic.
+    Elsewhere: a lock file created with O_EXCL and removed on release; one older than LOCK_STALE was left by a
+    dead process and is removed (appends are atomic there, so the callers can live without the lock).
+    MAESTRO_TEST_NO_LOCK=1 (tests only) turns the lock off, to show that the lock is what keeps rows.
     """
     if os.environ.get("MAESTRO_TEST_NO_LOCK") == "1":
         yield
         return
     lock = Path(lock)
     lock.parent.mkdir(parents=True, exist_ok=True)
-    deadline = time.monotonic() + (lock_timeout() if timeout is None else timeout)
+    timeout = lock_timeout() if timeout is None else timeout
+    deadline = time.monotonic() + timeout
+    if os.name == "nt":
+        import msvcrt
+
+        fd = None
+        while fd is None:
+            try:
+                fd = os.open(lock, os.O_CREAT | os.O_RDWR | getattr(os, "O_BINARY", 0))
+            except OSError:
+                wait_or_timeout(lock, deadline, timeout)  # a scanner may hold the new file for a moment
+        try:
+            while True:
+                try:
+                    os.lseek(fd, 0, os.SEEK_SET)  # msvcrt.locking works from the current position
+                    msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)  # raises OSError at once when held
+                    break
+                except OSError:
+                    wait_or_timeout(lock, deadline, timeout)
+            try:
+                yield
+            finally:
+                try:
+                    os.lseek(fd, 0, os.SEEK_SET)
+                    msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+                except OSError:
+                    pass  # closing the file drops the lock anyway
+        finally:
+            os.close(fd)
+        return
     while True:
         try:
             os.close(os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
             break
         except (FileExistsError, PermissionError, FileNotFoundError):
-            pass  # held by someone else (or being removed): look at its age, then try again
+            pass  # held by someone else: look at its age, then try again
         try:
             if time.time() - lock.stat().st_mtime > LOCK_STALE:
                 lock.unlink()
                 continue
         except (FileNotFoundError, PermissionError):
-            pass  # gone already, or held open by another process
-        if time.monotonic() >= deadline:
-            raise TimeoutError(f"could not lock {lock} within {lock_timeout() if timeout is None else timeout}s")
-        time.sleep(0.01 + random.random() * 0.03)
+            pass
+        wait_or_timeout(lock, deadline, timeout)
     try:
         yield
     finally:
-        for _ in range(5):
-            try:
-                lock.unlink()
-                break
-            except FileNotFoundError:
-                break
-            except PermissionError:
-                time.sleep(0.01)  # a scanner may hold it for a moment; after that it ages out as stale
+        try:
+            lock.unlink()
+        except OSError:
+            pass
 
 
 def append_line(path, line):

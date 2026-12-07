@@ -6,7 +6,9 @@ import subprocess
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
+import hooklib
 from helpers import LEDGER, env_for, hook, install_project, stop_payload, transcript, write_tx
 
 
@@ -182,3 +184,64 @@ def test_hook_writes_the_row_and_logs_a_warning_when_the_lock_is_held(tmp_path):
     assert agent_ids_in(cdir / "ledger.jsonl") == ["a1"]
     log = (cdir / "hooks.log").read_text(encoding="utf-8")
     assert "could not lock" in log and "without the lock" in log
+
+
+# the lock itself: same checks on every system, the mechanism differs (Windows byte lock, or lock file elsewhere)
+
+HOLDER = """
+import sys, time
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+import hooklib
+with hooklib.file_lock(Path(sys.argv[2]), timeout=10):
+    print("held", flush=True)
+    time.sleep(60)
+"""
+
+COUNTER = """
+import sys, time
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+import hooklib
+lock, counter = Path(sys.argv[2]), Path(sys.argv[3])
+for _ in range(5):
+    with hooklib.file_lock(lock, timeout=30):
+        n = int(counter.read_text())
+        time.sleep(0.003)  # a second process inside the section would write a stale number
+        counter.write_text(str(n + 1))
+"""
+
+HOOKS = str(Path(LEDGER).resolve().parent / "hooks")
+
+
+def test_lock_keeps_processes_apart_and_a_killed_holder_does_not_block(tmp_path):
+    lock, counter = tmp_path / "x.lock", tmp_path / "counter"
+    counter.write_text("0", encoding="utf-8")
+    env = env_for(tmp_path / "_home")
+    procs = [
+        subprocess.Popen([sys.executable, "-c", COUNTER, HOOKS, str(lock), str(counter)], env=env) for _ in range(8)
+    ]
+    assert [p.wait(timeout=60) for p in procs] == [0] * 8
+    assert counter.read_text(encoding="utf-8") == "40"  # nobody entered the section together
+
+    holder = subprocess.Popen(
+        [sys.executable, "-c", HOLDER, HOOKS, str(lock)],
+        stdout=subprocess.PIPE, text=True, encoding="utf-8", env=env,
+    )  # fmt: skip
+    assert holder.stdout.readline().strip() == "held"
+    other = subprocess.run(
+        [sys.executable, "-c", HOLDER.replace("timeout=10", "timeout=0.3"), HOOKS, str(lock)],
+        capture_output=True, text=True, encoding="utf-8", env=env, check=False,
+    )  # fmt: skip
+    assert other.returncode != 0 and "could not lock" in other.stderr  # held: the second one times out
+    holder.kill()
+    holder.wait()
+    if os.name != "nt":
+        old = time.time() - 60  # a lock file left by a dead process is only taken over once it is stale
+        os.utime(lock, (old, old))
+    t0 = time.time()
+    with hooklib.file_lock(lock, timeout=5):
+        pass
+    assert time.time() - t0 < 3
+    if os.name == "nt":
+        assert lock.exists()  # the Windows lock file is never deleted
