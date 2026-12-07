@@ -1,8 +1,10 @@
 """Shared helpers for the Maestro hooks. Standard library only; never raises to the caller."""
 
+import contextlib
 import datetime as dt
 import json
 import os
+import random
 import shutil
 import sys
 import time
@@ -12,6 +14,8 @@ LOG_LIMIT = 200
 RETRIES = 3
 RETRY_DELAY = 0.5
 MANIFEST = (".claude-plugin", "plugin.json")
+LOCK_TIMEOUT = 5  # seconds to wait for a lock file
+LOCK_STALE = 30  # a lock older than this was left by a dead process
 
 
 def ltr(value):
@@ -114,6 +118,79 @@ def log_error(cdir, msg):
         log.write_text("\n".join(old) + "\n", encoding="utf-8")
     except Exception:  # noqa: BLE001, S110
         pass
+
+
+# the write lock: one copy, used by ledger.py and the hooks
+def lock_timeout():
+    """Seconds to wait for a lock. MAESTRO_TEST_LOCK_TIMEOUT is for the tests only."""
+    try:
+        return float(os.environ["MAESTRO_TEST_LOCK_TIMEOUT"])
+    except (KeyError, ValueError):
+        return LOCK_TIMEOUT
+
+
+def lock_path(path):
+    return path.with_name(path.name + ".lock")
+
+
+@contextlib.contextmanager
+def file_lock(lock, timeout=None):
+    """Exclusive lock on a lock file: created with O_EXCL, retried until `timeout` (TimeoutError after that).
+
+    A lock older than LOCK_STALE was left by a dead process and is removed. On Windows another process that
+    holds the file makes open/stat/unlink raise PermissionError: that means "busy, try again" (or, when
+    removing, "already gone"), never an error. MAESTRO_TEST_NO_LOCK=1 turns the lock off; it exists only so
+    a test can show the lock is what prevents lost rows.
+    """
+    if os.environ.get("MAESTRO_TEST_NO_LOCK") == "1":
+        yield
+        return
+    lock = Path(lock)
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    deadline = time.monotonic() + (lock_timeout() if timeout is None else timeout)
+    while True:
+        try:
+            os.close(os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+            break
+        except (FileExistsError, PermissionError, FileNotFoundError):
+            pass  # held by someone else (or being removed): look at its age, then try again
+        try:
+            if time.time() - lock.stat().st_mtime > LOCK_STALE:
+                lock.unlink()
+                continue
+        except (FileNotFoundError, PermissionError):
+            pass  # gone already, or held open by another process
+        if time.monotonic() >= deadline:
+            raise TimeoutError(f"could not lock {lock} within {lock_timeout() if timeout is None else timeout}s")
+        time.sleep(0.01 + random.random() * 0.03)
+    try:
+        yield
+    finally:
+        for _ in range(5):
+            try:
+                lock.unlink()
+                break
+            except FileNotFoundError:
+                break
+            except PermissionError:
+                time.sleep(0.01)  # a scanner may hold it for a moment; after that it ages out as stale
+
+
+def append_line(path, line):
+    """Append one line with a single unbuffered write. The caller holds file_lock(lock_path(path)):
+    on Windows an append is not atomic between processes, so the lock is what keeps rows from being lost."""
+    if os.environ.get("MAESTRO_TEST_SPLIT_APPEND") == "1":
+        # TESTS ONLY: append the way Windows can (find the end, pause, write), to prove the lock holds
+        path.touch()
+        with path.open("r+b") as f:
+            f.seek(0, os.SEEK_END)
+            end = f.tell()
+            time.sleep(0.005)
+            f.seek(end)
+            f.write(line)
+        return
+    with path.open("ab", buffering=0) as f:
+        f.write(line)
 
 
 def emit(obj):
