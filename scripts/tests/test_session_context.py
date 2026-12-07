@@ -5,7 +5,7 @@ from pathlib import Path
 
 from helpers import hook, install_plugin
 
-LIMIT, OWNER_CAP = 3000, 900
+LIMIT, OWNER_CAP = 4000, 1400
 
 
 def long_root(tmp_path, length):
@@ -81,7 +81,7 @@ def test_size_cap_with_menu_and_long_owner(tmp_path):
         json.dumps({"outcome": "unrated", "agent_id": "a", "kind": "builder", "tokens": 1}) + "\n", encoding="utf-8"
     )
     ctx = context(scripts, project)
-    assert len(ctx) <= 3000
+    assert len(ctx) <= 4000
     assert "elashry-maestro:deep-reviewer" in ctx and "show the menu from" in ctx
     assert "owner 199" in ctx and "owner 0 " not in ctx
     assert "Unrated dispatches: 1" in ctx  # the tail is never cut off
@@ -115,7 +115,7 @@ def test_amplify_sentence_survives_huge_files_and_cap(tmp_path):
     (data / "rules.md").write_text("R" * 9000, encoding="utf-8")
     (data / "owner.md").write_text("\n".join(f"- owner {i} " + "o" * 90 for i in range(300)) + "\n", encoding="utf-8")
     ctx = context(scripts, project)
-    assert len(ctx) <= 3000
+    assert len(ctx) <= 4000
     assert amplify_sentence() in ctx
 
 
@@ -136,7 +136,7 @@ def test_owner_setting_survives_many_newer_owner_lines(tmp_path):
     ctx = context(scripts, project)
     assert "- التطوير: مقفول" in ctx
     assert "- owner 59 " in ctx
-    assert len(ctx) <= 3000
+    assert len(ctx) <= 4000
 
 
 def test_hook_skip_words_are_the_ones_in_the_reference_file():
@@ -173,16 +173,16 @@ def test_every_message_sentence_survives_huge_files_and_cap(tmp_path):
     data.mkdir(parents=True)
     (data / "rules.md").write_text("R" * 9000, encoding="utf-8")
     ctx = context(scripts, project)
-    assert len(ctx) <= 3000
+    assert len(ctx) <= 4000
     assert every_message_sentence() in ctx
 
 
-def write_user_files(project, owner_lines=200, lessons=5, rules=4000, unrated=False):
+def write_user_files(project, owner_lines=200, lessons=5, rules=4000, unrated=False, owner_text=None):
     data = project / "_home" / ".claude" / "maestro"
     data.mkdir(parents=True)
-    (data / "owner.md").write_text(
-        "\n".join(f"- owner {i} " + "o" * 90 for i in range(owner_lines)) + "\n", encoding="utf-8"
-    )
+    if owner_text is None:
+        owner_text = "\n".join(f"- owner {i} " + "o" * 90 for i in range(owner_lines)) + "\n"
+    (data / "owner.md").write_text(owner_text, encoding="utf-8")
     (data / "rules.md").write_text("R" * rules, encoding="utf-8")
     (data / "lessons.md").write_text(
         "\n".join(f"lesson {i} " + "z" * 100 for i in range(lessons)) + "\n", encoding="utf-8"
@@ -260,7 +260,7 @@ def test_absurd_path_keeps_owner_and_points_to_the_skill(monkeypatch, tmp_path):
 
 
 def test_ridiculous_path_still_gets_owner_and_pointer(monkeypatch, tmp_path):
-    _, ctx = inproc_context(monkeypatch, tmp_path, 1100, unrated=False)
+    _, ctx = inproc_context(monkeypatch, tmp_path, 2100, unrated=False)
     assert len(ctx) <= LIMIT
     assert "\n".join(owner_tail()) in ctx
     assert "skills/maestro/SKILL.md" in ctx
@@ -273,3 +273,12 @@ def test_plugin_root_is_written_at_most_twice(monkeypatch, tmp_path):
     assert "Maestro skill folder: " in ctx
     assert str(root / "scripts" / "ledger.py") in ctx
     assert "rate --agent-id ID --outcome pass|rework|escalated|fail` once you have judged them" in ctx
+
+
+def test_three_long_owner_lines_two_lessons_and_a_150_character_root_all_fit(monkeypatch, tmp_path):
+    lines = ["- " + "a" * 335, "- " + "b" * 335, "- " + "c" * 336]  # 337 + 337 + 338 = 1012 characters
+    assert sum(len(x) for x in lines) == 1012
+    _, ctx = inproc_context(monkeypatch, tmp_path, 150, owner_text="\n".join(lines) + "\n", lessons=2, rules=200)
+    assert len(ctx) <= LIMIT
+    assert "\n".join(lines) in ctx
+    assert all(f"lesson {i} " in ctx for i in range(2))

@@ -5,8 +5,8 @@ from pathlib import Path
 
 import hooklib as h
 
-LIMIT = 3000
-RULES_CAP, OWNER_CAP, LESSONS_CAP = 600, 900, 500
+LIMIT = 4000
+RULES_CAP, OWNER_CAP, LESSONS_CAP = 600, 1400, 500
 RULES_HEAD = "User rules (take precedence over the skill defaults):"
 OWNER_HEAD = "Owner profile (follow without being reminded):"
 LESSONS_HEAD = "Lessons from past runs:"

@@ -139,7 +139,7 @@ def test_session_start_full(tmp_path):
     cmd = f'{python_cmd()} "{(c / "ledger.py").resolve()}"'
     assert f"{cmd} rate --agent-id ID" in ctx and f"{cmd} unrated" in ctx
     assert ".claude/conductor/ledger.py" not in ctx.replace(str(c.resolve()), "")
-    assert len(ctx) <= 3000
+    assert len(ctx) <= 4000
 
 
 def test_session_start_caps_long_inputs(tmp_path):
@@ -154,7 +154,7 @@ def test_session_start_caps_long_inputs(tmp_path):
         encoding="utf-8",
     )
     ctx = json.loads(hook("session_start", {}, tmp_path).stdout)["hookSpecificOutput"]["additionalContext"]
-    assert len(ctx) <= 3000
+    assert len(ctx) <= 4000
     assert "line 99" in ctx and "line 0 " not in ctx
     assert "lesson 19" in ctx and "lesson 0 " not in ctx
     assert ctx.count("R") <= 600 + 20  # rules capped near 600 characters (the word "Rules" adds a few)
@@ -266,7 +266,7 @@ def test_session_context_tells_the_model_to_offer_choices_not_typing(tmp_path):
     conductor_fixture(tmp_path)
     ctx = json.loads(hook("session_start", {}, tmp_path).stdout)["hookSpecificOutput"]["additionalContext"]
     assert "clickable choices" in ctx and "instead of asking them to type" in ctx
-    assert len(ctx) <= 3000
+    assert len(ctx) <= 4000
     skill = (Path(hooklib.__file__).resolve().parents[2] / "skills" / "maestro" / "SKILL.md").read_text(
         encoding="utf-8"
     )
