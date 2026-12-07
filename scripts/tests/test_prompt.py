@@ -101,11 +101,11 @@ def test_amplify_and_sharpen_link_to_step7_and_keep_the_single_stop_rule():
 
 
 def test_skill_row_mentions_the_prompt_file_without_a_new_line():
-    skill = text(REF.parent / "SKILL.md")
-    row = next(r for r in skill.splitlines() if r.startswith("| التطوير |"))
+    modes = text(REF / "modes.md")
+    row = next(r for r in modes.splitlines() if r.startswith("| التطوير |"))
     assert "وبعد الاختيار برومبت تنفيذ في ملف" in row
     assert "(متوسط أو كبير، أو فكرة من غير أمر تنفيذ)" in row
-    assert len(skill.splitlines()) == 209
+    assert len(text(REF.parent / "SKILL.md").encode("utf-8")) <= 10_000
 
 
 def test_weekly_text_asks_for_short_prompts_and_keeps_the_safety_sentence():

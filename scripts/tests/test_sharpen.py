@@ -20,9 +20,11 @@ def skip_words(doc):
 
 def test_sharpen_is_wired_and_its_paths_exist():
     skill = text(REPO / "skills" / "maestro" / "SKILL.md")
-    assert "`references/sharpen.md`" in skill and "| تحسين الطلب |" in skill
-    assert len(skill.splitlines()) <= 210
-    assert "`references/sharpen.md` الجزء أ" in skill and "`references/sharpen.md` الجزء ب" in skill
+    modes = text(REF / "modes.md")
+    assert "`references/sharpen.md`" in skill and "| تحسين الطلب |" in modes
+    assert len(skill.encode("utf-8")) <= 10_000
+    assert "`references/sharpen.md` الجزء أ" in text(REF / "before-dispatch.md")
+    assert "`references/sharpen.md` الجزء ب" in text(REF / "briefs.md")
     assert "references/sharpen.md" in text(REF / "briefs.md")
     for name in ("sharpen.md", "briefs.md", "amplify.md"):
         assert missing_paths(REF / name) == [], name
