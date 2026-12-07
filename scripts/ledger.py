@@ -147,8 +147,14 @@ def cmd_add(a):
         v = getattr(a, name)
         if v is not None:
             row[name] = v
-    with path.open("a", encoding="utf-8") as f:
-        f.write(json.dumps(row, ensure_ascii=False) + "\n")
+    line = (json.dumps(row, ensure_ascii=False) + "\n").encode("utf-8")
+    try:
+        with file_lock(lock_path(path)):
+            append_line(path, line)
+    except TimeoutError as e:
+        # add runs from a hook, which must not hang or fail: a row that may interleave beats a row that is lost
+        print(f"warning: {e}; writing the row without the lock", file=sys.stderr)
+        append_line(path, line)
     print(f"logged: {row['model']}/{row['role']} {row['outcome']} {row['tokens']} tok -> {path}")
 
 
@@ -502,7 +508,18 @@ def write_atomic(path, data):
 
 
 def append_line(path, line):
-    """Append one line with a single unbuffered write, so concurrent appends do not interleave."""
+    """Append one line with a single unbuffered write. The caller holds file_lock(lock_path(path)):
+    on Windows an append is not atomic between processes, so the lock is what keeps rows from being lost."""
+    if os.environ.get("MAESTRO_TEST_SPLIT_APPEND") == "1":
+        # TESTS ONLY: append the way Windows can (find the end, pause, write), to prove the lock holds
+        path.touch()
+        with path.open("r+b") as f:
+            f.seek(0, os.SEEK_END)
+            end = f.tell()
+            time.sleep(0.005)
+            f.seek(end)
+            f.write(line)
+        return
     with path.open("ab", buffering=0) as f:
         f.write(line)
 
@@ -512,6 +529,15 @@ def cmd_rate(a):
     if not path.is_file():
         print(f"no ledger at {path}: nothing matched")
         return 0
+    try:
+        with file_lock(lock_path(path)):
+            return rate_locked(a, path)
+    except TimeoutError as e:
+        print(f"{e}; nothing was written", file=sys.stderr)
+        return 1
+
+
+def rate_locked(a, path):
     data = path.read_bytes()
     entries, _, _ = hooklib.merge_ledger(hooklib.split_lines(data))
     if a.agent_id:
@@ -718,33 +744,64 @@ def save_goals(cdir, key, goals):
     hooklib.write_state(cdir, state)
 
 
+def lock_timeout():
+    """Seconds to wait for a lock. MAESTRO_TEST_LOCK_TIMEOUT is for the tests only."""
+    try:
+        return float(os.environ["MAESTRO_TEST_LOCK_TIMEOUT"])
+    except (KeyError, ValueError):
+        return LOCK_TIMEOUT
+
+
+def lock_path(path):
+    return path.with_name(path.name + ".lock")
+
+
 @contextlib.contextmanager
-def state_lock(cdir):
-    """Exclusive lock for a read-modify-write of state.json: O_EXCL lock file, retried up to LOCK_TIMEOUT."""
-    cdir.mkdir(parents=True, exist_ok=True)
-    lock = cdir / "state.json.lock"
-    deadline = time.monotonic() + LOCK_TIMEOUT
+def file_lock(lock, timeout=None):
+    """Exclusive lock on a lock file: created with O_EXCL, retried until `timeout` (TimeoutError after that).
+
+    A lock older than LOCK_STALE was left by a dead process and is removed. On Windows another process that
+    holds the file makes open/stat/unlink raise PermissionError: that means "busy, try again" (or, when
+    removing, "already gone"), never an error. MAESTRO_TEST_NO_LOCK=1 turns the lock off; it exists only so
+    a test can show the lock is what prevents lost rows.
+    """
+    if os.environ.get("MAESTRO_TEST_NO_LOCK") == "1":
+        yield
+        return
+    lock = Path(lock)
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    deadline = time.monotonic() + (lock_timeout() if timeout is None else timeout)
     while True:
         try:
             os.close(os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
             break
-        except (FileExistsError, PermissionError):
-            try:
-                if time.time() - lock.stat().st_mtime > LOCK_STALE:
-                    lock.unlink()
-                    continue
-            except OSError:
+        except (FileExistsError, PermissionError, FileNotFoundError):
+            pass  # held by someone else (or being removed): look at its age, then try again
+        try:
+            if time.time() - lock.stat().st_mtime > LOCK_STALE:
+                lock.unlink()
                 continue
-            if time.monotonic() >= deadline:
-                raise TimeoutError(f"could not lock {lock} within {LOCK_TIMEOUT}s")
-            time.sleep(0.01 + random.random() * 0.03)
+        except (FileNotFoundError, PermissionError):
+            pass  # gone already, or held open by another process
+        if time.monotonic() >= deadline:
+            raise TimeoutError(f"could not lock {lock} within {lock_timeout() if timeout is None else timeout}s")
+        time.sleep(0.01 + random.random() * 0.03)
     try:
         yield
     finally:
-        try:
-            lock.unlink()
-        except OSError:
-            pass
+        for _ in range(5):
+            try:
+                lock.unlink()
+                break
+            except FileNotFoundError:
+                break
+            except PermissionError:
+                time.sleep(0.01)  # a scanner may hold it for a moment; after that it ages out as stale
+
+
+def state_lock(cdir):
+    """Exclusive lock for a read-modify-write of state.json."""
+    return file_lock(cdir / "state.json.lock")
 
 
 def clean_name(name):
