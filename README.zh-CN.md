@@ -14,7 +14,7 @@
 
 **Language:** [English](README.md) | [العربية](README.ar.md) | [Français](README.fr.md) | [Español](README.es.md) | 简体中文
 
-<!-- source-hash: 1768d31d9e9eac00 -->
+<!-- source-hash: 3a9a2483830e8ab5 -->
 
 > 本页是机器翻译，没有任何会说中文的人审阅过。英文版 [README.md](README.md) 是准确的参考；如果两者有出入，以英文版为准。
 
@@ -22,7 +22,7 @@
 
 大多数实现工作不需要最贵的模型，审查和判断才需要。Maestro 把两者分开。
 
-最新版本：**3.10.0**（2026-12-06）。每个版本的变更见 [CHANGELOG.md](CHANGELOG.md)。
+最新版本：**3.10.1**（2026-12-07）。每个版本的变更见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 工作方式
 
@@ -120,7 +120,7 @@ Maestro 需要 Claude Code。plugin 还需要 Python 3.10 或更新版本，仅�
 | 规划与审查 | 评估请求规模，把计划写成任务表，把每个任务分配给能做好它的最小模型，并亲自审查工作：看 diff 和检查结果，而不是 executor 的报告 | [modes](docs/modes.md) |
 | 想法放大器 | 任何构建新东西的请求：按你原样的请求、一个更大的版本和一个不同的角度，各自附上产生它的思路，以选项形式给出（`references/amplify.md`） | [modes](docs/modes.md) |
 | 请求澄清器 | «فهمت طلبك كده»（“我是这样理解你的请求的”）：四行（目标、产出、限制、完成的标准）加上写明的假设；它被设计成只在错误假设会导致返工、向外发送内容或不可逆操作时才停下（`references/sharpen.md`） | [modes](docs/modes.md) |
-| 即时提示词 | 按固定模板（八个部分）生成的执行提示词文件，不经过议会，也没有第二次停顿；文件中会注明没有独立的批评意见（`references/templates/prompt.md`） | [modes](docs/modes.md) |
+| 即时提示词 | 按固定模板（九个部分，包括交付）生成的执行提示词文件，不经过议会，也没有第二次停顿；文件中会注明没有独立的批评意见（`references/templates/prompt.md`） | [modes](docs/modes.md) |
 | 每条消息 | 每条消息都会有一个 hook 提醒模型：把消息归为问题、小改动或构建，并以一行状态开头来回复；一次只做一个目标，其余的在队列里等待，在做目标之外且你没有要求的工作之前会先停下来。执行计数器给出估算，并在每个数字旁写明来源（`references/every-message.md`）；这些是给模型的指令，没有在真实使用中试过，`{"every_message": false}` 可将其关闭 | [modes](docs/modes.md) |
 | 议会模式 | 把一个想法变成三个备选方案和一个执行提示词，分三种规模：快速、标准和完整 | [council](docs/council.md) |
 | 文档 | 投标文件、提交材料、项目报告、演示文稿和 BOQ。每个数字都追溯到来源，不编造任何内容 | [modes](docs/modes.md) |
@@ -149,10 +149,10 @@ Maestro 需要 Claude Code。plugin 还需要 Python 3.10 或更新版本，仅�
 
 - 有几种模式只是给模型的指令，不是强制执行的代码。想法放大器、请求澄清器、即时提示词和“每条消息”更新还没有在真实使用中试过；菜单、仅计划、watch、dashboard、audit、owner profile 和 evolve 模式也没有端到端运行过。
 - Hook 只负责记录和通知，无法让模型使用某个工具或遵守某条规则。
-- Windows 只在一台 Windows 11 机器上测试过。
+- Windows：完整的测试套件于 2026-12-07 在 GitHub Actions 的 Windows runner 上运行过（Python 3.10、3.12 和 3.14），hooks 在一台 Windows 11 机器上手动试过。未测试：日常使用的真实 Windows 机器、OneDrive 上的文件夹或网络共享、会锁定文件的杀毒软件，以及 macOS。检查只在 Windows 上运行。
 - 除英语和阿拉伯语以外的翻译都是机器翻译，没有任何会说该语言的人审阅过。英文版是参考。
 
-324 个自动化测试在 Linux 上运行，另外还有 `ruff check` 和 `ruff format --check`。完整列表见 [docs/limitations.md](docs/limitations.md)。
+359 个自动化测试在 GitHub Actions 的 Windows 上运行，另外还有 `ruff check` 和 `ruff format --check`。完整列表见 [docs/limitations.md](docs/limitations.md)。
 
 ## 许可证
 

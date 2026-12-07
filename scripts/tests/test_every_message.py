@@ -249,9 +249,9 @@ def test_hook_rule_points_at_the_file_and_uses_the_same_three_tiers():
     assert len(user_prompt.RULE.split()) <= 60
 
 
-def test_prompt_template_keeps_eight_headings_and_names_the_counter():
+def test_prompt_template_keeps_nine_headings_and_names_the_counter():
     t = text(REF / "templates" / "prompt.md")
-    assert len([x for x in t.splitlines() if x.startswith("## ")]) == 8
+    assert len([x for x in t.splitlines() if x.startswith("## ")]) == 9
     fill = t.split("## جدول المهام والموديلات")[1].split("## 3 طرق")[0]
     for part in (
         "«الحالة»",

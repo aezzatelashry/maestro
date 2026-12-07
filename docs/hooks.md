@@ -11,6 +11,10 @@ Since 2.3.0 the plugin ships small local Python scripts that Claude Code runs it
 
 Each hook command tries `python3`, then `python`, then the `py -3` launcher. The commands are in [Ledger and report](ledger.md).
 
+**Session-start text (3.10.1):** the text added to the context is at most 4000 characters, and the owner file's share is 1400. The plugin path is written once and the references use relative paths. The user's share (rules, owner profile, lessons) is reserved before the fixed part. When space is very tight, the rules from `rules.md` are shortened before the list of executors.
+
+**Write lock (3.10.1):** `ledger.py add`, `ledger.py rate`, the `SubagentStop` hook, writes to `hooks.log` and the `state.json` edits of `ledger.py goal` take one lock, so rows written together are not lost. On Windows it is the system byte lock (`msvcrt.locking`) on a file named `<name>.lock` (for example `ledger.jsonl.lock`) next to the file it protects. That file stays after the write; this is expected and not a fault, and Windows releases the lock when the process ends, even if it dies. On other systems the lock is a file made with `O_EXCL` and removed afterwards; one older than 30 seconds is treated as left by a dead process and removed. The timeout is 5 seconds. After it, the hook writes the ledger row without the lock and logs a warning in `hooks.log`; it never hangs or fails. Details and limits: [Known limitations](limitations.md).
+
 **Install note:** hooks work only when installed as the plugin, not as the standalone skill.
 
 **Turn off or limit:**
@@ -26,4 +30,4 @@ Each hook command tries `python3`, then `python`, then the `py -3` launcher. The
 
 On Windows the launcher is `py -3`: `"command":"py -3 \"<path to plugin>/scripts/hooks/statusline.py\""`.
 
-**Windows:** the hooks, the session-start line, ledger rating and the inventory were each exercised on one Windows 11 machine with Claude Code 2.1.332. Details and what remains unverified are in [Known limitations](limitations.md).
+**Windows:** the hooks, the session-start line, ledger rating and the inventory were each exercised by hand on one Windows 11 machine with Claude Code 2.1.332. Since 3.10.1 the whole test suite also runs on a GitHub Actions Windows runner (not a machine in daily use). Details and what remains unverified are in [Known limitations](limitations.md).

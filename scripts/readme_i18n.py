@@ -38,7 +38,7 @@ VOLATILE = (
         r"What changed in each version is in \[CHANGELOG\.md\]\(CHANGELOG\.md\)\."
     ),
     re.compile(
-        r"\d+ automated tests run on Linux, plus `ruff check` and `ruff format --check`\. "
+        r"\d+ automated tests run on Windows in GitHub Actions, plus `ruff check` and `ruff format --check`\. "
         r"The full list is in \[docs/limitations\.md\]\(docs/limitations\.md\)\."
     ),
 )

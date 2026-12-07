@@ -14,7 +14,7 @@ Orquestación multimodelo atenta al costo para Claude Code
 
 **Language:** [English](README.md) | [العربية](README.ar.md) | [Français](README.fr.md) | Español | [简体中文](README.zh-CN.md)
 
-<!-- source-hash: 1768d31d9e9eac00 -->
+<!-- source-hash: 3a9a2483830e8ab5 -->
 
 > Esta página es una traducción automática que ninguna persona hispanohablante ha revisado. El [README en inglés](README.md) es la referencia: si ambos textos difieren, el inglés es el correcto.
 
@@ -22,7 +22,7 @@ Orquestación multimodelo atenta al costo para Claude Code
 
 La mayor parte del trabajo de implementación no necesita el modelo más caro. La revisión y el criterio sí. Maestro mantiene ambos separados.
 
-Última versión: **3.10.0** (2026-12-06). Los cambios de cada versión están en [CHANGELOG.md](CHANGELOG.md).
+Última versión: **3.10.1** (2026-12-07). Los cambios de cada versión están en [CHANGELOG.md](CHANGELOG.md).
 
 ## Cómo funciona
 
@@ -120,7 +120,7 @@ Diga "maestro" o «المايسترو» (el maestro), o ejecute el comando que c
 | Planificar y revisar | Dimensiona la solicitud, escribe un plan como tabla de tareas, asigna cada tarea al modelo más pequeño que la resuelva bien y revisa el trabajo por sí mismo: el diff y las comprobaciones, no el informe del ejecutor | [modos](docs/modes.md) |
 | Amplificador de ideas | Toda solicitud que construya algo nuevo: la solicitud tal como se pidió, una versión más grande y un enfoque distinto, cada uno con el movimiento que lo produjo, como opciones (`references/amplify.md`) | [modos](docs/modes.md) |
 | Afinador de solicitud | «فهمت طلبك كده» (así entendí su solicitud) en cuatro líneas (objetivo, resultado, límites, qué significa terminado) con supuestos escritos; está diseñado para detenerse solo cuando un supuesto erróneo implicaría rehacer el trabajo, enviar algo al exterior o algo irreversible (`references/sharpen.md`) | [modos](docs/modes.md) |
-| Prompt instantáneo | Un archivo de prompt de ejecución con una plantilla fija (ocho secciones), sin consejo y sin una segunda parada; el archivo indica que no hubo crítica independiente (`references/templates/prompt.md`) | [modos](docs/modes.md) |
+| Prompt instantáneo | Un archivo de prompt de ejecución con una plantilla fija (nueve secciones, con la entrega), sin consejo y sin una segunda parada; el archivo indica que no hubo crítica independiente (`references/templates/prompt.md`) | [modos](docs/modes.md) |
 | Cada mensaje | Un hook le recuerda al modelo, en cada mensaje, que lo clasifique como pregunta, cambio pequeño o construcción, y que empiece la respuesta con una línea de estado; un solo objetivo a la vez, los demás esperan en una cola, y se detiene antes de cualquier trabajo fuera del objetivo que usted no pidió. Un contador de ejecución muestra estimaciones con su fuente escrita al lado (`references/every-message.md`); son instrucciones para el modelo, no probadas en uso real, y `{"every_message": false}` las desactiva | [modes](docs/modes.md) |
 | Modo consejo | Una idea se convierte en tres alternativas y un prompt de ejecución, con tres tamaños: rápido, estándar y completo | [consejo](docs/council.md) |
 | Documentos | Respuestas a licitaciones, submittals, informes de proyecto, presentaciones y BOQ. Cada cifra se rastrea hasta su fuente y no se inventa nada | [modos](docs/modes.md) |
@@ -149,10 +149,10 @@ Cada página existe también en árabe, en `docs/ar/`. Los demás idiomas enlaza
 
 - Varios modos son instrucciones para el modelo, no código con cumplimiento garantizado. El amplificador de ideas, el afinador de solicitud, el prompt instantáneo y la actualización «cada mensaje» no se han probado en uso real, y los modos menú, solo plan, watch, dashboard, audit, owner profile y evolve no se han ejecutado de principio a fin.
 - Los hooks registran e informan; no pueden obligar al modelo a usar una herramienta ni a seguir una regla.
-- Windows se probó solo en una máquina con Windows 11.
+- Windows: la suite de pruebas completa se ejecutó en un runner de Windows de GitHub Actions el 2026-12-07 (Python 3.10, 3.12 y 3.14), y los hooks se probaron a mano en una sola máquina con Windows 11. No probados: una máquina Windows real en uso diario, una carpeta en OneDrive o un recurso de red compartido, un antivirus que bloquea archivos, y macOS. Las comprobaciones solo se ejecutan en Windows.
 - Las traducciones distintas del inglés y el árabe son traducciones automáticas que ninguna persona que hable el idioma ha revisado. El inglés es la referencia.
 
-324 pruebas automáticas se ejecutan en Linux, además de `ruff check` y `ruff format --check`. La lista completa está en [docs/limitations.md](docs/limitations.md).
+359 pruebas automáticas se ejecutan en Windows en GitHub Actions, además de `ruff check` y `ruff format --check`. La lista completa está en [docs/limitations.md](docs/limitations.md).
 
 ## Licencia
 
