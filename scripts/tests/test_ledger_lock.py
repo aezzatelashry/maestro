@@ -9,7 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import hooklib
-from helpers import LEDGER, env_for, hook, install_project, stop_payload, transcript, write_tx
+from helpers import LEDGER, env_for, hold_lock, hook, install_project, stop_payload, transcript, write_tx
 
 
 def add_cmd(f, i, script=LEDGER):
@@ -40,7 +40,8 @@ def test_20_parallel_adds_give_20_whole_rows(tmp_path):
     results = parallel_adds(f, tmp_path, 20)
     assert all(r.returncode == 0 for r in results), [r.stderr for r in results if r.returncode]
     assert sorted(tasks_in(f)) == sorted(f"add-{i}" for i in range(20))
-    assert not (tmp_path / "ledger.jsonl.lock").exists()
+    # a Windows lock file stays after the unlock (the lock is a byte lock); elsewhere it is removed
+    assert (tmp_path / "ledger.jsonl.lock").exists() == (os.name == "nt")
 
 
 def test_split_append_like_windows_loses_nothing_with_the_lock(tmp_path):
@@ -62,15 +63,14 @@ def test_split_append_loses_rows_without_the_lock(tmp_path):
 def test_add_writes_the_row_and_warns_when_the_lock_is_held(tmp_path):
     f = tmp_path / "ledger.jsonl"
     lock = tmp_path / "ledger.jsonl.lock"
-    lock.write_text("", encoding="utf-8")  # fresh, held by someone else
-    t0 = time.time()
-    r = sh(add_cmd(f, 1), tmp_path, {"MAESTRO_TEST_LOCK_TIMEOUT": "0.3"})
+    with hold_lock(lock, tmp_path / "_home"):  # held by a real process
+        t0 = time.time()
+        r = sh(add_cmd(f, 1), tmp_path, {"MAESTRO_TEST_LOCK_TIMEOUT": "0.3"})
     assert r.returncode == 0, r.stderr
     assert time.time() - t0 < 5
     assert tasks_in(f) == ["add-1"]
     warning = [x for x in r.stderr.splitlines() if x.strip()]
     assert len(warning) == 1 and warning[0].startswith("warning:") and "without the lock" in warning[0]
-    assert lock.exists()  # not ours: left alone
 
 
 def test_rate_exits_1_and_writes_nothing_when_the_lock_is_held(tmp_path):
@@ -79,26 +79,27 @@ def test_rate_exits_1_and_writes_nothing_when_the_lock_is_held(tmp_path):
            "duration_ms": 1, "outcome": "unrated", "task": "t", "agent_id": "ag1"}  # fmt: skip
     f.write_text(json.dumps(row) + "\n", encoding="utf-8")
     before = f.read_bytes()
-    (tmp_path / "ledger.jsonl.lock").write_text("", encoding="utf-8")
-    r = sh(
-        [sys.executable, str(LEDGER), "rate", "--agent-id", "ag1", "--outcome", "pass", "--file", str(f)],
-        tmp_path,
-        {"MAESTRO_TEST_LOCK_TIMEOUT": "0.3"},
-    )
+    cmd = [sys.executable, str(LEDGER), "rate", "--agent-id", "ag1", "--outcome", "pass", "--file", str(f)]
+    with hold_lock(tmp_path / "ledger.jsonl.lock", tmp_path / "_home"):
+        r = sh(cmd, tmp_path, {"MAESTRO_TEST_LOCK_TIMEOUT": "0.3"})
     assert r.returncode == 1
     assert "could not lock" in r.stderr and "nothing was written" in r.stderr
     assert f.read_bytes() == before
 
 
-def test_stale_lock_is_cleared_and_the_write_goes_through(tmp_path):
+def test_old_lock_file_does_not_block_the_write(tmp_path):
     f = tmp_path / "ledger.jsonl"
     lock = tmp_path / "ledger.jsonl.lock"
     lock.write_text("", encoding="utf-8")
     old = time.time() - 60
     os.utime(lock, (old, old))
+    t0 = time.time()
     r = sh(add_cmd(f, 1), tmp_path)
     assert r.returncode == 0 and r.stderr == ""
-    assert tasks_in(f) == ["add-1"] and not lock.exists()
+    assert tasks_in(f) == ["add-1"]
+    assert time.time() - t0 < 3  # no wait for the timeout
+    # elsewhere a lock file that old is taken over and removed; on Windows nobody holds the byte, the file stays
+    assert lock.exists() == (os.name == "nt")
 
 
 # the SubagentStop hook is the writer that runs in real use: it shares the lock and the append
@@ -177,9 +178,9 @@ def test_hook_add_and_rate_together_lose_nothing(tmp_path):
 def test_hook_writes_the_row_and_logs_a_warning_when_the_lock_is_held(tmp_path):
     install_project(tmp_path)
     cdir = tmp_path / ".claude" / "conductor"
-    (cdir / "ledger.jsonl.lock").write_text("", encoding="utf-8")
     tx = write_tx(tmp_path / "t.jsonl", transcript())
-    r = hook("subagent_stop", stop_payload(tx), tmp_path, env_extra={"MAESTRO_TEST_LOCK_TIMEOUT": "0.3"})
+    with hold_lock(cdir / "ledger.jsonl.lock", tmp_path / "_home"):
+        r = hook("subagent_stop", stop_payload(tx), tmp_path, env_extra={"MAESTRO_TEST_LOCK_TIMEOUT": "0.3"})
     assert r.returncode == 0
     assert agent_ids_in(cdir / "ledger.jsonl") == ["a1"]
     log = (cdir / "hooks.log").read_text(encoding="utf-8")
