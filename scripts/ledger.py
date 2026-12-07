@@ -527,7 +527,6 @@ def rate_locked(a, path):
     if not targets:
         print("nothing matched: no row changed")
         return 0
-    glue = b"\n" if data and not data.endswith(b"\n") else b""  # a hand-edited file may lack the last newline
     written = []
     for n, r in targets:
         who = f"line {n} ({r.get('model', '?')}/{r.get('kind', '?')}, {r.get('agent_id') or 'no agent id'})"
@@ -544,8 +543,7 @@ def rate_locked(a, path):
         if r.get("agent_id"):
             rating["agent_id"] = r["agent_id"]
         text = json.dumps(rating, ensure_ascii=False)
-        hooklib.append_line(path, glue + text.encode("utf-8") + b"\n")
-        glue = b""
+        hooklib.append_line(path, text.encode("utf-8") + b"\n")
         written.append((n, who, text))
     changed = 0
     if written:  # another rate may have rated the same row first: report what the ledger now says

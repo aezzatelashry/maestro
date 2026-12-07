@@ -3,6 +3,7 @@
 import contextlib
 import datetime as dt
 import json
+import math
 import os
 import random
 import shutil
@@ -103,30 +104,44 @@ def read_config(cdir):
 
 
 def log_error(cdir, msg):
+    """Append one line to hooks.log (one write, under the lock, so concurrent warnings are all kept)."""
     if cdir is None:
         return
     try:
         cdir.mkdir(parents=True, exist_ok=True)
         log = cdir / "hooks.log"
         stamp = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+        text = " ".join(str(msg).split())[:500]
+        line = f"{stamp} {text}\n".encode()
         try:
-            old = log.read_text(encoding="utf-8").splitlines()
-        except OSError:
-            old = []
-        line = " ".join(str(msg).split())[:500]
-        old = [*old, f"{stamp} {line}"][-LOG_LIMIT:]
-        log.write_text("\n".join(old) + "\n", encoding="utf-8")
+            with file_lock(lock_path(log), timeout=2):
+                append_line(log, line)
+                lines = log.read_bytes().split(b"\n")
+                if len(lines) > LOG_LIMIT + 1:  # the last item is the empty string after the final newline
+                    log.write_bytes(b"\n".join(lines[-(LOG_LIMIT + 1) :]))
+        except TimeoutError:
+            append_line(log, line)  # a lost line is worse than a late trim
     except Exception:  # noqa: BLE001, S110
         pass
 
 
 # the write lock: one copy, used by ledger.py and the hooks
+def test_env(name):
+    """A switch for the tests only: ignored unless pytest is running (it sets PYTEST_CURRENT_TEST, children inherit it)."""
+    return os.environ.get(name) if "PYTEST_CURRENT_TEST" in os.environ else None
+
+
 def lock_timeout():
-    """Seconds to wait for a lock. MAESTRO_TEST_LOCK_TIMEOUT is for the tests only."""
-    try:
-        return float(os.environ["MAESTRO_TEST_LOCK_TIMEOUT"])
-    except (KeyError, ValueError):
-        return LOCK_TIMEOUT
+    """Seconds to wait for a lock. MAESTRO_TEST_LOCK_TIMEOUT (tests only) must be a finite number above 0."""
+    raw = test_env("MAESTRO_TEST_LOCK_TIMEOUT")
+    if raw is not None:
+        try:
+            value = float(raw)
+        except ValueError:
+            return LOCK_TIMEOUT
+        if math.isfinite(value) and value > 0:
+            return value
+    return LOCK_TIMEOUT
 
 
 def lock_path(path):
@@ -149,7 +164,7 @@ def file_lock(lock, timeout=None):
     dead process and is removed (appends are atomic there, so the callers can live without the lock).
     MAESTRO_TEST_NO_LOCK=1 (tests only) turns the lock off, to show that the lock is what keeps rows.
     """
-    if os.environ.get("MAESTRO_TEST_NO_LOCK") == "1":
+    if test_env("MAESTRO_TEST_NO_LOCK") == "1":
         yield
         return
     lock = Path(lock)
@@ -206,21 +221,43 @@ def file_lock(lock, timeout=None):
             pass
 
 
+def write_all(f, data):
+    """Write every byte: a raw file write may take fewer than asked."""
+    view = memoryview(data)
+    while view:
+        n = f.write(view)
+        if n is None:
+            raise OSError("write returned nothing")
+        if n <= 0:
+            raise OSError("could not write the whole line")
+        view = view[n:]
+
+
 def append_line(path, line):
-    """Append one line with a single unbuffered write. The caller holds file_lock(lock_path(path)):
-    on Windows an append is not atomic between processes, so the lock is what keeps rows from being lost."""
-    if os.environ.get("MAESTRO_TEST_SPLIT_APPEND") == "1":
+    """Append one line, caller holding file_lock(lock_path(path)). If the file does not end in a newline
+    (a cut-off last line), start with one, so the new row does not stick to it and spoil both."""
+    path = Path(path)
+    try:
+        size = path.stat().st_size
+        if size:
+            with path.open("rb") as f:
+                f.seek(size - 1)
+                if f.read(1) != b"\n":
+                    line = b"\n" + line
+    except FileNotFoundError:
+        pass
+    if test_env("MAESTRO_TEST_SPLIT_APPEND") == "1":
         # TESTS ONLY: append the way Windows can (find the end, pause, write), to prove the lock holds
         path.touch()
-        with path.open("r+b") as f:
+        with path.open("r+b", buffering=0) as f:
             f.seek(0, os.SEEK_END)
             end = f.tell()
             time.sleep(0.005)
             f.seek(end)
-            f.write(line)
+            write_all(f, line)
         return
     with path.open("ab", buffering=0) as f:
-        f.write(line)
+        write_all(f, line)
 
 
 def emit(obj):

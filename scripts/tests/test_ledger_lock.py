@@ -245,3 +245,36 @@ def test_lock_keeps_processes_apart_and_a_killed_holder_does_not_block(tmp_path)
     assert time.time() - t0 < 3
     if os.name == "nt":
         assert lock.exists()  # the Windows lock file is never deleted
+
+
+def test_append_line_starts_a_new_line_after_a_cut_off_one(tmp_path):
+    f = tmp_path / "ledger.jsonl"
+    f.write_bytes(b'{"a": 1}\n{"b"')
+    hooklib.append_line(f, b'{"c": 3}\n')
+    assert f.read_bytes() == b'{"a": 1}\n{"b"\n{"c": 3}\n'
+    hooklib.append_line(f, b'{"d": 4}\n')
+    assert f.read_bytes().endswith(b'{"c": 3}\n{"d": 4}\n')
+
+
+def test_concurrent_log_lines_are_all_kept(tmp_path):
+    code = (
+        "import sys; from pathlib import Path; sys.path.insert(0, sys.argv[1]); import hooklib; "
+        "hooklib.log_error(Path(sys.argv[2]), 'warn ' + sys.argv[3])"
+    )
+    env = env_for(tmp_path / "_home", {"MAESTRO_TEST_SPLIT_APPEND": "1"})
+    procs = [subprocess.Popen([sys.executable, "-c", code, HOOKS, str(tmp_path), str(i)], env=env) for i in range(15)]
+    assert [p.wait(timeout=60) for p in procs] == [0] * 15
+    lines = (tmp_path / "hooks.log").read_text(encoding="utf-8").splitlines()
+    assert sorted(x.split(" ", 1)[1] for x in lines) == sorted(f"warn {i}" for i in range(15))
+
+
+def test_test_switches_are_ignored_outside_pytest_and_bad_timeouts_rejected(monkeypatch):
+    monkeypatch.setenv("MAESTRO_TEST_LOCK_TIMEOUT", "0.5")
+    assert hooklib.lock_timeout() == 0.5
+    for bad in ("nan", "inf", "-1", "0", "abc"):
+        monkeypatch.setenv("MAESTRO_TEST_LOCK_TIMEOUT", bad)
+        assert hooklib.lock_timeout() == hooklib.LOCK_TIMEOUT
+    monkeypatch.setenv("MAESTRO_TEST_LOCK_TIMEOUT", "0.5")
+    monkeypatch.delenv("PYTEST_CURRENT_TEST")
+    assert hooklib.lock_timeout() == hooklib.LOCK_TIMEOUT
+    assert hooklib.test_env("MAESTRO_TEST_NO_LOCK") is None
