@@ -1,7 +1,7 @@
 name: checks
 
-# Runs on every pull request (and on main): lint, the test suite on Linux and Windows,
-# and the browser tests with playwright installed so none of them is skipped.
+# Runs on every pull request (and on main): lint, the test suite and the browser tests with
+# playwright installed so none of them is skipped. Windows only, by the owner's decision for now.
 # Read-only token and no secrets, because pull requests can come from anyone.
 on:
   pull_request:
@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   lint:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -39,7 +39,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [windows-latest]
         python-version: ["3.10", "3.12", "3.14"]
     steps:
       - uses: actions/checkout@v4
@@ -59,7 +59,7 @@ jobs:
         run: python -c "import subprocess,sys; [sys.exit(r) for r in (subprocess.call([sys.executable,'-m','pytest','-q','scripts/tests/test_ratings.py','scripts/tests/test_ledger_lock.py']) for _ in range(20)) if r]"
 
   browser:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -75,7 +75,7 @@ jobs:
       - name: Install playwright and chromium
         run: |
           npm install -g playwright
-          npx playwright install --with-deps chromium
+          npx playwright install chromium
       # Expect "0 skipped": a skipped browser test means playwright was not found.
       - name: Tests
         run: python -m pytest -q -rs
