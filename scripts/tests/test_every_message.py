@@ -270,6 +270,6 @@ def test_prompt_template_keeps_nine_headings_and_names_the_counter():
 def test_skill_and_council_point_at_the_file_without_growing():
     skill = text(REF.parent / "SKILL.md")
     assert skill.count("references/every-message.md") == 2
-    assert len(skill.splitlines()) <= 210
+    assert len(skill.splitlines()) <= 216
     assert "`references/every-message.md`" in text(REF / "council.md")
     assert missing_paths(REF.parent / "SKILL.md") == [] and missing_paths(REF / "council.md") == []

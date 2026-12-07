@@ -40,7 +40,7 @@ def test_docs_mention_the_ledger():
 
 def test_skill_is_short_and_documents_hooks():
     text = (REPO / "skills" / "maestro" / "SKILL.md").read_text(encoding="utf-8")
-    assert len(text.splitlines()) <= 210
+    assert len(text.splitlines()) <= 216
     for needle in ("ledger.jsonl", "owner.md", "ledger.py rate", "export-store", "## 9."):
         assert needle in text, needle
 

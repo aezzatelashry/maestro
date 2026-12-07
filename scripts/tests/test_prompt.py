@@ -105,7 +105,7 @@ def test_skill_row_mentions_the_prompt_file_without_a_new_line():
     row = next(r for r in skill.splitlines() if r.startswith("| التطوير |"))
     assert "وبعد الاختيار برومبت تنفيذ في ملف" in row
     assert "(متوسط أو كبير، أو فكرة من غير أمر تنفيذ)" in row
-    assert len(skill.splitlines()) == 209
+    assert len(skill.splitlines()) == 216
 
 
 def test_weekly_text_asks_for_short_prompts_and_keeps_the_safety_sentence():

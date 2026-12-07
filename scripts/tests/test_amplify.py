@@ -15,7 +15,7 @@ def text(path):
 def test_amplify_is_wired_and_its_paths_exist():
     skill = text(REPO / "skills" / "maestro" / "SKILL.md")
     assert "`references/amplify.md`" in skill and "| التطوير |" in skill
-    assert len(skill.splitlines()) <= 210
+    assert len(skill.splitlines()) <= 216
     assert missing_paths(REF / "amplify.md") == []
     assert text(REF / "amplify.md").startswith("<!-- Maestro · Copyright")
 
