@@ -7,7 +7,7 @@ import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-from helpers import LEDGER, env_for
+from helpers import LEDGER, env_for, hook, install_project, stop_payload, transcript, write_tx
 
 
 def add_cmd(f, i, script=LEDGER):
@@ -97,3 +97,88 @@ def test_stale_lock_is_cleared_and_the_write_goes_through(tmp_path):
     r = sh(add_cmd(f, 1), tmp_path)
     assert r.returncode == 0 and r.stderr == ""
     assert tasks_in(f) == ["add-1"] and not lock.exists()
+
+
+# the SubagentStop hook is the writer that runs in real use: it shares the lock and the append
+
+
+def hook_ledger(project):
+    return project / ".claude" / "conductor" / "ledger.jsonl"
+
+
+def run_hooks(project, n, extra=None):
+    install_project(project)  # once, before the parallel runs: the hook would otherwise copy it on demand
+    tx = write_tx(project / "t.jsonl", transcript())
+
+    def one(i):
+        return hook("subagent_stop", stop_payload(tx, agent_id=f"hook-{i}"), project, env_extra=extra)
+
+    with ThreadPoolExecutor(20) as pool:
+        return list(pool.map(one, range(n)))
+
+
+def agent_ids_in(f):
+    return sorted(json.loads(x)["agent_id"] for x in f.read_bytes().splitlines() if x.strip())
+
+
+def test_20_parallel_hook_runs_with_split_append_give_20_whole_rows(tmp_path):
+    results = run_hooks(tmp_path, 20, {"MAESTRO_TEST_SPLIT_APPEND": "1"})
+    assert all(r.returncode == 0 for r in results)
+    assert agent_ids_in(hook_ledger(tmp_path)) == sorted(f"hook-{i}" for i in range(20))
+
+
+def test_hook_split_append_breaks_the_ledger_without_the_lock(tmp_path):
+    results = run_hooks(tmp_path, 20, {"MAESTRO_TEST_SPLIT_APPEND": "1", "MAESTRO_TEST_NO_LOCK": "1"})
+    assert all(r.returncode == 0 for r in results)
+    f = hook_ledger(tmp_path)
+    try:
+        ok = agent_ids_in(f) == sorted(f"hook-{i}" for i in range(20))
+    except ValueError:  # a line that is not one JSON row
+        ok = False
+    assert not ok
+
+
+def test_hook_add_and_rate_together_lose_nothing(tmp_path):
+    install_project(tmp_path)
+    f = hook_ledger(tmp_path)
+    pre = [
+        {"ts": f"2026-11-24T10:00:{i:02d}+00:00", "model": "sonnet", "role": "builder", "kind": "builder",
+         "tokens": 1, "duration_ms": 1, "outcome": "unrated", "task": f"pre-{i}", "agent_id": f"pre-{i}"}
+        for i in range(10)
+    ]  # fmt: skip
+    f.write_text("".join(json.dumps(r) + "\n" for r in pre), encoding="utf-8")
+    tx = write_tx(tmp_path / "t.jsonl", transcript())
+    extra = {"MAESTRO_TEST_SPLIT_APPEND": "1"}
+    home = tmp_path / "_home"
+
+    def job(i):
+        if i % 3 == 0:
+            return hook("subagent_stop", stop_payload(tx, agent_id=f"hook-{i}"), tmp_path, env_extra=extra)
+        if i % 3 == 1:
+            return sh(add_cmd(f, i), home.parent, extra)
+        k = i // 3
+        cmd = [sys.executable, str(LEDGER), "rate", "--agent-id", f"pre-{k}", "--outcome", "pass", "--file", str(f)]
+        return sh(cmd, home.parent, extra)
+
+    with ThreadPoolExecutor(20) as pool:
+        results = list(pool.map(job, range(30)))
+    assert all(r.returncode == 0 for r in results), [r.stderr for r in results if r.returncode]
+    rows = [json.loads(x) for x in f.read_bytes().splitlines() if x.strip()]
+    dispatches = [r for r in rows if r.get("type") != "rating"]
+    ratings = [r for r in rows if r.get("type") == "rating"]
+    assert len(dispatches) == 10 + 10 + 10 and len(ratings) == 10
+    out = sh([sys.executable, str(LEDGER), "report", "--json", "--file", str(f)], home.parent)
+    merged = {r["task"]: r["outcome"] for r in json.loads(out.stdout)["rows"] if r["task"].startswith("pre-")}
+    assert merged == {f"pre-{i}": "pass" for i in range(10)}
+
+
+def test_hook_writes_the_row_and_logs_a_warning_when_the_lock_is_held(tmp_path):
+    install_project(tmp_path)
+    cdir = tmp_path / ".claude" / "conductor"
+    (cdir / "ledger.jsonl.lock").write_text("", encoding="utf-8")
+    tx = write_tx(tmp_path / "t.jsonl", transcript())
+    r = hook("subagent_stop", stop_payload(tx), tmp_path, env_extra={"MAESTRO_TEST_LOCK_TIMEOUT": "0.3"})
+    assert r.returncode == 0
+    assert agent_ids_in(cdir / "ledger.jsonl") == ["a1"]
+    log = (cdir / "hooks.log").read_text(encoding="utf-8")
+    assert "could not lock" in log and "without the lock" in log
