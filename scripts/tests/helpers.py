@@ -1,5 +1,6 @@
 """Shared test helpers: install copies of the scripts in each layout and run them as subprocesses."""
 
+import contextlib
 import json
 import os
 import shutil
@@ -12,6 +13,21 @@ SCRIPTS = HERE.parent
 REPO = SCRIPTS.parent
 LEDGER = str(SCRIPTS / "ledger.py")
 IGNORE = shutil.ignore_patterns("__pycache__", "tests", "*.pyc")
+
+
+def python_cmd():
+    """The launcher the hooks put in the commands they print: python3, or py -3 / python on Windows."""
+    if sys.platform != "win32":
+        return "python3"
+    return "py -3" if shutil.which("py") else "python"
+
+
+def npm_root_global():
+    """`npm root -g`, or "" when npm is not installed. On Windows npm is npm.cmd, which only a full path finds."""
+    npm = shutil.which("npm")
+    if not npm:
+        return ""
+    return subprocess.run([npm, "root", "-g"], capture_output=True, text=True, check=False).stdout.strip()
 
 
 def env_for(home, extra=None):
@@ -64,6 +80,7 @@ def hook(name, payload, project, env_extra=None, raw=None, scripts=None):
         input=raw if raw is not None else json.dumps(payload),
         capture_output=True,
         text=True,
+        encoding="utf-8",
         check=False,
         env=env,
     )
@@ -135,3 +152,34 @@ def stop_payload(tx, agent_id="a1", agent_type="builder"):
 
 def ledger_rows_of(path):
     return [json.loads(x) for x in Path(path).read_text(encoding="utf-8").splitlines() if x.strip()]
+
+
+HOLD_CODE = """
+import sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+import hooklib
+with hooklib.file_lock(Path(sys.argv[2]), timeout=10):
+    print("held", flush=True)
+    sys.stdin.read()
+"""
+
+
+@contextlib.contextmanager
+def hold_lock(lock, home):
+    """A real process that holds hooklib.file_lock(lock) until the with block ends (it waits on its stdin).
+
+    The same on every system: the lock is taken the way the scripts take it, so a test of "the lock is held"
+    does not depend on how the lock is made (a lock file on Linux, a byte lock on Windows).
+    """
+    proc = subprocess.Popen(
+        [sys.executable, "-c", HOLD_CODE, str(SCRIPTS / "hooks"), str(lock)],
+        stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8", env=env_for(home),
+    )  # fmt: skip
+    try:
+        assert proc.stdout.readline().strip() == "held"
+        yield proc
+    finally:
+        proc.stdin.close()
+        proc.wait(timeout=30)
+        proc.stdout.close()

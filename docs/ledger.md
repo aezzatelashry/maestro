@@ -36,6 +36,16 @@ ledger.py estimate --model M --role R [--kind K] [--json] [--file FILE]
 - `done` closes the current goal and names the next one in the queue without starting it.
 - `switch` stops the current goal at its phase and makes the head of the queue current; with an empty queue the current goal is only marked stopped.
 - `show` prints the current goal, the queue and the stopped goals.
-- Each write takes a lock on `state.json` first and retries for a short time; if it cannot get it, nothing is written and the command exits with 1. Names are cut to 80 characters.
+- Each write takes the lock on `state.json` first (the write lock described in the next section, 5 second timeout); if it cannot get it, nothing is written and the command exits with 1. Names are cut to 80 characters.
 
 `estimate` reads the ledger and prints the average, minimum and maximum of `tokens` (and of `duration_ms` when enough rows have it) for one model and role, and optionally one kind. Below 5 rows with a token count it prints `not enough data (n=...)` and no average: the rules then use the default table, marked as a guess. `--json` prints the same as one JSON object.
+
+## Write lock
+
+Since 3.10.1 every write to the ledger goes through one lock (`file_lock` in `scripts/hooks/hooklib.py`), because on Windows two processes appending at once lost rows (1 to 5 rows per run in the tests on a GitHub Actions Windows runner before the fix).
+
+- **What is locked:** `ledger.py add`, `ledger.py rate`, the `SubagentStop` hook, writes to `hooks.log`, and the `state.json` edits of `ledger.py goal`. The ledger and the log are locked through `ledger.jsonl.lock` and `hooks.log.lock`; `state.json` through `state.json.lock`.
+- **The `.lock` file stays on Windows.** The lock there is the system byte lock on that file, so the file is never deleted and its presence does not mean a lock is held. Windows releases the lock when the process ends. On other systems the lock file is removed after the write, and one older than 30 seconds is removed as left by a dead process.
+- **Timeout, 5 seconds:** `add` and the hook then write the row without the lock and log a warning (the row may interleave with another, but it is not lost); `rate` exits with 1 and writes nothing.
+- **Also locked since 3.10.1:** `stop_nudge` and `ledger.py export-store`, for their `state.json` writes (see [Known limitations](limitations.md)).
+- A line that is cut off at the end of the ledger no longer spoils the next row: the append starts with a newline when the file does not end with one.

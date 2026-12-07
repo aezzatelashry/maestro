@@ -45,17 +45,14 @@ separately in cache_read_tokens.
 """
 
 import argparse
-import contextlib
 import datetime as dt
 import json
 import math
 import os
-import random
 import re
 import subprocess
 import sys
 import tempfile
-import time
 from collections import defaultdict
 from pathlib import Path
 
@@ -147,8 +144,14 @@ def cmd_add(a):
         v = getattr(a, name)
         if v is not None:
             row[name] = v
-    with path.open("a", encoding="utf-8") as f:
-        f.write(json.dumps(row, ensure_ascii=False) + "\n")
+    line = (json.dumps(row, ensure_ascii=False) + "\n").encode("utf-8")
+    try:
+        with hooklib.file_lock(hooklib.lock_path(path)):
+            hooklib.append_line(path, line)
+    except TimeoutError as e:
+        # add runs from a hook, which must not hang or fail: a row that may interleave beats a row that is lost
+        print(f"warning: {e}; writing the row without the lock", file=sys.stderr)
+        hooklib.append_line(path, line)
     print(f"logged: {row['model']}/{row['role']} {row['outcome']} {row['tokens']} tok -> {path}")
 
 
@@ -494,17 +497,11 @@ def write_atomic(path, data):
     try:
         with os.fdopen(fd, "wb") as f:
             f.write(data)
-        os.replace(tmp, path)
+        hooklib.replace_retry(tmp, path)
     except BaseException:
         if os.path.exists(tmp):
             os.unlink(tmp)
         raise
-
-
-def append_line(path, line):
-    """Append one line with a single unbuffered write, so concurrent appends do not interleave."""
-    with path.open("ab", buffering=0) as f:
-        f.write(line)
 
 
 def cmd_rate(a):
@@ -512,6 +509,15 @@ def cmd_rate(a):
     if not path.is_file():
         print(f"no ledger at {path}: nothing matched")
         return 0
+    try:
+        with hooklib.file_lock(hooklib.lock_path(path)):
+            return rate_locked(a, path)
+    except TimeoutError as e:
+        print(f"{e}; nothing was written", file=sys.stderr)
+        return 1
+
+
+def rate_locked(a, path):
     data = path.read_bytes()
     entries, _, _ = hooklib.merge_ledger(hooklib.split_lines(data))
     if a.agent_id:
@@ -521,7 +527,6 @@ def cmd_rate(a):
     if not targets:
         print("nothing matched: no row changed")
         return 0
-    glue = b"\n" if data and not data.endswith(b"\n") else b""  # a hand-edited file may lack the last newline
     written = []
     for n, r in targets:
         who = f"line {n} ({r.get('model', '?')}/{r.get('kind', '?')}, {r.get('agent_id') or 'no agent id'})"
@@ -538,8 +543,7 @@ def cmd_rate(a):
         if r.get("agent_id"):
             rating["agent_id"] = r["agent_id"]
         text = json.dumps(rating, ensure_ascii=False)
-        append_line(path, glue + text.encode("utf-8") + b"\n")
-        glue = b""
+        hooklib.append_line(path, text.encode("utf-8") + b"\n")
         written.append((n, who, text))
     changed = 0
     if written:  # another rate may have rated the same row first: report what the ledger now says
@@ -585,6 +589,22 @@ def doc_id(ts, n):
     return f"{digits[:8]}T{digits[8:]}-{n:03d}"
 
 
+def set_synced(state_path, cdir, count):
+    """Set synced_lines on a fresh read of state.json under the state lock, so a goal set meanwhile is kept."""
+
+    def write():
+        state = read_state(state_path)
+        state["synced_lines"] = count
+        write_atomic(state_path, (json.dumps(state, ensure_ascii=False, indent=2) + "\n").encode())
+
+    try:
+        with state_lock(cdir):
+            write()
+    except TimeoutError as e:
+        print(f"warning: {e}; wrote state.json without the lock", file=sys.stderr)
+        write()
+
+
 def cmd_export_store(a):
     path = ledger_path(a.file)
     if not path.is_file():
@@ -621,16 +641,13 @@ def cmd_export_store(a):
         )
     for i in range(0, len(writes), BATCH):
         print(json.dumps(writes[i : i + BATCH], ensure_ascii=False))
-    state["synced_lines"] = len(lines)
-    write_atomic(state_path, (json.dumps(state, ensure_ascii=False, indent=2) + "\n").encode())
+    set_synced(state_path, path.parent, len(lines))
     print(f"exported {len(writes)} row(s)", file=sys.stderr)
     return 0
 
 
 MIN_ESTIMATE = 5  # rows before an average is shown: 2 or 3 runs look precise and are not
 NAME_CAP = 80
-LOCK_TIMEOUT = 5  # seconds to wait for state.json.lock
-LOCK_STALE = 30  # a lock older than this was left by a dead process
 
 
 def utf8_output():
@@ -718,33 +735,9 @@ def save_goals(cdir, key, goals):
     hooklib.write_state(cdir, state)
 
 
-@contextlib.contextmanager
 def state_lock(cdir):
-    """Exclusive lock for a read-modify-write of state.json: O_EXCL lock file, retried up to LOCK_TIMEOUT."""
-    cdir.mkdir(parents=True, exist_ok=True)
-    lock = cdir / "state.json.lock"
-    deadline = time.monotonic() + LOCK_TIMEOUT
-    while True:
-        try:
-            os.close(os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
-            break
-        except (FileExistsError, PermissionError):
-            try:
-                if time.time() - lock.stat().st_mtime > LOCK_STALE:
-                    lock.unlink()
-                    continue
-            except OSError:
-                continue
-            if time.monotonic() >= deadline:
-                raise TimeoutError(f"could not lock {lock} within {LOCK_TIMEOUT}s")
-            time.sleep(0.01 + random.random() * 0.03)
-    try:
-        yield
-    finally:
-        try:
-            lock.unlink()
-        except OSError:
-            pass
+    """Exclusive lock for a read-modify-write of state.json."""
+    return hooklib.file_lock(cdir / "state.json.lock")
 
 
 def clean_name(name):

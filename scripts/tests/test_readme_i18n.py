@@ -109,7 +109,7 @@ def test_source_hash_ignores_release_lines_but_not_real_text():
         "[简体中文](README.zh-CN.md)\n\n"
         "Latest release: **3.9.0** (2026-12-06). What changed in each version is in [CHANGELOG.md](CHANGELOG.md).\n\n"
         "## Why\n\nIt splits work across models.\n\n"
-        "251 automated tests run on Linux, plus `ruff check` and `ruff format --check`. "
+        "251 automated tests run on Windows in GitHub Actions, plus `ruff check` and `ruff format --check`. "
         "The full list is in [docs/limitations.md](docs/limitations.md).\n"
     )
     h = readme_i18n.source_hash(base)
@@ -133,11 +133,11 @@ def test_extra_text_on_a_release_line_changes_the_hash():
 
 
 def test_a_limitation_that_mentions_automated_tests_changes_the_hash():
-    base = "## Limits\n\n273 automated tests run on Linux, plus `ruff check` and `ruff format --check`. The full list is in [docs/limitations.md](docs/limitations.md).\n"
+    base = "## Limits\n\n273 automated tests run on Windows in GitHub Actions, plus `ruff check` and `ruff format --check`. The full list is in [docs/limitations.md](docs/limitations.md).\n"
     h = readme_i18n.source_hash(base)
     assert readme_i18n.source_hash(base.replace("273", "300")) == h
     assert readme_i18n.source_hash(base + "- The hooks run without automated tests on Windows.\n") != h
-    assert readme_i18n.source_hash(base.replace("Linux", "Linux and macOS")) != h
+    assert readme_i18n.source_hash(base.replace("Windows", "Windows and macOS")) != h
 
 
 def test_a_changed_intro_is_reported_as_a_section():

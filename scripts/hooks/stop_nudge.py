@@ -5,6 +5,26 @@ import sys
 import hooklib as h
 
 
+def mark_nudged(cdir, total):
+    """Set nudged_lines on a fresh read of state.json, under the state lock. The state, or None if already nudged."""
+
+    def update():
+        state = h.read_state(cdir)
+        if total <= state.get("nudged_lines", 0):
+            return None
+        state["nudged_lines"] = total
+        h.write_state(cdir, state)
+        return state
+
+    try:
+        with h.file_lock(cdir / "state.json.lock"):
+            return update()
+    except TimeoutError as e:
+        # a hook must not hang or fail: a write that may race beats no write
+        h.log_error(cdir, f"{e}; wrote state.json without the lock")
+        return update()
+
+
 def main(payload, cdir):
     if payload.get("stop_hook_active"):
         return
@@ -14,11 +34,9 @@ def main(payload, cdir):
     if lines is None:
         return
     total = len(lines)
-    state = h.read_state(cdir)
-    if total <= state.get("nudged_lines", 0):
+    state = mark_nudged(cdir, total)
+    if state is None:
         return
-    state["nudged_lines"] = total
-    h.write_state(cdir, state)
     unrated = h.count_unrated(lines)
     dashboard = (cdir / "dashboard.md").is_file() and total > state.get("synced_lines", 0)
     if not unrated and not dashboard:

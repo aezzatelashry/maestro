@@ -1,0 +1,81 @@
+name: checks
+
+# Runs on every pull request (and on main): lint, the test suite and the browser tests with
+# playwright installed so none of them is skipped. Windows only, by the owner's decision for now.
+# Read-only token and no secrets, because pull requests can come from anyone.
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install tools
+        run: python -m pip install ruff
+      - name: Lint
+        run: ruff check .
+      - name: Format
+        run: ruff format --check .
+
+  tests:
+    name: tests (${{ matrix.os }}, py${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest]
+        python-version: ["3.10", "3.12", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install tools
+        run: python -m pip install pytest
+      # -rs prints the reason for every skipped test, so a silent skip cannot hide behind a green run.
+      - name: Tests
+        run: python -m pytest -q -rs
+      # The ledger write lock is what keeps rows from being lost when processes write together (Windows
+      # appends are not atomic). Repeat the concurrency tests so a rare loss shows up; it runs even when
+      # the step above failed, to show this result on its own. One python line: PowerShell is the default shell on Windows.
+      - name: Concurrency tests, 20 times
+        if: always()
+        run: python -c "import subprocess,sys; [sys.exit(r) for r in (subprocess.call([sys.executable,'-m','pytest','-q','scripts/tests/test_ratings.py','scripts/tests/test_ledger_lock.py']) for _ in range(20)) if r]"
+
+  browser:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install tools
+        run: python -m pip install pytest
+      # The tests look for the node playwright module under `npm root -g` and set NODE_PATH themselves.
+      - name: Install playwright and chromium
+        run: |
+          npm install -g playwright
+          npx playwright install chromium
+      # Expect "0 skipped": a skipped browser test means playwright was not found.
+      - name: Tests
+        run: python -m pytest -q -rs

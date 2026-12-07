@@ -14,7 +14,7 @@ Orchestration multi-modèles attentive aux coûts pour Claude Code
 
 **Language:** [English](README.md) | [العربية](README.ar.md) | Français | [Español](README.es.md) | [简体中文](README.zh-CN.md)
 
-<!-- source-hash: b3c6965f5b7fc49f -->
+<!-- source-hash: 3a9a2483830e8ab5 -->
 
 > Cette page est une traduction automatique qu'aucun francophone n'a relue. Le [README anglais](README.md) fait référence : si les deux versions diffèrent, c'est la version anglaise qui est juste.
 
@@ -22,7 +22,7 @@ Orchestration multi-modèles attentive aux coûts pour Claude Code
 
 La plupart du travail d'implémentation n'a pas besoin du modèle le plus cher. La relecture et le jugement, si. Maestro garde les deux séparés.
 
-Dernière version : **3.10.0** (2026-12-06). Les changements de chaque version sont dans [CHANGELOG.md](CHANGELOG.md).
+Dernière version : **3.10.1** (2026-12-07). Les changements de chaque version sont dans [CHANGELOG.md](CHANGELOG.md).
 
 ## Fonctionnement
 
@@ -149,10 +149,10 @@ Chaque page existe aussi en arabe, sous `docs/ar/`. Les autres langues renvoient
 
 - Plusieurs modes sont des instructions données au modèle, pas du code qui les impose. L'amplificateur d'idées, la reformulation de la demande, le prompt instantané et la mise à jour « chaque message » n'ont pas été essayés en usage réel, et les modes menu, plan seul, watch, dashboard, audit, profil du propriétaire et evolve n'ont pas été exécutés de bout en bout.
 - Les hooks enregistrent et informent ; ils ne peuvent pas obliger le modèle à utiliser un outil ni à suivre une règle.
-- Windows n'a été testé que sur une seule machine Windows 11.
+- Windows : la suite de tests complète a tourné sur un runner Windows de GitHub Actions le 2026-12-07 (Python 3.10, 3.12 et 3.14), et les hooks ont été essayés à la main sur une seule machine Windows 11. Non testés : une vraie machine Windows en usage quotidien, un dossier sur OneDrive ou un partage réseau, un antivirus qui verrouille les fichiers, et macOS. Les vérifications ne tournent que sur Windows.
 - Les traductions autres que l'anglais et l'arabe sont des traductions automatiques que personne parlant la langue n'a relues. L'anglais fait référence.
 
-324 tests automatisés s'exécutent sous Linux, ainsi que `ruff check` et `ruff format --check`. La liste complète est dans [docs/limitations.md](docs/limitations.md).
+359 tests automatisés s'exécutent sous Windows dans GitHub Actions, ainsi que `ruff check` et `ruff format --check`. La liste complète est dans [docs/limitations.md](docs/limitations.md).
 
 ## Licence
 

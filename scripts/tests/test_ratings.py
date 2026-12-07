@@ -1,6 +1,7 @@
 """Ratings are appended rows: the merged view, the race with concurrent appends, export and hooks."""
 
 import json
+import os
 import subprocess
 import sys
 import time
@@ -142,7 +143,9 @@ def test_crlf_ledger_and_missing_final_newline(tmp_path):
 def test_rate_never_leaves_temp_files(tmp_path):
     f = write(tmp_path, [dispatch(1), dispatch(2)])
     run(LEDGER, "rate", "--last", 2, "--outcome", "pass", "--file", f)
-    assert [p.name for p in f.parent.iterdir()] == ["ledger.jsonl"]
+    # a Windows lock file stays after the unlock (the lock is a byte lock); elsewhere it is removed
+    expected = ["ledger.jsonl", "ledger.jsonl.lock"] if os.name == "nt" else ["ledger.jsonl"]
+    assert sorted(p.name for p in f.parent.iterdir()) == expected
 
 
 # race: concurrent adds (and a hook-like append) against rate, the bug this design removes
