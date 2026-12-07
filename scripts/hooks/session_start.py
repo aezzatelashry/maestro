@@ -32,48 +32,59 @@ AGENTS = (
 )
 
 
-def menu_path():
-    return Path(__file__).resolve().parents[2] / "skills" / "maestro" / "references" / "menu.md"
+SKILL_REL = Path("skills") / "maestro"
+SKILL_POINTER = "The rest of Maestro's instructions are in skills/maestro/SKILL.md of the plugin."
+
+
+def skill_dir():
+    return Path(__file__).resolve().parents[2] / SKILL_REL
+
+
+def ref_exists(name):
+    return (skill_dir() / "references" / name).is_file()
+
+
+def files_line():
+    """The one place the plugin path is written for the reference files; the sentences below use relative paths."""
+    return f"Maestro skill folder: {skill_dir()} (the references/ paths below are relative to it)."
 
 
 def menu_line():
     """The first-message rule, or "" when the menu file is not shipped (per-project layout)."""
-    path = menu_path()
-    if not path.is_file():
+    if not ref_exists("menu.md"):
         return ""
     return (
         "If the user's first message is not a concrete task (a greeting, 'continue', something vague), "
-        f"show the menu from {path} as pick-an-option choices; if it is a concrete task, do the task."
+        "show the menu from references/menu.md as pick-an-option choices; if it is a concrete task, do the task."
     )
-
-
-def amplify_path():
-    return Path(__file__).resolve().parents[2] / "skills" / "maestro" / "references" / "amplify.md"
 
 
 def amplify_line():
     """The idea-amplifier rule, or "" when the file is not shipped (per-project layout)."""
-    path = amplify_path()
-    if not path.is_file():
+    if not ref_exists("amplify.md"):
         return ""
     return (
-        f"Before executing a request that builds something new, apply {path}; "
+        "Before executing a request that builds something new, apply references/amplify.md; "
         "skip it for fixes and small edits, and when the user tells you to run it as asked («زي ما قلت», «بس نفّذ», «كما هو», `as is`)."
     )
 
 
-def every_message_path():
-    return Path(__file__).resolve().parents[2] / "skills" / "maestro" / "references" / "every-message.md"
-
-
 def every_message_line():
     """The every-message rule, or "" when the file is not shipped (per-project layout)."""
-    path = every_message_path()
-    if not path.is_file():
+    if not ref_exists("every-message.md"):
         return ""
     return (
         "On every message, classify it, start the reply with the status line and stay inside the "
-        f"current goal (one goal at a time, new builds are queued), as in {path}; skip it when the user says «من غير مايسترو»."
+        "current goal (one goal at a time, new builds are queued), as in references/every-message.md; skip it when the user says «من غير مايسترو»."
+    )
+
+
+def compact_intro():
+    """Only what must survive a very long install path: that Maestro is on and the ledger command."""
+    return (
+        "The Maestro plugin (elashry-maestro) is active. Subagent runs are logged automatically by a hook: "
+        f"do not log them by hand; rate them with `{h.ledger_cmd()} rate --agent-id ID --outcome "
+        "pass|rework|escalated|fail` once you have judged them."
     )
 
 
@@ -121,38 +132,74 @@ def main(payload, cdir):
         en += f", {unrated} unrated"
     msg = f"{msg}\n{en}"
 
-    front = [x for x in (intro(), AGENTS, menu_line(), amplify_line(), every_message_line()) if x]
-    tail = [f"Unrated dispatches: {unrated} (run `{h.ledger_cmd()} unrated`)"] if unrated else []
-    used = len("\n\n".join([*front, *tail]))
-
     rules = read(cdir / "rules.md").strip()
     owner = [x.rstrip() for x in read(cdir / "owner.md").splitlines() if x.startswith("- ")]
     lessons = [x.strip() for x in read(cdir / "lessons.md").splitlines() if x.strip()][-5:]
+    tail = [f"Unrated dispatches: {unrated} (run `{h.ledger_cmd()} unrated`)"] if unrated else []
 
-    def room(head, cap):
-        return min(cap, LIMIT - used - len(head) - 3)
+    # The user's share (rules, owner profile, lessons) is reserved first, at its own caps, and the fixed
+    # text shrinks to make room. Order, cheapest loss first:
+    #   1. lessons (a hint, not an instruction);
+    #   2. the every-message line (its full text stays in SKILL.md, which the pointer line names);
+    #   3. user rules, as much as needed (a prefix is kept, as before);
+    #   4. the idea-amplifier line, then the menu line (and the skill-folder line with the last of them),
+    #      then the bundled-agents list;
+    #   5. the long intro, cut to the ledger command alone;
+    #   6. the owner profile, only when nothing else is left (an absurdly long plugin path).
+    # Why the every-message line goes before the others: existing tests pin the agents list, the menu and
+    # the amplifier sentence next to a full-size owner file and full-size rules, so those three stay while
+    # the rules still have something to give.
+    caps = {"rules": RULES_CAP, "owner": OWNER_CAP, "lessons": LESSONS_CAP}
 
-    blocks = {}
-    for key, head, cap in (
-        ("rules", RULES_HEAD, RULES_CAP),
-        ("owner", OWNER_HEAD, OWNER_CAP),
-        ("lessons", LESSONS_HEAD, LESSONS_CAP),
-    ):
-        budget = room(head, cap)
-        if budget <= 0:
-            continue
+    def block(key):
+        head = {"rules": RULES_HEAD, "owner": OWNER_HEAD, "lessons": LESSONS_HEAD}[key]
+        if caps[key] <= 0:
+            return None
         if key == "rules":
-            body = rules[:budget].rstrip()
+            body = rules[: caps[key]].rstrip()
         else:
-            body = "\n".join(newest_within(owner if key == "owner" else lessons, budget))
+            body = "\n".join(newest_within(owner if key == "owner" else lessons, caps[key]))
             if key == "owner":
-                body = with_settings(body, owner, budget)
-        if body:
-            blocks[key] = f"{head}\n{body}"
-            used += len(blocks[key]) + 2
+                body = with_settings(body, owner, caps[key])
+        return f"{head}\n{body}" if body else None
 
-    parts = [*front, *(blocks[k] for k in ("rules", "owner", "lessons") if k in blocks), *tail]
-    context = "\n\n".join(parts)[:LIMIT]
+    optional = {
+        "agents": AGENTS,
+        "menu": menu_line(),
+        "amplify": amplify_line(),
+        "every": every_message_line(),
+    }
+    dropped = set()
+    state = {"compact": False}
+
+    def assemble():
+        def live(name):
+            return optional[name] if name not in dropped else ""
+
+        files = files_line() if any(live(n) for n in ("menu", "amplify", "every")) else ""
+        cut = state["compact"] or dropped & {"menu", "amplify", "every"}
+        first = compact_intro() if state["compact"] else intro()
+        user = [block(k) for k in ("rules", "owner", "lessons")]
+        parts = [first, live("agents"), files, live("menu"), live("amplify"), live("every")]
+        parts += [SKILL_POINTER if cut else "", *user, *tail]
+        return "\n\n".join(x for x in parts if x)
+
+    def squeeze(key):
+        while len(assemble()) > LIMIT and caps[key] > 0:
+            caps[key] = max(0, caps[key] - (len(assemble()) - LIMIT))
+
+    def drop(name):
+        if len(assemble()) > LIMIT and optional[name]:
+            dropped.add(name)
+
+    squeeze("lessons")
+    drop("every")
+    squeeze("rules")
+    for name in ("amplify", "menu", "agents"):
+        drop(name)
+    state["compact"] = len(assemble()) > LIMIT
+    squeeze("owner")
+    context = assemble()[:LIMIT]
     h.emit(
         {
             "systemMessage": msg,
