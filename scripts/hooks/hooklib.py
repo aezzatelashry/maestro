@@ -357,11 +357,27 @@ def project_key(project):
     return str(Path(project).expanduser().resolve())
 
 
+def replace_retry(tmp, target, tries=5, delay=0.05):
+    """os.replace, tried again when it raises PermissionError (Windows: another process has the target open)."""
+    for attempt in range(tries):
+        try:
+            os.replace(tmp, target)
+            return
+        except PermissionError:
+            if attempt == tries - 1:
+                raise
+            time.sleep(delay)
+
+
 def write_state(cdir, state):
     cdir.mkdir(parents=True, exist_ok=True)
     tmp = cdir / f"state.json.{os.getpid()}.{os.urandom(4).hex()}.tmp"
-    tmp.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
-    os.replace(tmp, cdir / "state.json")
+    try:
+        tmp.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
+        replace_retry(tmp, cdir / "state.json")
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
 
 
 def short_model(model_id):

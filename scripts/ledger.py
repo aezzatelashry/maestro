@@ -497,7 +497,7 @@ def write_atomic(path, data):
     try:
         with os.fdopen(fd, "wb") as f:
             f.write(data)
-        os.replace(tmp, path)
+        hooklib.replace_retry(tmp, path)
     except BaseException:
         if os.path.exists(tmp):
             os.unlink(tmp)
@@ -589,6 +589,22 @@ def doc_id(ts, n):
     return f"{digits[:8]}T{digits[8:]}-{n:03d}"
 
 
+def set_synced(state_path, cdir, count):
+    """Set synced_lines on a fresh read of state.json under the state lock, so a goal set meanwhile is kept."""
+
+    def write():
+        state = read_state(state_path)
+        state["synced_lines"] = count
+        write_atomic(state_path, (json.dumps(state, ensure_ascii=False, indent=2) + "\n").encode())
+
+    try:
+        with state_lock(cdir):
+            write()
+    except TimeoutError as e:
+        print(f"warning: {e}; wrote state.json without the lock", file=sys.stderr)
+        write()
+
+
 def cmd_export_store(a):
     path = ledger_path(a.file)
     if not path.is_file():
@@ -625,8 +641,7 @@ def cmd_export_store(a):
         )
     for i in range(0, len(writes), BATCH):
         print(json.dumps(writes[i : i + BATCH], ensure_ascii=False))
-    state["synced_lines"] = len(lines)
-    write_atomic(state_path, (json.dumps(state, ensure_ascii=False, indent=2) + "\n").encode())
+    set_synced(state_path, path.parent, len(lines))
     print(f"exported {len(writes)} row(s)", file=sys.stderr)
     return 0
 
