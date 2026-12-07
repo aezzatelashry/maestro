@@ -12,6 +12,14 @@ Plain Egyptian Arabic writing with two email modes, a council that shows its wor
 - **A delivery section** (`## التسليم`) in `references/templates/prompt.md`, and ordered phases with dependencies in the build section. The template has nine headings now.
 - **`references/delegation-cost.md`:** measured cost of delegating. Same task, same model, one run per cell: Sonnet 0.135 USD direct against 0.558 delegated; Opus 0.478 against 0.810; a larger six-module task on Sonnet 0.355 against 0.816. Tests passed in every run.
 
+### Token diet
+
+- **`SKILL.md` is 8,086 bytes, down from 27,707** (limit 10,000, pinned by a test). It keeps the purpose, the request-size ladder, the savings rules, the model-choice summary, the review principle, what the user sees and a pointer table. The rest moved word for word into `references/`: new `plan.md`, `learning.md`, `before-dispatch.md`, `status-file.md`, `hooks.md`, `modes.md`; the model table and run limits into `routing.md`, the brief order into `briefs.md`, the review steps into `verify.md`.
+- **Rules that save tokens:** small work (under about 15 minutes or 3 files or fewer) is done by the main session, because the measured runs in `delegation-cost.md` showed delegating small parts cost more; an independent review only for sensitive work (money, data integrity, auth and security, hooks, migrations, anything sent outside or irreversible), ordinary work gets one review round at most; simulations only when you ask; the run counter shows when a phase closes, not in every reply.
+- **`every-message.md`** opens with a 7-line summary (the three tiers, the status line, one goal at a time, the scope guard) that is enough for a question or a small change; the rest is read for a build or when a goal is open.
+- The every-message hook reminder was already cut from 367 to 198 characters (commit 36687a0).
+- These are instruction-size numbers, not a measured saving in dollars; a real run was not compared before and after.
+
 ### Changed
 
 - The default council size is now quick (no agents). Standard and full are offered in one line and need your yes.
