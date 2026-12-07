@@ -152,7 +152,7 @@ Cada página existe también en árabe, en `docs/ar/`. Los demás idiomas enlaza
 - Windows: la suite de pruebas completa se ejecutó en un runner de Windows de GitHub Actions el 2026-12-07 (Python 3.10, 3.12 y 3.14), y los hooks se probaron a mano en una sola máquina con Windows 11. No probados: una máquina Windows real en uso diario, una carpeta en OneDrive o un recurso de red compartido, un antivirus que bloquea archivos, y macOS. Las comprobaciones solo se ejecutan en Windows.
 - Las traducciones distintas del inglés y el árabe son traducciones automáticas que ninguna persona que hable el idioma ha revisado. El inglés es la referencia.
 
-352 pruebas automáticas se ejecutan en Windows en GitHub Actions, además de `ruff check` y `ruff format --check`. La lista completa está en [docs/limitations.md](docs/limitations.md).
+359 pruebas automáticas se ejecutan en Windows en GitHub Actions, además de `ruff check` y `ruff format --check`. La lista completa está en [docs/limitations.md](docs/limitations.md).
 
 ## Licencia
 

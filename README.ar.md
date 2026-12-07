@@ -172,7 +172,7 @@ Expand-Archive "$env:TEMP\elashry-pro-maestro-skill.zip" "$HOME\.claude\skills" 
 - ويندوز: مجموعة الاختبارات كاملة اشتغلت على runner ويندوز بتاع GitHub Actions في 2026-12-07 (Python 3.10 و3.12 و3.14)، والـ hooks اتجرّبت بإيد على جهاز Windows 11 واحد. ما اتجرّبش: جهاز ويندوز حقيقي في استخدام يومي، وفولدر على OneDrive أو مشاركة شبكة، ومضاد فيروسات بيمسك الملفات، وmacOS. الفحص بيشتغل على ويندوز بس.
 - الترجمات غير الإنجليزي والعربي (الفرنساوي والإسباني والصيني) ترجمة آلية ما راجعهاش حد بيتكلم اللغة. الإنجليزي هو المرجع.
 
-352 اختبار آلي بتشتغل على Windows في GitHub Actions، ومعاهم `ruff check` و`ruff format --check`. القايمة الكاملة في [docs/ar/limitations.md](docs/ar/limitations.md).
+359 اختبار آلي بتشتغل على Windows في GitHub Actions، ومعاهم `ruff check` و`ruff format --check`. القايمة الكاملة في [docs/ar/limitations.md](docs/ar/limitations.md).
 
 ## الترخيص
 

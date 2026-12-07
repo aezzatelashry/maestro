@@ -47,5 +47,5 @@ Since 3.10.1 every write to the ledger goes through one lock (`file_lock` in `sc
 - **What is locked:** `ledger.py add`, `ledger.py rate`, the `SubagentStop` hook, writes to `hooks.log`, and the `state.json` edits of `ledger.py goal`. The ledger and the log are locked through `ledger.jsonl.lock` and `hooks.log.lock`; `state.json` through `state.json.lock`.
 - **The `.lock` file stays on Windows.** The lock there is the system byte lock on that file, so the file is never deleted and its presence does not mean a lock is held. Windows releases the lock when the process ends. On other systems the lock file is removed after the write, and one older than 30 seconds is removed as left by a dead process.
 - **Timeout, 5 seconds:** `add` and the hook then write the row without the lock and log a warning (the row may interleave with another, but it is not lost); `rate` exits with 1 and writes nothing.
-- **Not locked:** `stop_nudge` and `ledger.py export-store` write `state.json` without it (see [Known limitations](limitations.md)).
+- **Also locked since 3.10.1:** `stop_nudge` and `ledger.py export-store`, for their `state.json` writes (see [Known limitations](limitations.md)).
 - A line that is cut off at the end of the ledger no longer spoils the next row: the append starts with a newline when the file does not end with one.

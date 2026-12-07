@@ -152,7 +152,7 @@ Maestro 需要 Claude Code。plugin 还需要 Python 3.10 或更新版本，仅�
 - Windows：完整的测试套件于 2026-12-07 在 GitHub Actions 的 Windows runner 上运行过（Python 3.10、3.12 和 3.14），hooks 在一台 Windows 11 机器上手动试过。未测试：日常使用的真实 Windows 机器、OneDrive 上的文件夹或网络共享、会锁定文件的杀毒软件，以及 macOS。检查只在 Windows 上运行。
 - 除英语和阿拉伯语以外的翻译都是机器翻译，没有任何会说该语言的人审阅过。英文版是参考。
 
-352 个自动化测试在 GitHub Actions 的 Windows 上运行，另外还有 `ruff check` 和 `ruff format --check`。完整列表见 [docs/limitations.md](docs/limitations.md)。
+359 个自动化测试在 GitHub Actions 的 Windows 上运行，另外还有 `ruff check` 和 `ruff format --check`。完整列表见 [docs/limitations.md](docs/limitations.md)。
 
 ## 许可证
 

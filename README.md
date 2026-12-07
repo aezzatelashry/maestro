@@ -148,7 +148,7 @@ Each page also exists in Arabic, under `docs/ar/`. The other languages link to t
 - Windows: the full test suite ran on a GitHub Actions Windows runner on 2026-12-07 (Python 3.10, 3.12 and 3.14), and the hooks were exercised by hand on one Windows 11 machine. Not tried: a real Windows machine in daily use, a folder on OneDrive or a network share, an antivirus that holds files, and macOS. The checks run on Windows only.
 - Translations other than English and Arabic are machine translations that nobody who speaks the language has reviewed. English is the reference.
 
-352 automated tests run on Windows in GitHub Actions, plus `ruff check` and `ruff format --check`. The full list is in [docs/limitations.md](docs/limitations.md).
+359 automated tests run on Windows in GitHub Actions, plus `ruff check` and `ruff format --check`. The full list is in [docs/limitations.md](docs/limitations.md).
 
 ## License
 
