@@ -57,9 +57,8 @@ def test_agents_line_names_all_four(tmp_path):
 def test_menu_sentence_uses_relative_path_when_file_exists(tmp_path):
     root, scripts, project = plugin_with_menu(tmp_path)
     ctx = context(scripts, project)
-    assert "show the menu from references/menu.md as pick-an-option choices" in ctx
-    skill = (root / "skills" / "maestro").resolve()
-    assert f"Maestro skill folder: {skill} (the references/ paths below are relative to it)." in ctx
+    assert "show the menu from REF/menu.md as pick-an-option choices" in ctx
+    assert f"ROOT = {root.resolve()}\nREF = ROOT/skills/maestro/references" in ctx
     assert "if it is a concrete task, do the task." in ctx
     assert "not a concrete task (a greeting, 'continue', something vague)" in ctx
 
@@ -89,7 +88,7 @@ def test_size_cap_with_menu_and_long_owner(tmp_path):
 
 def amplify_sentence():
     return (
-        "Before executing a request that builds something new, apply references/amplify.md; "
+        "Before executing a request that builds something new, apply REF/amplify.md; "
         "skip it for fixes and small edits, and when the user tells you to run it as asked («زي ما قلت», «بس نفّذ», «كما هو», `as is`)."
     )
 
@@ -153,7 +152,7 @@ def test_hook_skip_words_are_the_ones_in_the_reference_file():
 def every_message_sentence():
     return (
         "On every message, classify it, start the reply with the status line and stay inside the "
-        "current goal (one goal at a time, new builds are queued), as in references/every-message.md; skip it when the user says «من غير مايسترو»."
+        "current goal (one goal at a time, new builds are queued), as in REF/every-message.md; skip it when the user says «من غير مايسترو»."
     )
 
 
@@ -245,7 +244,7 @@ def test_short_path_keeps_everything_it_kept_before(tmp_path):
     assert all(f"lesson {i} " in ctx for i in range(2))
     assert ctx.count("R") >= 200
     for name in ("menu", "amplify", "every-message"):
-        assert f"references/{name}.md" in ctx
+        assert f"REF/{name}.md" in ctx
     assert "Bundled agents:" in ctx and "use the structured question tool" in ctx
     assert "SKILL.md" not in ctx
 
@@ -270,7 +269,7 @@ def test_ridiculous_path_still_gets_owner_and_pointer(monkeypatch, tmp_path):
 def test_plugin_root_is_written_at_most_twice(monkeypatch, tmp_path):
     root, ctx = inproc_context(monkeypatch, tmp_path, 250, unrated=False, owner_lines=3, lessons=2, rules=50)
     assert ctx.count(str(root)) == 2  # the skill-folder line and the ledger command
-    assert "Maestro skill folder: " in ctx
+    assert "ROOT = " in ctx
     assert str(root / "scripts" / "ledger.py") in ctx
     assert "rate --agent-id ID --outcome pass|rework|escalated|fail` once you have judged them" in ctx
 

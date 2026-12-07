@@ -6,8 +6,8 @@ For an idea that is not yet a task. Start a message with «فكرة:» or `idea:
 
 Three sizes:
 
-- **Quick:** Maestro alone, three seats in one reply, no agents.
-- **Standard** (default): three independent `expert` agents on Sonnet; the criticism and the merge are done by Maestro.
+- **Quick** (default): Maestro alone, three seats in one reply, no agents.
+- **Standard:** three independent `expert` agents on Sonnet; the criticism and the merge are done by Maestro.
 - **Full:** four `expert` agents on Sonnet, an independent contrarian on Opus, a prior-art step, and an acceptance reviewer after the build. It shows the agent count and waits for your approval before spending.
 
 The council sharpens the idea into five lines, seats specialists chosen for it, collects their proposals independently, criticises them, and returns **three alternatives** (safe, strong, unconventional) with one recommendation. The one you pick becomes an **execution prompt** with numbered acceptance criteria and the usual routing table, saved as a file. Then it **stops for your approval**. Alternatives you did not pick go to `~/.claude/maestro/ideas.md`, so a rejected idea is not offered again.

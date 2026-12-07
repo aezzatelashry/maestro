@@ -2,14 +2,14 @@
 
 ## 3.10.1 (2026-12-07)
 
-The ledger no longer loses rows when several processes write at once on Windows, the session-start text now stays inside its limit with long paths, and every pull request is checked on Windows. This is a documentation, test and fix release; no ledger row format changed.
+The ledger no longer loses rows when several processes write at once on Windows, the session-start text now stays inside its limit with long paths, and every pull request is checked on Windows. It also carries what was merged after 3.10.0: plain Egyptian Arabic writing with two email modes, a council that shows its work, a delivery section in the prompt template, and the first token measurements of delegation. No ledger row format changed.
 
 ### Fixed
 
 - **Lost ledger rows on Windows.** On `windows-latest` (GitHub Actions), `test_concurrent_adds_and_rates_lose_nothing` lost between 1 and 5 rows in every run, on Python 3.10, 3.12 and 3.14, in 4 runs in a row. Every ledger write now goes through one lock in `scripts/hooks/hooklib.py` (`file_lock`). On Windows it is the operating system byte lock (`msvcrt.locking`) on a `<name>.lock` file that stays in place; the system releases it when the process dies. Elsewhere it is a lock file created with `O_EXCL`, with a 5 second timeout, and a lock older than 30 seconds is removed.
 - **What the lock covers:** `ledger.py add`, `ledger.py rate`, the `SubagentStop` hook, writes to `hooks.log`, and the `state.json` edits made by `ledger.py goal`. After 5 seconds without the lock, `add` and the hook write the row without it and log a warning; `rate` exits with 1 and writes nothing.
 - **A cut-off last line** in the ledger no longer spoils the next row: the append starts with a newline when the file does not end with one.
-- **Session-start text over its limit with long paths.** The plugin path is written once and the references use relative paths, and the user's share of the text is reserved before the fixed part.
+- **Session-start text over its limit with long paths.** The plugin path is written once (`ROOT = ...`, then `REF = ROOT/skills/maestro/references`) and the sentences use `REF/...`, and the user's share of the text is reserved before the fixed part.
 - **Windows test failures found by the first run of the checks (2026-12-06, `57 failed`).** Four causes were in the tests (calling `npm` by name, `python3` instead of `py -3` in an expected text, and reading output with the system encoding in two places), one was in the code (the ledger, above), and a sixth appeared after 3.10.0 (the session-start text, above).
 
 ### Added
@@ -18,25 +18,38 @@ The ledger no longer loses rows when several processes write at once on Windows,
 - **A step that repeats the concurrency tests 20 times**, also after a failed test step.
 - **`scripts/tests/test_ledger_lock.py`**: the lock, the timeout, a stale lock, a Windows-style split append, and hook, `add` and `rate` writing in parallel.
 
+- **`references/writing.md`:** nine writing rules for plain, short Egyptian Arabic (the humanizer idea with Arabic signs), the «ايميل» mode (subject, greeting, request first, 2 to 4 sentences, a dated ask, at most 3 notes), and the «ايميل مراوغ» mode (a defensive email: facts with source and date, no admission, no denial of what is documented, no invented fact; an opponent check by a read-only reviewer). Emails go to the smallest model unless they are important.
+- **`scripts/writing_check.py`:** flags phrases that make Arabic read like a machine wrote it, plus a word limit that counts the email only. A warning, not a verdict.
+- **The council board** in `references/council.md`: header, seat table, contrarian, three alternatives, disagreement, one recommendation, what was not tried, and a file with the full reports.
+- **A delivery section** (`## التسليم`) in `references/templates/prompt.md`, and ordered phases with dependencies in the build section. The template has nine headings now.
+- **`references/delegation-cost.md`:** measured cost of delegating. Same task, same model, one run per cell: Sonnet 0.135 USD direct against 0.558 delegated; Opus 0.478 against 0.810; a larger six-module task on Sonnet 0.355 against 0.816. Tests passed in every run.
+
 ### Changed
 
 - **Session-start limit:** 4000 characters (was 3000), and the owner file's share 1400 (was 900).
 - The lock tests no longer assume that the lock file is deleted or aged.
 - The Windows entries in the README (five languages), `docs/limitations.md`, `docs/hooks.md` and `docs/ledger.md` (and their Arabic twins) describe what was run and what was not. The README test-count line now says the tests run on Windows in GitHub Actions.
 
+- The default council size is now quick (no agents). Standard and full are offered in one line and need your yes.
+- The banner at session start now explains in plain Egyptian Arabic how Maestro works.
+- Every expert brief asks for a plain Egyptian Arabic report with short sentences and a reason for each decision.
+
 ### Verification and known limitations
 
-- **Tests:** 344 automated tests, plus `ruff check` and `ruff format --check`.
+- **Tests:** 352 automated tests, plus `ruff check` and `ruff format --check`. The Windows figures below are from before the writing and council changes were merged in, when the suite had 344.
 - **On GitHub Actions, `windows-latest`, 2026-12-07, after the fix (commit `422fc8a`):** the full run gave `319 passed, 25 skipped` on Python 3.10, 3.12 and 3.14; the 20-times concurrency step passed 20 of 20 on all three; the browser job gave `344 passed` with nothing skipped, the first time the browser tests ran on Windows; lint passed. The same commit was run a second time and every job passed again.
 - **The checks turn red:** a temporary commit with `assert False` failed the test step in all four jobs, and was reverted.
 - **The 25 skipped tests** in the test jobs are skipped with `the node playwright module is not installed (npm root -g)`; the browser job runs them.
-- **Review of the lock:** an independent review of the first lock found a race when removing an old lock file, a return of the defect when a lock file outlived a dead process, warnings that were lost, and a cut-off line that spoiled the next one. All four were addressed, the first two by moving to the system lock on Windows. **The move to the system lock was not reviewed independently again;** it rests on the tests and on the Windows checks.
+- **Review of the lock:** an independent review of the first lock found a race when removing an old lock file, a return of the defect when a lock file outlived a dead process, warnings that were lost, and a cut-off line that spoiled the next one. All four were addressed, the first two by moving to the system lock on Windows. The move to the system lock was then reviewed independently by reading the code (nothing was run on Windows in that review): no defect was found in the Windows lock. It left these open: the write without the lock after a timeout can overwrite or tear another process's row on Windows, not only interleave with it; the duplicate `agent_id` check in the `SubagentStop` hook runs outside the lock, so a hook that fires twice at the same moment can write two rows; and `os.replace` onto `state.json` can fail on Windows while another process has the file open.
 - **Not tried:** a real Windows machine in daily use (what ran was a GitHub runner); a folder on OneDrive or a network share; an antivirus that holds files; macOS.
 - **Not Windows:** the stale lock file race remains on other systems (the effect there is smaller because appends are atomic).
 - **`state.json`:** `stop_nudge` (`scripts/hooks/stop_nudge.py`) and `ledger.py export-store` write `state.json` without taking the lock, as read in the code on 2026-12-07, so one of them writing at the same moment as `ledger.py goal` can still lose a change.
 - **Flaky on Linux:** `test_ui.py::test_concurrent_ratings_and_saves_lose_nothing` sometimes fails (the server accepts 5 waiting connections and the test opens 20). The checks do not run on Linux.
-- **Session-start text:** when space is very tight, the rules from `rules.md` are shortened before the list of executors.
+- **Session-start text:** when space is very tight, the rules from `rules.md` are shortened before the list of executors, and the writing line is the first of the fixed lines to go after the every-message line.
 - **Cloud sessions** do not record executor rows; the cause is not known.
+- **Delegation has not been shown to save tokens.** The three measurements above point the other way, and each is a single run. Work of hours or with many files read and analysed was not measured.
+- Dollar cost depends on the cache: the same run varied up to five times. Compare runs made close together.
+- The writing rules are instructions to the model, not enforcement. They were tried on ten emails with the smallest model; in two defensive emails it added facts nobody gave it, which a rule now forbids. Not tried on Windows. The Arabic legal phrasing is general and needs a lawyer's review.
 
 ## 3.10.0 (2026-12-06)
 

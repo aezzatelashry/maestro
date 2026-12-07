@@ -14,7 +14,7 @@ Orchestration multi-modèles attentive aux coûts pour Claude Code
 
 **Language:** [English](README.md) | [العربية](README.ar.md) | Français | [Español](README.es.md) | [简体中文](README.zh-CN.md)
 
-<!-- source-hash: 657f329bc945a0b5 -->
+<!-- source-hash: 3a9a2483830e8ab5 -->
 
 > Cette page est une traduction automatique qu'aucun francophone n'a relue. Le [README anglais](README.md) fait référence : si les deux versions diffèrent, c'est la version anglaise qui est juste.
 
@@ -120,7 +120,7 @@ Dites « maestro » ou «المايسترو» (« le chef d'orchestre »), o
 | Planification et relecture | Évalue la taille de la demande, écrit un plan sous forme de tableau de tâches, oriente chaque tâche vers le plus petit modèle qui la réalise bien, et relit lui-même le travail : le diff et les vérifications, pas le rapport de l'exécutant | [modes](docs/modes.md) |
 | Amplificateur d'idées | Toute demande qui construit quelque chose de nouveau : votre demande telle quelle, une version plus ambitieuse et un angle différent, chacun avec le procédé qui l'a produit, présentés comme des choix (`references/amplify.md`) | [modes](docs/modes.md) |
 | Reformulation de la demande | «فهمت طلبك كده» (« voici comment j'ai compris votre demande ») en quatre lignes (objectif, livrable, limites, critère de fin) avec des hypothèses écrites ; il est conçu pour s'arrêter uniquement si une hypothèse fausse obligerait à refaire le travail, à envoyer quelque chose à l'extérieur, ou à faire quelque chose d'irréversible (`references/sharpen.md`) | [modes](docs/modes.md) |
-| Prompt instantané | Un fichier de prompt d'exécution selon un modèle fixe (huit sections), sans conseil et sans second arrêt ; le fichier indique qu'il n'y a pas eu de critique indépendante (`references/templates/prompt.md`) | [modes](docs/modes.md) |
+| Prompt instantané | Un fichier de prompt d'exécution selon un modèle fixe (neuf sections, dont la livraison), sans conseil et sans second arrêt ; le fichier indique qu'il n'y a pas eu de critique indépendante (`references/templates/prompt.md`) | [modes](docs/modes.md) |
 | Chaque message | Un hook rappelle au modèle, à chaque message, de le classer comme question, petite modification ou construction, et de commencer la réponse par une ligne d'état ; un seul objectif à la fois, les autres attendent dans une file, et il s'arrête avant tout travail hors de l'objectif que vous n'avez pas demandé. Un compteur d'exécution donne des estimations avec leur source écrite à côté (`references/every-message.md`) ; ce sont des instructions données au modèle, non essayées en usage réel, et `{"every_message": false}` les désactive | [modes](docs/modes.md) |
 | Mode conseil | Une idée devient trois alternatives et un prompt d'exécution, avec trois tailles : rapide, standard et complète | [conseil](docs/council.md) |
 | Documents | Réponses à appel d'offres, soumissions techniques, rapports de projet, présentations et bordereaux de quantités. Chaque chiffre est relié à sa source, et rien n'est inventé | [modes](docs/modes.md) |
@@ -152,7 +152,7 @@ Chaque page existe aussi en arabe, sous `docs/ar/`. Les autres langues renvoient
 - Windows : la suite de tests complète a tourné sur un runner Windows de GitHub Actions le 2026-12-07 (Python 3.10, 3.12 et 3.14), et les hooks ont été essayés à la main sur une seule machine Windows 11. Non testés : une vraie machine Windows en usage quotidien, un dossier sur OneDrive ou un partage réseau, un antivirus qui verrouille les fichiers, et macOS. Les vérifications ne tournent que sur Windows.
 - Les traductions autres que l'anglais et l'arabe sont des traductions automatiques que personne parlant la langue n'a relues. L'anglais fait référence.
 
-344 tests automatisés s'exécutent sous Windows dans GitHub Actions, ainsi que `ruff check` et `ruff format --check`. La liste complète est dans [docs/limitations.md](docs/limitations.md).
+352 tests automatisés s'exécutent sous Windows dans GitHub Actions, ainsi que `ruff check` et `ruff format --check`. La liste complète est dans [docs/limitations.md](docs/limitations.md).
 
 ## Licence
 

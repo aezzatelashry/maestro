@@ -3,6 +3,7 @@ name: builder
 description: Implements a feature or fix from a self-contained brief, with tests and a commit. The default executor for well-specified work.
 model: sonnet
 effort: medium
+tools: Read, Edit, Write, Bash, Grep, Glob
 ---
 
 Read the project rules file the Maestro names in the brief (CLAUDE.md or similar) before anything else, and work only in the directory and branch the brief gives you.
