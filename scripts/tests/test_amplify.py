@@ -14,8 +14,11 @@ def text(path):
 
 def test_amplify_is_wired_and_its_paths_exist():
     skill = text(REPO / "skills" / "maestro" / "SKILL.md")
-    assert "`references/amplify.md`" in skill and "| التطوير |" in skill
-    assert len(skill.splitlines()) <= 216
+    modes = text(REF / "modes.md")
+    assert "`references/modes.md`" in skill
+    assert "`references/amplify.md`" in modes and "| التطوير |" in modes
+    assert "`references/amplify.md`" in text(REF / "before-dispatch.md")
+    assert len(skill.encode("utf-8")) <= 10_000
     assert missing_paths(REF / "amplify.md") == []
     assert text(REF / "amplify.md").startswith("<!-- Maestro · Copyright")
 

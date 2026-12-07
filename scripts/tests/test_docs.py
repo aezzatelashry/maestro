@@ -39,17 +39,33 @@ def test_docs_mention_the_ledger():
 
 
 def test_skill_is_short_and_documents_hooks():
-    text = (REPO / "skills" / "maestro" / "SKILL.md").read_text(encoding="utf-8")
-    assert len(text.splitlines()) <= 216
+    skill = REPO / "skills" / "maestro" / "SKILL.md"
+    assert len(skill.read_bytes()) <= 10_000
+    text = (skill.parent / "references" / "hooks.md").read_text(encoding="utf-8")
     for needle in ("ledger.jsonl", "owner.md", "ledger.py rate", "export-store", "## 9."):
         assert needle in text, needle
+    assert "references/hooks.md" in skill.read_text(encoding="utf-8")
+
+
+def test_skill_is_at_most_10000_bytes():
+    assert len((REPO / "skills" / "maestro" / "SKILL.md").read_bytes()) <= 10_000
+
+
+def test_every_pointer_in_skill_md_exists():
+    skill = (REPO / "skills" / "maestro" / "SKILL.md").read_text(encoding="utf-8")
+    pointers = set(re.findall(r"`(references/[\w./-]+\.md)`", skill))
+    assert len(pointers) >= 12
+    for pointer in pointers:
+        assert (REPO / "skills" / "maestro" / pointer).is_file(), pointer
 
 
 def test_council_mode_is_wired():
     ref = REPO / "skills" / "maestro" / "references"
     skill = (REPO / "skills" / "maestro" / "SKILL.md").read_text(encoding="utf-8")
+    modes = (ref / "modes.md").read_text(encoding="utf-8")
     council = (ref / "council.md").read_text(encoding="utf-8")
-    assert "`references/council.md`" in skill and "`references/council-roster.md`" in skill
+    assert "`references/modes.md`" in skill
+    assert "`references/council.md`" in modes and "`references/council-roster.md`" in modes
     assert "«فكرة:»" in skill.split("---")[1], "the trigger must be in the description"
     assert "council.md" in (ref / "menu.md").read_text(encoding="utf-8")
     for needle in ("elashry-maestro:expert", "council-roster.md", "templates/ideas.md", "ideas.md", "معايير القبول"):
