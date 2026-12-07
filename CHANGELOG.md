@@ -1,5 +1,70 @@
 # Changelog
 
+## 3.10.0 (2026-12-06)
+
+Maestro now reminds the model of its rules on every message you send: each message is classified, each reply starts with a status line, work stays inside one current goal, and execution carries a counter with the source of every estimate.
+
+### Added
+
+- **A fourth hook, `UserPromptSubmit`** (`scripts/hooks/user_prompt.py`, registered in `hooks/hooks.json` with a 5 second timeout). On every message it prints a fixed reminder of 60 words and, when the project has an open goal, one line with the goal, its phase and the queue length. It reads the text of the message only to look for the opt-out phrase and never writes it anywhere. It reports and never blocks: on any error it prints nothing and exits with 0.
+- **The rules file `skills/maestro/references/every-message.md`.** Sections: the ladder (question, small, build), the status line, the specialist lens (the existing council seats), the current goal and the queue, the context guard, the goal map, the counter, the opt-out, and the limits.
+- **`ledger.py goal`** (`set`, `phase`, `queue`, `done`, `switch`, `show`). Goals are kept per project in `state.json`, keyed by the full project path. `set` refuses a different goal while one is open, and every write takes a lock on `state.json`.
+- **`ledger.py estimate --model M --role R`**, which prints the average, minimum and maximum of `tokens` and `duration_ms` from the ledger. It gives no average below 5 valid runs and prints `not enough data` instead.
+- **Counter columns in the prompt template** (`references/templates/prompt.md`): status, token estimate and time estimate, with a total line. The eight section headings are unchanged.
+- **Opt-out:** `{"every_message": false}` in `config.json`, or the phrase «من غير مايسترو» (or `no maestro`) in a message for that message only.
+
+### Changed
+
+- `write_state` in `scripts/hooks/hooklib.py` writes through a temporary file with a unique name, so two processes no longer share one.
+- The first line of a session now points to the every-message rules.
+- `PRIVACY.md` describes the new hook (what it reads, that it saves nothing) and the goal and queue names now kept in `state.json`.
+- The README in five languages, `docs/modes.md`, `docs/hooks.md`, `docs/ledger.md` and `docs/limitations.md` (and their Arabic twins) describe the feature; the hook count is now four.
+- The control page screenshots were regenerated so that they show 3.10.0.
+
+### Verification and known limitations
+
+- **Tests:** 324 automated tests on Linux, plus `ruff check` and `ruff format --check`.
+- **Instructions, not enforcement:** the rules are instructions to the model. The hook reminds it and cannot block, so a reply can come back without the status line.
+- **Not tried in a real Claude Code session.** That the hook payload carries the message in `prompt` and that the hook's output reaches the model rest on the Claude Code documentation read on 2026-12-06. Not tried on Windows.
+- **Independent review of the hook and the two commands for privacy:** it found no leak of the message text and five defects. They were fixed and their cases run again.
+- **Independent review of the texts for contradictions:** 8 findings, all addressed.
+- **Simulation:** 4 messages were run through an executor with a fresh context, not a session with the plugin installed. Three matched what the rules expect. The fourth showed that a large one-off job was classified as small and did not go to the queue. The rule text was fixed, and that case was **not simulated again**.
+- **The counter** covers executors only; the main session's own tokens have no source and are not counted. The default estimates are a measurement of one session, not an average.
+- **No lock on two writers:** `stop_nudge` and `export-store` write `state.json` without the lock that `ledger.py goal` takes.
+- **Cost:** the hook adds about 60 words to every message. What that costs in tokens has not been measured.
+
+## 3.9.1 (2026-12-06)
+
+The repository page is rewritten as a short README in five languages, with the long sections moved to `docs/`, and a test now catches translations that fall behind the English page.
+
+### Added
+
+- **README in five languages** with a language switcher: English (`README.md`), Arabic (`README.ar.md`), French (`README.fr.md`), Spanish (`README.es.md`) and Simplified Chinese (`README.zh-CN.md`). The French, Spanish and Chinese pages carry a line saying they are machine translations and that the English page is the reference.
+- **Translation guard.** `scripts/readme_i18n.py check` compares a fingerprint of `README.md` with the one recorded in each translation and exits with 1 on a difference. The fingerprint ignores the language switcher, the latest-release line and the test-count line, which change with every release. `scripts/readme_i18n.py update` writes the current fingerprint into the four translations; it prints a warning first, and lists the sections that changed since the last commit when git is available, because running it without re-translating switches the guard off.
+- **`scripts/tests/test_readme_i18n.py`**: the fingerprint of each translation, identical command blocks in all five pages, the Mermaid diagram identical apart from its quoted labels, the same headings in the same order and at the same level, a switcher with all five languages and existing links, the machine-translation notice, existing paths in the READMEs and in `docs/`, and an English and Arabic twin for every file in `docs/`.
+- **`scripts/readme_assets.py`** generates the two control page screenshots (`assets/dashboard.png` and `assets/dashboard.ar.png`) from the sample data in `assets/sample/`, with a visible "Sample data" bar on the image.
+- **A diagram** in the README showing how a request moves through Maestro: a fix or small change goes straight to planning, a medium or large request goes through the amplifier and sharpener to a saved execution prompt, and the council writes the same prompt and then waits for your approval.
+- **A line in the Install section** saying that the hooks (which write the ledger) and the five bundled agents come only with the plugin, not with the standalone skill.
+
+### Changed
+
+- `README.md` is down from 546 lines to 158. The long sections moved to `docs/` (English) and `docs/ar/` (Arabic) without removing any text. Links that pointed to README section anchors no longer work; use the files in `docs/` instead.
+- `test_amplify.py` now reads the Arabic mode table from `README.ar.md`.
+- **Guard made stricter.** Only whole lines of the exact release-line, test-count and language-switcher form are left out of the fingerprint, so an extra sentence on those lines, or a limitation that mentions automated tests, now changes it. Text before the first `##` counts as a section named `(intro)`. `update` compares with the newest committed `README.md` whose fingerprint matches the recorded one, and says so when it cannot find one. New tests check that every relative link and image in the five READMEs and in `docs/` points to an existing file.
+- References such as "above" and "below" in `docs/` and `docs/ar/` that pointed to sections moved to other pages are now links.
+- **Preventive fix, not seen on GitHub:** in the Arabic README and `docs/ar/`, code blocks (including the install commands) now sit outside the right-to-left container, so commands display left to right. This was done to avoid commands rendering with punctuation in the wrong place; the actual rendering has not been checked.
+- The control page screenshots were regenerated so that they show 3.9.1.
+
+### Verification and known limitations
+
+- **Tests:** 277 automated tests on Linux, plus `ruff check` and `ruff format --check`.
+- **Translations:** the French, Spanish and Chinese pages are machine translations that nobody who speaks those languages has reviewed. The Arabic page has not had an independent review either.
+- **What the guard covers:** it detects a translation that is behind the English page, a different page structure, and a different command block. It does not check that a sentence means the same thing in each language.
+- **Not detected by the guard:** a change to a page in `docs/` that is not mirrored in its Arabic twin, and a change to the wording of one translation outside code blocks. `update` only prints a warning; it does not stop anyone from refreshing the fingerprint without translating.
+- **Screenshot:** the control page image uses sample data, not real usage, and says so on the image.
+- **GitHub rendering** (right-to-left text, the Mermaid diagram in dark mode, mobile width) has not been checked.
+- **Independent review:** one round, by a reviewer that saw only the change, the original request and the sources. It found no lost text, no changed command and no reversed meaning in the warnings and limitations of the three machine translations. Its findings (the diagram overstating the path, fingerprint exclusions that were too wide, the update command's section report, command blocks inside right-to-left blocks, stale cross-references) were fixed; the fixes were checked by tests and not sent back for a second round.
+
 ## 3.9.0 (2026-12-06)
 
 An idea, once chosen in the amplifier, now ends in a written execution prompt with a fixed template, without a council and without a second stop.

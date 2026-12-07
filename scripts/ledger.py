@@ -40,17 +40,22 @@ separately in cache_read_tokens.
   ledger.py rate (--agent-id ID | --last N) --outcome pass|rework|escalated|fail
   ledger.py unrated
   ledger.py export-store [--all]   JSON batches for the shared dashboard store
+  ledger.py goal set|phase|queue|done|switch|show   the current goal and its queue, kept in state.json
+  ledger.py estimate --model M --role R [--kind K] [--json]   average tokens and time from this ledger
 """
 
 import argparse
+import contextlib
 import datetime as dt
 import json
 import math
 import os
+import random
 import re
 import subprocess
 import sys
 import tempfile
+import time
 from collections import defaultdict
 from pathlib import Path
 
@@ -622,6 +627,261 @@ def cmd_export_store(a):
     return 0
 
 
+MIN_ESTIMATE = 5  # rows before an average is shown: 2 or 3 runs look precise and are not
+NAME_CAP = 80
+LOCK_TIMEOUT = 5  # seconds to wait for state.json.lock
+LOCK_STALE = 30  # a lock older than this was left by a dead process
+
+
+def utf8_output():
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
+
+
+def stat(values):
+    return {"avg": round(sum(values) / len(values)), "min": min(values), "max": max(values)}
+
+
+def positive_int(value):
+    return value if isinstance(value, int) and not isinstance(value, bool) and value > 0 else None
+
+
+def bare(value):
+    """The part after the last ':' (agent types arrive as 'plugin:name'), lower case."""
+    return str(value or "").lower().rsplit(":", 1)[-1]
+
+
+def cmd_estimate(a):
+    utf8_output()
+    rows = load(ledger_path(a.file), 0)[0]
+    model, role = hooklib.short_model(a.model), bare(a.role)
+    kind = bare(a.kind) if a.kind else None
+    hits = [
+        r
+        for r in rows
+        if hooklib.short_model(r.get("model")) == model
+        and bare(r.get("role")) == role
+        and (kind is None or bare(r.get("kind")) == kind)
+        and positive_int(r.get("tokens")) is not None
+    ]
+    n = len(hits)
+    out = {"n": n, "model": model, "role": role, "enough": n >= MIN_ESTIMATE}
+    if kind:
+        out["kind"] = kind
+    durations = [d for d in (positive_int(r.get("duration_ms")) for r in hits) if d is not None]
+    if n >= MIN_ESTIMATE:
+        out["tokens"] = stat([r["tokens"] for r in hits])
+        out["n_duration"] = len(durations)
+        out["duration_ms"] = stat(durations) if len(durations) >= MIN_ESTIMATE else None
+    if a.json:
+        print(json.dumps(out, ensure_ascii=False))
+        return 0
+    if n < MIN_ESTIMATE:
+        print(f"not enough data (n={n})")
+        return 0
+    label = f"{model}/{role}" + (f"/{kind}" if kind else "")
+    t = out["tokens"]
+    print(f"{label}: n={n} (from your ledger)")
+    print(f"  tokens: avg {t['avg']}, min {t['min']}, max {t['max']}")
+    d = out["duration_ms"]
+    if d:
+        print(f"  duration_ms: avg {d['avg']}, min {d['min']}, max {d['max']} (n_duration={out['n_duration']})")
+    else:
+        print(f"  duration_ms: not enough data (n_duration={out['n_duration']})")
+    return 0
+
+
+def goals_of(state, key):
+    all_goals = state.get("goals")
+    g = all_goals.get(key) if isinstance(all_goals, dict) else None
+    g = g if isinstance(g, dict) else {}  # the old shape (goals.current directly) has no project key: ignored
+
+    def named(items):
+        return [x for x in items if isinstance(x, dict) and x.get("name")] if isinstance(items, list) else []
+
+    cur = g.get("current")
+    return {
+        "current": cur if isinstance(cur, dict) and cur.get("name") else None,
+        "queue": named(g.get("queue")),
+        "paused": named(g.get("paused")),
+    }
+
+
+def save_goals(cdir, key, goals):
+    state = hooklib.read_state(cdir)  # every other key in state.json stays as it is
+    all_goals = state.get("goals")
+    state["goals"] = all_goals if isinstance(all_goals, dict) else {}
+    state["goals"][key] = goals
+    hooklib.write_state(cdir, state)
+
+
+@contextlib.contextmanager
+def state_lock(cdir):
+    """Exclusive lock for a read-modify-write of state.json: O_EXCL lock file, retried up to LOCK_TIMEOUT."""
+    cdir.mkdir(parents=True, exist_ok=True)
+    lock = cdir / "state.json.lock"
+    deadline = time.monotonic() + LOCK_TIMEOUT
+    while True:
+        try:
+            os.close(os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+            break
+        except (FileExistsError, PermissionError):
+            try:
+                if time.time() - lock.stat().st_mtime > LOCK_STALE:
+                    lock.unlink()
+                    continue
+            except OSError:
+                continue
+            if time.monotonic() >= deadline:
+                raise TimeoutError(f"could not lock {lock} within {LOCK_TIMEOUT}s")
+            time.sleep(0.01 + random.random() * 0.03)
+    try:
+        yield
+    finally:
+        try:
+            lock.unlink()
+        except OSError:
+            pass
+
+
+def clean_name(name):
+    return " ".join(str(name).split())[:NAME_CAP]
+
+
+def goal_entry(name, phases=None, phase=None, prompt=None):
+    entry = {"name": clean_name(name)}
+    if phases is not None:
+        entry["phases"] = phases
+    if phase is not None:
+        entry["phase"] = phase
+    if prompt:
+        entry["prompt"] = prompt
+    return entry
+
+
+def goal_text(g):
+    text = g["name"]
+    if positive_int(g.get("phases")):
+        text += f" (phase {g.get('phase', 1)} of {g['phases']})"
+    if g.get("paused"):
+        text += f" [paused at phase {g.get('phase', 1)}]"
+    return text
+
+
+def bad_numbers(a):
+    return any(isinstance(getattr(a, k, None), int) and getattr(a, k) < 1 for k in ("phases", "phase"))
+
+
+def goal_project(a):
+    return hooklib.project_key(a.project or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
+
+
+def cmd_goal(a):
+    utf8_output()
+    if bad_numbers(a):
+        print("phase numbers must be 1 or more", file=sys.stderr)
+        return 1
+    if getattr(a, "name", None) is not None and not clean_name(a.name):
+        print("the goal name is empty", file=sys.stderr)
+        return 1
+    cdir, key = data_dir(), goal_project(a)
+    if a.goal_cmd == "show":
+        return goal_act(a, cdir, key)
+    try:
+        with state_lock(cdir):
+            return goal_act(a, cdir, key)
+    except TimeoutError as e:
+        print(f"{e}; nothing was written", file=sys.stderr)
+        return 1
+
+
+def goal_act(a, cdir, key):
+    goals = goals_of(hooklib.read_state(cdir), key)
+    cur, act = goals["current"], a.goal_cmd
+    if act == "show":
+        if a.json:
+            print(json.dumps(goals, ensure_ascii=False))
+            return 0
+        print(f"current: {goal_text(cur)}" if cur else "current: none")
+        for k in ("queue", "paused"):
+            print(f"{k}: {len(goals[k])}")
+            for i, g in enumerate(goals[k], 1):
+                print(f"  {i}. {goal_text(g)}")
+        return 0
+    if act == "set":
+        name = clean_name(a.name)
+        if cur and cur["name"] != name:
+            print(
+                f"a goal is already open: {cur['name']}. Use `goal queue` to line the new one up, "
+                "or `goal switch` if the owner asked to change.",
+                file=sys.stderr,
+            )
+            return 1
+        resumed = next((g for g in goals["paused"] if g["name"] == name), None)
+        if resumed:
+            goals["paused"].remove(resumed)
+        queued = next((g for g in goals["queue"] if g["name"] == name), None)
+        if queued:  # starting a queued goal takes it off the queue
+            goals["queue"].remove(queued)
+        base = cur or resumed or queued or {}
+        entry = goal_entry(name, a.phases, a.phase, a.prompt)
+        new = {**{k: v for k, v in base.items() if k != "paused"}, **entry}
+        new.setdefault("phase", 1)
+        if new["phase"] > new["phases"]:
+            print(f"phase {new['phase']} is past the {new['phases']} phases of this goal", file=sys.stderr)
+            return 1
+        goals["current"] = new
+        save_goals(cdir, key, goals)
+        print(f"goal: {goal_text(new)}")
+        return 0
+    if act == "queue":
+        name = clean_name(a.name)
+        if any(g["name"] == name for g in [*([cur] if cur else []), *goals["queue"], *goals["paused"]]):
+            print(f"already there: {name}")
+            return 0
+        goals["queue"].append(goal_entry(name, a.phases, prompt=a.prompt))
+        save_goals(cdir, key, goals)
+        print(f"queued: {name} (queue: {len(goals['queue'])})")
+        return 0
+    if not cur:
+        print("no current goal", file=sys.stderr)
+        return 1
+    if act == "phase":
+        total = positive_int(cur.get("phases"))
+        if total and a.phase > total:
+            print(f"phase {a.phase} is past the {total} phases of this goal", file=sys.stderr)
+            return 1
+        cur["phase"] = a.phase
+        cur.pop("paused", None)
+        goals["current"] = cur
+        save_goals(cdir, key, goals)
+        print(f"goal: {goal_text(cur)}")
+        return 0
+    if act == "done":
+        goals["current"] = None
+        save_goals(cdir, key, goals)
+        print(f"done: {cur['name']}")
+        if goals["queue"]:  # named, not started: the owner decides when it begins
+            print(f"next in queue: {goals['queue'][0]['name']}")
+        return 0
+    # switch: park the current goal where it stands and make the head of the queue current
+    nxt = goals["queue"].pop(0) if goals["queue"] else None
+    cur.setdefault("phase", 1)
+    if nxt:
+        goals["paused"].append(cur)
+        goals["current"] = {**nxt, "phase": nxt.get("phase", 1)}
+    else:
+        goals["current"] = {**cur, "paused": True}
+    save_goals(cdir, key, goals)
+    print(f"paused: {cur['name']} at phase {cur['phase']}")
+    if nxt:
+        print(f"current: {nxt['name']}")
+    return 0
+
+
 def main():
     p = argparse.ArgumentParser(description="Maestro dispatch ledger")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -674,6 +934,35 @@ def main():
     ex.add_argument("--all", action="store_true", help="ignore the sync marker")
     ex.add_argument("--file")
     ex.set_defaults(func=cmd_export_store)
+
+    est = sub.add_parser("estimate", help="average tokens and time for a model and role")
+    est.add_argument("--model", required=True)
+    est.add_argument("--role", required=True)
+    est.add_argument("--kind")
+    est.add_argument("--json", action="store_true")
+    est.add_argument("--file")
+    est.set_defaults(func=cmd_estimate)
+
+    goal = sub.add_parser("goal", help="the current goal and the queue (state.json)")
+    gsub = goal.add_subparsers(dest="goal_cmd", required=True)
+    proj = argparse.ArgumentParser(add_help=False)
+    proj.add_argument("--project", metavar="PATH", help="the project folder (default: CLAUDE_PROJECT_DIR or cwd)")
+    gset = gsub.add_parser("set", parents=[proj], help="start the current goal")
+    gset.add_argument("--name", required=True)
+    gset.add_argument("--phases", type=int, required=True)
+    gset.add_argument("--phase", type=int)
+    gset.add_argument("--prompt", metavar="PATH")
+    gph = gsub.add_parser("phase", parents=[proj], help="update the phase of the current goal")
+    gph.add_argument("phase", type=int)
+    gq = gsub.add_parser("queue", parents=[proj], help="line a goal up behind the current one")
+    gq.add_argument("--name", required=True)
+    gq.add_argument("--phases", type=int)
+    gq.add_argument("--prompt", metavar="PATH")
+    gsub.add_parser("done", parents=[proj], help="close the current goal and name the next one")
+    gsub.add_parser("switch", parents=[proj], help="pause the current goal; the head of the queue becomes current")
+    gshow = gsub.add_parser("show", parents=[proj], help="current goal, queue and paused goals")
+    gshow.add_argument("--json", action="store_true")
+    goal.set_defaults(func=cmd_goal)
 
     a = p.parse_args()
     return a.func(a)

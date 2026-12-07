@@ -208,9 +208,14 @@ def read_state(cdir):
         return {}
 
 
+def project_key(project):
+    """The key a project's goals are stored under: its absolute, resolved folder path."""
+    return str(Path(project).expanduser().resolve())
+
+
 def write_state(cdir, state):
     cdir.mkdir(parents=True, exist_ok=True)
-    tmp = cdir / "state.json.tmp"
+    tmp = cdir / f"state.json.{os.getpid()}.{os.urandom(4).hex()}.tmp"
     tmp.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
     os.replace(tmp, cdir / "state.json")
 

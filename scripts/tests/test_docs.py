@@ -9,12 +9,12 @@ from helpers import REPO, SCRIPTS
 def test_hooks_json_shape():
     data = json.loads((REPO / "hooks" / "hooks.json").read_text(encoding="utf-8"))
     assert list(data) == ["hooks"]
-    assert set(data["hooks"]) == {"SessionStart", "SubagentStop", "Stop"}
+    assert set(data["hooks"]) == {"SessionStart", "SubagentStop", "Stop", "UserPromptSubmit"}
     for event, entries in data["hooks"].items():
         assert len(entries) == 1, event
         for entry in entries:
             for h in entry["hooks"]:
-                assert h["type"] == "command" and h["timeout"] == 10
+                assert h["type"] == "command" and h["timeout"] == (5 if event == "UserPromptSubmit" else 10)
                 cmd = h["command"]
                 assert "${CLAUDE_PLUGIN_ROOT}/scripts/hooks/" in cmd
                 names = re.findall(r"/scripts/hooks/(\w+\.py)", cmd)
