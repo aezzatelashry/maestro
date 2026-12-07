@@ -14,7 +14,7 @@
 
 **Language:** [English](README.md) | [العربية](README.ar.md) | [Français](README.fr.md) | [Español](README.es.md) | 简体中文
 
-<!-- source-hash: 1768d31d9e9eac00 -->
+<!-- source-hash: b3c6965f5b7fc49f -->
 
 > 本页是机器翻译，没有任何会说中文的人审阅过。英文版 [README.md](README.md) 是准确的参考；如果两者有出入，以英文版为准。
 
@@ -120,7 +120,7 @@ Maestro 需要 Claude Code。plugin 还需要 Python 3.10 或更新版本，仅�
 | 规划与审查 | 评估请求规模，把计划写成任务表，把每个任务分配给能做好它的最小模型，并亲自审查工作：看 diff 和检查结果，而不是 executor 的报告 | [modes](docs/modes.md) |
 | 想法放大器 | 任何构建新东西的请求：按你原样的请求、一个更大的版本和一个不同的角度，各自附上产生它的思路，以选项形式给出（`references/amplify.md`） | [modes](docs/modes.md) |
 | 请求澄清器 | «فهمت طلبك كده»（“我是这样理解你的请求的”）：四行（目标、产出、限制、完成的标准）加上写明的假设；它被设计成只在错误假设会导致返工、向外发送内容或不可逆操作时才停下（`references/sharpen.md`） | [modes](docs/modes.md) |
-| 即时提示词 | 按固定模板（八个部分）生成的执行提示词文件，不经过议会，也没有第二次停顿；文件中会注明没有独立的批评意见（`references/templates/prompt.md`） | [modes](docs/modes.md) |
+| 即时提示词 | 按固定模板（九个部分，包括交付）生成的执行提示词文件，不经过议会，也没有第二次停顿；文件中会注明没有独立的批评意见（`references/templates/prompt.md`） | [modes](docs/modes.md) |
 | 每条消息 | 每条消息都会有一个 hook 提醒模型：把消息归为问题、小改动或构建，并以一行状态开头来回复；一次只做一个目标，其余的在队列里等待，在做目标之外且你没有要求的工作之前会先停下来。执行计数器给出估算，并在每个数字旁写明来源（`references/every-message.md`）；这些是给模型的指令，没有在真实使用中试过，`{"every_message": false}` 可将其关闭 | [modes](docs/modes.md) |
 | 议会模式 | 把一个想法变成三个备选方案和一个执行提示词，分三种规模：快速、标准和完整 | [council](docs/council.md) |
 | 文档 | 投标文件、提交材料、项目报告、演示文稿和 BOQ。每个数字都追溯到来源，不编造任何内容 | [modes](docs/modes.md) |

@@ -1,5 +1,31 @@
 # Changelog
 
+## Unreleased
+
+Plain Egyptian Arabic writing with two email modes, a council that shows its work, a delivery section in the prompt template, and the first token measurements of delegation.
+
+### Added
+
+- **`references/writing.md`:** nine writing rules for plain, short Egyptian Arabic (the humanizer idea with Arabic signs), the «ايميل» mode (subject, greeting, request first, 2 to 4 sentences, a dated ask, at most 3 notes), and the «ايميل مراوغ» mode (a defensive email: facts with source and date, no admission, no denial of what is documented, no invented fact; an opponent check by a read-only reviewer). Emails go to the smallest model unless they are important.
+- **`scripts/writing_check.py`:** flags phrases that make Arabic read like a machine wrote it, plus a word limit that counts the email only. A warning, not a verdict.
+- **The council board** in `references/council.md`: header, seat table, contrarian, three alternatives, disagreement, one recommendation, what was not tried, and a file with the full reports.
+- **A delivery section** (`## التسليم`) in `references/templates/prompt.md`, and ordered phases with dependencies in the build section. The template has nine headings now.
+- **`references/delegation-cost.md`:** measured cost of delegating. Same task, same model, one run per cell: Sonnet 0.135 USD direct against 0.558 delegated; Opus 0.478 against 0.810; a larger six-module task on Sonnet 0.355 against 0.816. Tests passed in every run.
+
+### Changed
+
+- The default council size is now quick (no agents). Standard and full are offered in one line and need your yes.
+- The session start context is about 17% shorter: the plugin folder is named once and the rest use `ROOT/...`. The banner now explains in plain Egyptian Arabic how Maestro works.
+- Every expert brief asks for a plain Egyptian Arabic report with short sentences and a reason for each decision.
+
+### Verification and known limitations
+
+- **Tests:** 332 automated tests on Linux, plus `ruff check` and `ruff format --check`.
+- **Delegation has not been shown to save tokens.** The three measurements above point the other way, and each is a single run. Work of hours or with many files read and analysed was not measured.
+- Dollar cost depends on the cache: the same run varied up to five times. Compare runs made close together.
+- The writing rules are instructions to the model, not enforcement. They were tried on ten emails with the smallest model; in two defensive emails it added facts nobody gave it, which a rule now forbids. Not tried on Windows. The Arabic legal phrasing is general and needs a lawyer's review.
+- The README still counts the test total as in 3.10.0 until the next release.
+
 ## 3.10.0 (2026-12-06)
 
 Maestro now reminds the model of its rules on every message you send: each message is classified, each reply starts with a status line, work stays inside one current goal, and execution carries a counter with the source of every estimate.

@@ -7,7 +7,7 @@ MODELS = {"haiku", "sonnet", "opus"}
 EFFORTS = {"low", "medium", "high", "xhigh", "max"}
 EXPECTED = {
     "runner": ("haiku", "low", "Bash, Read, Grep, Glob"),
-    "builder": ("sonnet", "medium", None),
+    "builder": ("sonnet", "medium", "Read, Edit, Write, Bash, Grep, Glob"),
     "reviewer": ("sonnet", "medium", "Read, Grep, Glob, Bash"),
     "deep-reviewer": ("opus", "high", "Read, Grep, Glob, Bash"),
     "expert": ("sonnet", "medium", "Read, Grep, Glob, Bash, WebSearch, WebFetch"),
