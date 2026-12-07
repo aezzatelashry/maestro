@@ -37,7 +37,7 @@ def ledger(*args):
 def test_file_shape_paths_and_banned_words():
     t = text()
     assert t.startswith("<!-- Maestro · Copyright")
-    assert 90 <= len(t.splitlines()) <= 135
+    assert 90 <= len(t.splitlines()) <= 145  # +9 lines for the top summary
     assert missing_paths(FILE) == []
     for word in ("جديد", "عبقري", "أعلى معايير"):
         assert word not in t, word
@@ -274,3 +274,18 @@ def test_skill_and_council_point_at_the_file_without_growing():
     assert len(skill.encode("utf-8")) <= 10_000
     assert "`references/every-message.md`" in text(REF / "council.md")
     assert missing_paths(REF.parent / "SKILL.md") == [] and missing_paths(REF / "council.md") == []
+
+
+def test_summary_at_the_top_is_short_and_covers_the_basics():
+    t = text(REF / "every-message.md")
+    top = t.split("## 1.")[0]
+    summary = top.split("## ملخص")[1]
+    assert len([ln for ln in ("## ملخص" + summary).splitlines() if ln.strip()]) <= 12
+    for needle in (
+        "3 درجات",
+        "سطر الحالة",
+        "هدف واحد في المرة",
+        "حارس السياق",
+        "اقرا باقي الملف لبناء أو لما يكون فيه هدف مفتوح بس",
+    ):
+        assert needle in summary, needle
