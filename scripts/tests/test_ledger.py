@@ -1,9 +1,10 @@
 import json
+import os
 import subprocess
 import sys
 
 import hooklib
-from helpers import LEDGER, env_for, run
+from helpers import LEDGER, env_for, hold_lock, run
 
 
 def add(ledger_file, tokens=100, outcome="pass"):
@@ -652,11 +653,12 @@ def test_twenty_parallel_queues_lose_nothing(tmp_path):
     assert [p.returncode for p in procs] == [0] * 20, outs
     names = {g["name"] for g in state_of(tmp_path)["goals"]["queue"]}
     assert names == {f"g{i}" for i in range(20)}
-    assert not list((tmp_path / "mh").glob("*.tmp")) and not (tmp_path / "mh" / "state.json.lock").exists()
+    assert not list((tmp_path / "mh").glob("*.tmp"))
+    # a Windows lock file stays after the unlock (the lock is a byte lock); elsewhere it is removed
+    assert (tmp_path / "mh" / "state.json.lock").exists() == (os.name == "nt")
 
 
-def test_lock_times_out_without_writing_and_stale_lock_is_cleared(tmp_path):
-    import os
+def test_lock_times_out_without_writing_and_an_old_lock_file_does_not_block(tmp_path):
     import time
 
     mh = tmp_path / "mh"
@@ -665,10 +667,12 @@ def test_lock_times_out_without_writing_and_stale_lock_is_cleared(tmp_path):
     lock.write_text("", encoding="utf-8")
     old = time.time() - 60
     os.utime(lock, (old, old))
-    assert goal(tmp_path, "queue", "--name", "x").returncode == 0  # stale: removed, then proceeds
-    assert not lock.exists()
-    lock.write_text("", encoding="utf-8")  # fresh lock held by someone else
-    r = goal(tmp_path, "queue", "--name", "y")
+    t0 = time.time()
+    assert goal(tmp_path, "queue", "--name", "x").returncode == 0  # nobody holds it: proceeds without waiting
+    assert time.time() - t0 < 4
+    assert lock.exists() == (os.name == "nt")  # elsewhere the stale file is removed; on Windows it stays
+    with hold_lock(lock, tmp_path / "h"):  # held by a real process
+        r = goal(tmp_path, "queue", "--name", "y", extra={"MAESTRO_TEST_LOCK_TIMEOUT": "0.3"})
     assert r.returncode == 1 and "nothing was written" in r.stderr
     assert [g["name"] for g in state_of(tmp_path)["goals"]["queue"]] == ["x"]
 

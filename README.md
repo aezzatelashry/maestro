@@ -18,7 +18,7 @@ Cost-aware multi-model orchestration for Claude Code
 
 Most implementation work does not need the most expensive model. Review and judgment do. Maestro keeps the two apart.
 
-Latest release: **3.10.0** (2026-12-06). What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
+Latest release: **3.10.1** (2026-12-07). What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
 
 ## How it works
 
@@ -145,10 +145,10 @@ Each page also exists in Arabic, under `docs/ar/`. The other languages link to t
 
 - Several modes are instructions to the model, not enforced code. The idea amplifier, request sharpener, instant prompt and every-message update have not been tried on real use, and the menu, plan only, watch, dashboard, audit, owner profile and evolve modes have not been run end to end.
 - Hooks record and inform; they cannot make the model use a tool or follow a rule.
-- Windows was exercised on one Windows 11 machine only.
+- Windows: the full test suite ran on a GitHub Actions Windows runner on 2026-12-07 (Python 3.10, 3.12 and 3.14), and the hooks were exercised by hand on one Windows 11 machine. Not tried: a real Windows machine in daily use, a folder on OneDrive or a network share, an antivirus that holds files, and macOS. The checks run on Windows only.
 - Translations other than English and Arabic are machine translations that nobody who speaks the language has reviewed. English is the reference.
 
-324 automated tests run on Linux, plus `ruff check` and `ruff format --check`. The full list is in [docs/limitations.md](docs/limitations.md).
+359 automated tests run on Windows in GitHub Actions, plus `ruff check` and `ruff format --check`. The full list is in [docs/limitations.md](docs/limitations.md).
 
 ## License
 

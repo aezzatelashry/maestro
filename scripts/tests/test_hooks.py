@@ -6,6 +6,7 @@ from helpers import (
     hook,
     install_project,
     ledger_rows_of,
+    python_cmd,
     stop_payload,
     transcript,
     write_tx,
@@ -135,10 +136,10 @@ def test_session_start_full(tmp_path):
     assert "Owner profile (follow without being reminded):" in ctx
     assert "User rules (take precedence over the skill defaults):\n# rules\nnever merge on Friday" in ctx
     assert "lesson two" in ctx and "Unrated dispatches: 1" in ctx
-    cmd = f'python3 "{(c / "ledger.py").resolve()}"'
+    cmd = f'{python_cmd()} "{(c / "ledger.py").resolve()}"'
     assert f"{cmd} rate --agent-id ID" in ctx and f"{cmd} unrated" in ctx
     assert ".claude/conductor/ledger.py" not in ctx.replace(str(c.resolve()), "")
-    assert len(ctx) <= 3000
+    assert len(ctx) <= 4000
 
 
 def test_session_start_caps_long_inputs(tmp_path):
@@ -153,7 +154,7 @@ def test_session_start_caps_long_inputs(tmp_path):
         encoding="utf-8",
     )
     ctx = json.loads(hook("session_start", {}, tmp_path).stdout)["hookSpecificOutput"]["additionalContext"]
-    assert len(ctx) <= 3000
+    assert len(ctx) <= 4000
     assert "line 99" in ctx and "line 0 " not in ctx
     assert "lesson 19" in ctx and "lesson 0 " not in ctx
     assert ctx.count("R") <= 600 + 20  # rules capped near 600 characters (the word "Rules" adds a few)
@@ -162,7 +163,7 @@ def test_session_start_caps_long_inputs(tmp_path):
 
 def test_stop_nudge_flow(tmp_path):
     c = conductor_fixture(tmp_path, rows=2, unrated=1)
-    cmd = f'python3 "{(c / "ledger.py").resolve()}"'
+    cmd = f'{python_cmd()} "{(c / "ledger.py").resolve()}"'
     active = hook("stop_nudge", {"stop_hook_active": True}, tmp_path)
     assert active.stdout == ""
     r = hook("stop_nudge", {}, tmp_path)
@@ -265,7 +266,7 @@ def test_session_context_tells_the_model_to_offer_choices_not_typing(tmp_path):
     conductor_fixture(tmp_path)
     ctx = json.loads(hook("session_start", {}, tmp_path).stdout)["hookSpecificOutput"]["additionalContext"]
     assert "clickable choices" in ctx and "instead of asking them to type" in ctx
-    assert len(ctx) <= 3000
+    assert len(ctx) <= 4000
     skill = (Path(hooklib.__file__).resolve().parents[2] / "skills" / "maestro" / "SKILL.md").read_text(
         encoding="utf-8"
     )

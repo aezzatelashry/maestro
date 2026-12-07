@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 import ui
+from helpers import npm_root_global
 
 REAL_HOME = os.environ.get("HOME", "")  # the fixture points HOME at a fake folder; the browser needs the real one
 PAGE = (ui.SCRIPTS / "ui" / "index.html").read_text(encoding="utf-8")
@@ -122,14 +123,20 @@ def test_page_renders_three_cards_without_console_errors(server_url, tmp_path):
     node = shutil.which("node")
     if not node:
         pytest.skip("node is not installed")
-    root = subprocess.run(["npm", "root", "-g"], capture_output=True, text=True, check=False).stdout.strip()
+    root = npm_root_global()
     if not root or not (Path(root) / "playwright").exists():
         pytest.skip("the node playwright module is not installed (npm root -g)")
     script = tmp_path / "check.js"
     script.write_text(NODE_SCRIPT, encoding="utf-8")
     env = {**os.environ, "NODE_PATH": root, "HOME": REAL_HOME}
     p = subprocess.run(
-        [node, str(script), server_url], capture_output=True, text=True, timeout=90, env=env, check=False
+        [node, str(script), server_url],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=90,
+        env=env,
+        check=False,
     )
     if p.returncode != 0 and "Executable doesn't exist" in p.stderr:
         pytest.skip("playwright has no browser installed")
