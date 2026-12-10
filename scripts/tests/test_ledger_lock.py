@@ -60,7 +60,7 @@ def test_split_append_loses_rows_without_the_lock(tmp_path):
     assert len(f.read_bytes().splitlines()) < 40
 
 
-def test_add_writes_the_row_and_warns_when_the_lock_is_held(tmp_path):
+def test_add_spills_the_row_and_warns_when_the_lock_is_held(tmp_path):
     f = tmp_path / "ledger.jsonl"
     lock = tmp_path / "ledger.jsonl.lock"
     with hold_lock(lock, tmp_path / "_home"):  # held by a real process
@@ -68,9 +68,10 @@ def test_add_writes_the_row_and_warns_when_the_lock_is_held(tmp_path):
         r = sh(add_cmd(f, 1), tmp_path, {"MAESTRO_TEST_LOCK_TIMEOUT": "0.3"})
     assert r.returncode == 0, r.stderr
     assert time.time() - t0 < 5
-    assert tasks_in(f) == ["add-1"]
+    assert not f.exists()  # the ledger is not touched without the lock; the row waits in a spill file
+    assert len(list(tmp_path.glob("ledger.jsonl.spill.*"))) == 1
     warning = [x for x in r.stderr.splitlines() if x.strip()]
-    assert len(warning) == 1 and warning[0].startswith("warning:") and "without the lock" in warning[0]
+    assert len(warning) == 1 and warning[0].startswith("warning:") and "spill" in warning[0]
 
 
 def test_rate_exits_1_and_writes_nothing_when_the_lock_is_held(tmp_path):
@@ -175,16 +176,17 @@ def test_hook_add_and_rate_together_lose_nothing(tmp_path):
     assert merged == {f"pre-{i}": "pass" for i in range(10)}
 
 
-def test_hook_writes_the_row_and_logs_a_warning_when_the_lock_is_held(tmp_path):
+def test_hook_spills_the_row_and_logs_a_warning_when_the_lock_is_held(tmp_path):
     install_project(tmp_path)
     cdir = tmp_path / ".claude" / "conductor"
     tx = write_tx(tmp_path / "t.jsonl", transcript())
     with hold_lock(cdir / "ledger.jsonl.lock", tmp_path / "_home"):
         r = hook("subagent_stop", stop_payload(tx), tmp_path, env_extra={"MAESTRO_TEST_LOCK_TIMEOUT": "0.3"})
     assert r.returncode == 0
-    assert agent_ids_in(cdir / "ledger.jsonl") == ["a1"]
+    assert not (cdir / "ledger.jsonl").exists()
+    assert len(list(cdir.glob("ledger.jsonl.spill.*"))) == 1
     log = (cdir / "hooks.log").read_text(encoding="utf-8")
-    assert "could not lock" in log and "without the lock" in log
+    assert "could not lock" in log and "spill" in log
 
 
 # the lock itself: same checks on every system, the mechanism differs (Windows byte lock, or lock file elsewhere)

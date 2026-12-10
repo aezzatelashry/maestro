@@ -145,13 +145,7 @@ def cmd_add(a):
         if v is not None:
             row[name] = v
     line = (json.dumps(row, ensure_ascii=False) + "\n").encode("utf-8")
-    try:
-        with hooklib.file_lock(hooklib.lock_path(path)):
-            hooklib.append_line(path, line)
-    except TimeoutError as e:
-        # add runs from a hook, which must not hang or fail: a row that may interleave beats a row that is lost
-        print(f"warning: {e}; writing the row without the lock", file=sys.stderr)
-        hooklib.append_line(path, line)
+    hooklib.locked_append(path, line, warn=lambda m: print(f"warning: {m}", file=sys.stderr))
     print(f"logged: {row['model']}/{row['role']} {row['outcome']} {row['tokens']} tok -> {path}")
 
 
@@ -512,12 +506,13 @@ def cmd_rate(a):
     try:
         with hooklib.file_lock(hooklib.lock_path(path)):
             return rate_locked(a, path)
-    except TimeoutError as e:
+    except hooklib.LockTimeout as e:
         print(f"{e}; nothing was written", file=sys.stderr)
         return 1
 
 
 def rate_locked(a, path):
+    hooklib.drain_spills(path)
     data = path.read_bytes()
     entries, _, _ = hooklib.merge_ledger(hooklib.split_lines(data))
     if a.agent_id:
@@ -600,7 +595,7 @@ def set_synced(state_path, cdir, count):
     try:
         with state_lock(cdir):
             write()
-    except TimeoutError as e:
+    except hooklib.LockTimeout as e:
         print(f"warning: {e}; wrote state.json without the lock", file=sys.stderr)
         write()
 
@@ -786,7 +781,7 @@ def cmd_goal(a):
     try:
         with state_lock(cdir):
             return goal_act(a, cdir, key)
-    except TimeoutError as e:
+    except hooklib.LockTimeout as e:
         print(f"{e}; nothing was written", file=sys.stderr)
         return 1
 

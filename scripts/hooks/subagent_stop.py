@@ -55,13 +55,7 @@ def main(payload, cdir):
     cdir.mkdir(parents=True, exist_ok=True)
     path = cdir / "ledger.jsonl"
     line = (json.dumps(row, ensure_ascii=False) + "\n").encode("utf-8")
-    try:
-        with h.file_lock(h.lock_path(path)):
-            h.append_line(path, line)
-    except TimeoutError as e:
-        # a hook must not hang or fail: a row that may interleave beats a row that is lost
-        h.log_error(cdir, f"{e}; wrote the ledger row without the lock")
-        h.append_line(path, line)
+    h.locked_append(path, line, agent_id, warn=lambda m: h.log_error(cdir, m))
     new_s = h.ltr(f"{new:,}")
     read_s = h.ltr(f"{u['cache_read_tokens']:,}")
     h.emit(

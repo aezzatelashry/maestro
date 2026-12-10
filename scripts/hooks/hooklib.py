@@ -119,8 +119,10 @@ def log_error(cdir, msg):
                 lines = log.read_bytes().split(b"\n")
                 if len(lines) > LOG_LIMIT + 1:  # the last item is the empty string after the final newline
                     log.write_bytes(b"\n".join(lines[-(LOG_LIMIT + 1) :]))
-        except TimeoutError:
-            append_line(log, line)  # a lost line is worse than a late trim
+        except LockTimeout:
+            # No lock: this append can land while the lock holder rewrites the file to trim it, and then the
+            # line is lost. Rare, and a warning line is not worth more machinery.
+            append_line(log, line)
     except Exception:  # noqa: BLE001, S110
         pass
 
@@ -148,15 +150,20 @@ def lock_path(path):
     return path.with_name(path.name + ".lock")
 
 
+class LockTimeout(TimeoutError):
+    """The lock could not be had in time. Callers catch this, not TimeoutError: a write on a network share can
+    raise a plain TimeoutError (ETIMEDOUT) too, and that is not a reason to write a second time."""
+
+
 def wait_or_timeout(lock, deadline, timeout):
     if time.monotonic() >= deadline:
-        raise TimeoutError(f"could not lock {lock} within {timeout}s")
+        raise LockTimeout(f"could not lock {lock} within {timeout}s")
     time.sleep(0.01 + random.random() * 0.03)
 
 
 @contextlib.contextmanager
 def file_lock(lock, timeout=None):
-    """Exclusive lock between processes, TimeoutError when it cannot be had within `timeout` seconds.
+    """Exclusive lock between processes, LockTimeout (a TimeoutError) when it cannot be had within `timeout` seconds.
 
     Windows: the operating system's byte lock (msvcrt.locking) on the first byte of the lock file. The file is
     never deleted, and Windows releases the lock when the process dies, so there is no stale-lock logic.
@@ -258,6 +265,88 @@ def append_line(path, line):
         return
     with path.open("ab", buffering=0) as f:
         write_all(f, line)
+
+
+SPILL = ".spill."
+
+
+def spill_paths(path):
+    path = Path(path)
+    try:
+        return sorted(p for p in path.parent.iterdir() if p.name.startswith(path.name + SPILL))
+    except OSError:
+        return []
+
+
+def write_spill(path, line):
+    """Save a row beside the ledger without touching it: its own file, written under a temporary name and then
+    renamed, so a drain never sees half a row. Returns the spill file's path."""
+    path = Path(path)
+    tag = f"{os.getpid()}.{os.urandom(4).hex()}"
+    tmp = path.with_name(f"{path.name}.spilling.{tag}")
+    final = path.with_name(f"{path.name}{SPILL}{tag}")
+    try:
+        with tmp.open("wb", buffering=0) as f:
+            write_all(f, line)
+        replace_retry(tmp, final)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
+    return final
+
+
+def drain_spills(path):
+    """Move spilled rows into the ledger. Call ONLY while holding the ledger lock.
+
+    Each spill file, in sorted name order: read it, append its bytes with append_line, then delete it. If the
+    delete fails (Windows: the file is open elsewhere) the file is emptied instead, and an empty file is
+    skipped, so the row is not appended again on the next drain. Append comes before delete, so a crash in
+    between can only repeat a row, never lose one. The remaining hole: the delete AND the emptying both fail,
+    and the row is then appended a second time by the next drain. A spill file that is empty or unreadable is
+    skipped (an empty one is removed if possible).
+    """
+    for sp in spill_paths(path):
+        try:
+            data = sp.read_bytes()
+        except OSError:
+            continue
+        if data.strip():
+            if not data.endswith(b"\n"):
+                data += b"\n"
+            append_line(path, data)
+        try:
+            sp.unlink()
+        except OSError:
+            try:
+                with sp.open("wb"):
+                    pass
+            except OSError:
+                pass
+
+
+def locked_append(path, line, agent_id=None, warn=None):
+    """Append one row to a ledger: lock, drain spills, check for a duplicate, append. Returns what happened:
+    "written", "duplicate" (agent_id already has a row; nothing written) or "spilled".
+
+    The duplicate check runs under the lock and after the drain, so a row sitting in a spill file counts.
+    When the lock cannot be had (LockTimeout) the ledger is not touched: the row goes to a spill file of its
+    own and warn(message), if given, is called. The next locked write drains it. Until then a spilled row is
+    invisible: readers (read_ledger_lines and everything built on it) do not look at spill files.
+    Any other error, a TimeoutError from the write itself included, propagates.
+    """
+    path = Path(path)
+    try:
+        with file_lock(lock_path(path)):
+            drain_spills(path)
+            if agent_id and any(r.get("agent_id") == agent_id for r in ledger_rows(read_ledger_lines(path))):
+                return "duplicate"
+            append_line(path, line)
+            return "written"
+    except LockTimeout as e:
+        sp = write_spill(path, line)
+        if warn:
+            warn(f"{e}; row saved to {sp.name}, it joins the ledger on the next locked write")
+        return "spilled"
 
 
 def emit(obj):
