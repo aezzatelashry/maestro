@@ -19,7 +19,7 @@ def mark_nudged(cdir, total):
     try:
         with h.file_lock(cdir / "state.json.lock"):
             return update()
-    except TimeoutError as e:
+    except h.LockTimeout as e:
         # a hook must not hang or fail: a write that may race beats no write
         h.log_error(cdir, f"{e}; wrote state.json without the lock")
         return update()

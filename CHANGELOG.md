@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Ledger lock follow-up
+
+- **No second row for one executor.** The `SubagentStop` hook checked for an existing row with the same `agent_id` before taking the lock, so two runs at the same moment wrote two rows and the tokens were counted twice. The check that decides now runs inside the lock.
+- **No write to the ledger without the lock.** After the 5 second timeout, `ledger.py add` and the hook used to append the row anyway; on Windows that can overwrite or tear another process's row. The row is now saved in a file of its own next to the ledger (`ledger.jsonl.spill.<time>.<pid>.<random>`), and the next write that gets the lock moves it in, in time order, dropping a row whose `agent_id` is already there.
+- **You are told when rows are waiting:** the hook's message, the output of `add` (`waiting:` instead of `logged:`), and the session-start banner (a count).
+- **`LockTimeout`:** callers now tell "could not get the lock" apart from a timeout raised by the write itself, which no longer leads to a second write.
+- `ledger.py rate` works when the only copy of a row is still waiting.
+- **Review:** an independent review of the first version found that a waiting row could be deleted when its rename failed, that rows moved in were not checked for duplicates, and that nothing told the user. All three were fixed; the fixes themselves were not reviewed independently again.
+- **Known limits:** a waiting row does not show in reports until the next locked write; if the lock can never be had, spill files pile up without a limit; a waiting row without an `agent_id` can be written twice if its file can be neither deleted nor emptied; the number of files moved in one go is not capped. Tested on Linux, and by the checks on a Windows runner; a real lock timeout on Windows was not produced.
+- `stop_nudge` and `export-store` still write `state.json` without the lock after a timeout.
+
 ### Token diet
 
 - **`SKILL.md` is 8,211 bytes, down from 27,707** (limit 10,000, pinned by a test). It keeps the purpose, the request-size ladder, the savings rules, the model-choice summary, the review principle, what the user sees and a pointer table. The rest moved word for word into `references/`: new `plan.md`, `learning.md`, `before-dispatch.md`, `status-file.md`, `hooks.md`, `modes.md`; the model table and run limits into `routing.md`, the brief order into `briefs.md`, the review steps into `verify.md`.

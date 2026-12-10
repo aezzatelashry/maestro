@@ -153,6 +153,10 @@ def main(payload, cdir):
     if unrated:
         msg += f", {h.ltr(unrated)} بدون تقييم"
         en += f", {unrated} unrated"
+    spilled = h.spill_count(cdir / "ledger.jsonl")
+    if spilled:
+        msg += f", {h.ltr(spilled)} صف مستني في ملف مؤقت"
+        en += f", {spilled} spilled row file(s) waiting"
     msg = f"{msg}\n{en}\n{GUIDE}"
 
     rules = read(cdir / "rules.md").strip()
