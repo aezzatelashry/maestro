@@ -284,7 +284,8 @@ def spill_tag(path, name):
 
 
 def spill_files(path):
-    """Every spill file next to the ledger, finished or not, in time order (the tag starts with the time)."""
+    """Every spill file next to the ledger, finished or not, in time order (the tag starts with the time).
+    Two rows spilled within one tick of a coarse clock (Windows: about 15 ms) come out in no particular order."""
     path = Path(path)
     try:
         found = [(spill_tag(path, p.name), p) for p in path.parent.iterdir()]

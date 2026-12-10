@@ -320,8 +320,12 @@ def test_drain_order_follows_the_time_in_the_name_not_the_pid(tmp_path):
     assert ids(f) == ["first", "second"]
 
 
-def test_new_spill_names_start_with_the_time(tmp_path):
+def test_new_spill_names_start_with_the_time(tmp_path, monkeypatch):
     f = tmp_path / "ledger.jsonl"
+    # the clock is stepped by hand: on Windows two calls in a row can return the same time_ns (coarse clock),
+    # and then the order of the two names is decided by the random part
+    ticks = iter([1700000000000000001, 1700000000000000002])
+    monkeypatch.setattr(hooklib.time, "time_ns", lambda: next(ticks))
     a = hooklib.write_spill(f, row("a"))
     b = hooklib.write_spill(f, row("b"))
     assert sorted([b, a]) == [a, b] and a.name.split(".")[3].isdigit() and len(a.name.split(".")) == 6
