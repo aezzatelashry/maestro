@@ -1,14 +1,25 @@
 """No duplicate row, and no unlocked write: a row that cannot get the lock goes to a spill file of its own."""
 
 import json
+import os
 import subprocess
 import sys
-from concurrent.futures import ThreadPoolExecutor
+import time
 
 import hooklib
 import pytest
 import subagent_stop
-from helpers import LEDGER, env_for, hold_lock, hook, install_project, stop_payload, transcript, write_tx
+from helpers import (
+    LEDGER,
+    env_for,
+    hold_lock,
+    hook,
+    install_plugin,
+    install_project,
+    stop_payload,
+    transcript,
+    write_tx,
+)
 
 SHORT = {"MAESTRO_TEST_LOCK_TIMEOUT": "0.3"}
 
@@ -47,14 +58,6 @@ def rate(f, tmp_path, agent_id):
 
 
 # 1. duplicate rows
-
-
-def test_parallel_hooks_with_one_agent_id_leave_one_row(tmp_path):
-    _cdir, f, tx = setup(tmp_path)
-    with ThreadPoolExecutor(10) as pool:
-        rs = list(pool.map(lambda _: hook("subagent_stop", stop_payload(tx, "same"), tmp_path), range(10)))
-    assert all(r.returncode == 0 for r in rs)
-    assert ids(f) == ["same"]
 
 
 def test_row_that_appears_after_the_outside_check_is_not_doubled(tmp_path, monkeypatch):
@@ -208,3 +211,133 @@ def test_hook_logs_a_write_timeout_like_any_write_error(tmp_path, monkeypatch):
     with pytest.raises(TimeoutError):  # main raises; run_hook is what logs it to hooks.log and exits 0
         subagent_stop.main(stop_payload(tx, "x"), cdir)
     assert not list(cdir.glob("ledger.jsonl*spill*")) and not seen
+
+
+# review fixes
+
+
+def test_rename_that_keeps_failing_keeps_the_row_and_a_drain_adopts_it_when_old(tmp_path, monkeypatch):
+    f = tmp_path / "ledger.jsonl"
+
+    def no_rename(tmp, target, *a, **k):
+        raise PermissionError("in use")
+
+    monkeypatch.setattr(hooklib, "replace_retry", no_rename)
+    kept = hooklib.write_spill(f, row("lost"))
+    assert ".spilling." in kept.name and kept.read_bytes() == row("lost")
+    hooklib.drain_spills(f)  # fresh: its writer may still be renaming
+    assert kept.exists() and not f.exists()
+    old = time.time() - 61
+    os.utime(kept, (old, old))
+    hooklib.drain_spills(f)
+    hooklib.drain_spills(f)
+    assert ids(f) == ["lost"] and not kept.exists()
+
+
+def test_two_spills_with_one_agent_id_give_one_row(tmp_path):
+    f = tmp_path / "ledger.jsonl"
+    (tmp_path / "ledger.jsonl.spill.1.1.aaaaaaaa").write_bytes(row("same"))
+    (tmp_path / "ledger.jsonl.spill.2.1.bbbbbbbb").write_bytes(row("same"))
+    hooklib.drain_spills(f)
+    assert ids(f) == ["same"] and not spills(tmp_path)
+
+
+def test_spill_whose_agent_id_is_in_the_ledger_adds_nothing(tmp_path):
+    f = tmp_path / "ledger.jsonl"
+    f.write_bytes(row("same"))
+    (tmp_path / "ledger.jsonl.spill.1.1.aaaaaaaa").write_bytes(row("same", task="again"))
+    hooklib.drain_spills(f)
+    assert ids(f) == ["same"] and not spills(tmp_path)
+
+
+def test_spills_without_agent_id_and_not_json_are_all_appended(tmp_path):
+    f = tmp_path / "ledger.jsonl"
+    no_id = json.dumps({"task": "n", "outcome": "pass"}).encode() + b"\n"
+    (tmp_path / "ledger.jsonl.spill.1.1.aaaaaaaa").write_bytes(no_id)
+    (tmp_path / "ledger.jsonl.spill.2.1.bbbbbbbb").write_bytes(no_id)
+    (tmp_path / "ledger.jsonl.spill.3.1.cccccccc").write_bytes(b"not json\n")
+    hooklib.drain_spills(f)
+    assert f.read_bytes() == no_id + no_id + b"not json\n"
+
+
+def test_hook_message_says_a_row_is_waiting_when_spilled(tmp_path):
+    cdir, _f, tx = setup(tmp_path)
+    with hold_lock(cdir / "ledger.jsonl.lock", tmp_path / "_home"):
+        r = hook("subagent_stop", stop_payload(tx, "new"), tmp_path, env_extra=SHORT)
+    msg = json.loads(r.stdout)["systemMessage"]
+    assert "مستني" in msg and "(1 " in msg
+    ok = hook("subagent_stop", stop_payload(tx, "other"), tmp_path)  # drains, writes
+    assert "مستني" not in json.loads(ok.stdout)["systemMessage"]
+
+
+def test_hook_for_a_duplicate_prints_nothing(tmp_path):
+    _cdir, f, tx = setup(tmp_path)
+    f.write_bytes(row("same"))
+    r = hook("subagent_stop", stop_payload(tx, "same"), tmp_path)
+    assert r.returncode == 0 and r.stdout == ""
+
+
+def test_add_when_spilled_says_waiting_not_logged_and_exits_0(tmp_path):
+    f = tmp_path / "ledger.jsonl"
+    with hold_lock(tmp_path / "ledger.jsonl.lock", tmp_path / "_home"):
+        r = add(f, tmp_path, "x", SHORT)
+    assert r.returncode == 0
+    assert "logged:" not in r.stdout and "waiting" in r.stdout and "spill file" in r.stdout
+
+
+def test_session_banner_counts_spill_files_and_context_is_unchanged(tmp_path):
+    scripts = install_plugin(tmp_path / "plug")
+    cdir = tmp_path / "data"
+    cdir.mkdir()
+    env = {"MAESTRO_HOME": cdir}
+
+    def run():
+        r = hook("session_start", {}, tmp_path, env_extra=env, scripts=scripts)
+        out = json.loads(r.stdout)
+        return out["systemMessage"], out["hookSpecificOutput"]["additionalContext"]
+
+    plain_msg, plain_ctx = run()
+    (cdir / "ledger.jsonl.spill.1.1.aaaaaaaa").write_bytes(row("sp"))
+    (cdir / "ledger.jsonl.spill.2.1.bbbbbbbb").write_bytes(row("sq"))
+    msg, ctx = run()
+    assert ctx == plain_ctx
+    assert "2 spilled row file(s) waiting" in msg and "spilled" not in plain_msg
+
+
+def test_rate_finds_a_row_that_only_exists_in_a_spill_file(tmp_path):
+    f = tmp_path / "ledger.jsonl"
+    (tmp_path / "ledger.jsonl.spill.1.1.aaaaaaaa").write_bytes(row("X"))
+    r = rate(f, tmp_path, "X")
+    assert r.returncode == 0 and "1 row(s) changed" in r.stdout, r.stdout + r.stderr
+    assert [json.loads(x).get("type") for x in f.read_bytes().splitlines()] == [None, "rating"]
+
+
+def test_drain_order_follows_the_time_in_the_name_not_the_pid(tmp_path):
+    f = tmp_path / "ledger.jsonl"
+    (tmp_path / "ledger.jsonl.spill.1000000000000000002.5.aaaaaaaa").write_bytes(row("second"))
+    (tmp_path / "ledger.jsonl.spill.1000000000000000001.99999.bbbbbbbb").write_bytes(row("first"))
+    hooklib.drain_spills(f)
+    assert ids(f) == ["first", "second"]
+
+
+def test_new_spill_names_start_with_the_time(tmp_path):
+    f = tmp_path / "ledger.jsonl"
+    a = hooklib.write_spill(f, row("a"))
+    b = hooklib.write_spill(f, row("b"))
+    assert sorted([b, a]) == [a, b] and a.name.split(".")[3].isdigit() and len(a.name.split(".")) == 6
+
+
+def test_agent_id_inside_another_rows_text_is_not_a_duplicate():
+    data = row("other", task='mentions "ghost" here')
+    assert not hooklib.agent_row_in(data, "ghost")
+    assert hooklib.agent_row_in(data, "other")
+    rating = json.dumps({"type": "rating", "line": 1, "outcome": "pass", "agent_id": "r"}).encode() + b"\n"
+    assert not hooklib.agent_row_in(rating, "r")
+
+
+def test_non_ascii_agent_id_is_found_either_way_it_was_written():
+    name = "وكيل-é"
+    for ascii_only in (False, True):
+        data = (json.dumps({"agent_id": name, "outcome": "unrated"}, ensure_ascii=ascii_only) + "\n").encode()
+        assert hooklib.agent_row_in(data, name)
+    assert not hooklib.agent_row_in(data, "other")

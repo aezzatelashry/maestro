@@ -55,13 +55,18 @@ def main(payload, cdir):
     cdir.mkdir(parents=True, exist_ok=True)
     path = cdir / "ledger.jsonl"
     line = (json.dumps(row, ensure_ascii=False) + "\n").encode("utf-8")
-    h.locked_append(path, line, agent_id, warn=lambda m: h.log_error(cdir, m))
+    result = h.locked_append(path, line, agent_id, warn=lambda m: h.log_error(cdir, m))
+    if result == "duplicate":
+        return
+    waiting = ""
+    if result == "spilled":
+        waiting = f" · الصف مستني في ملف مؤقت ({h.ltr(h.spill_count(path))} مستني)"
     new_s = h.ltr(f"{new:,}")
     read_s = h.ltr(f"{u['cache_read_tokens']:,}")
     h.emit(
         {
             "systemMessage": f"المايسترو · {u['model']} · {agent_type} · شغل جديد {new_s}"
-            f" · قراءة كاش {read_s} · {fmt_duration(u['duration_ms'])}"
+            f" · قراءة كاش {read_s} · {fmt_duration(u['duration_ms'])}{waiting}"
         }
     )
 

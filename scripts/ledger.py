@@ -145,7 +145,10 @@ def cmd_add(a):
         if v is not None:
             row[name] = v
     line = (json.dumps(row, ensure_ascii=False) + "\n").encode("utf-8")
-    hooklib.locked_append(path, line, warn=lambda m: print(f"warning: {m}", file=sys.stderr))
+    result = hooklib.locked_append(path, line, warn=lambda m: print(f"warning: {m}", file=sys.stderr))
+    if result == "spilled":
+        print(f"waiting: the row is in a spill file next to {path}, it joins the ledger on the next write")
+        return
     print(f"logged: {row['model']}/{row['role']} {row['outcome']} {row['tokens']} tok -> {path}")
 
 
@@ -500,7 +503,7 @@ def write_atomic(path, data):
 
 def cmd_rate(a):
     path = ledger_path(a.file)
-    if not path.is_file():
+    if not path.is_file() and not hooklib.spill_paths(path):
         print(f"no ledger at {path}: nothing matched")
         return 0
     try:
@@ -513,6 +516,9 @@ def cmd_rate(a):
 
 def rate_locked(a, path):
     hooklib.drain_spills(path)
+    if not path.is_file():
+        print(f"no ledger at {path}: nothing matched")
+        return 0
     data = path.read_bytes()
     entries, _, _ = hooklib.merge_ledger(hooklib.split_lines(data))
     if a.agent_id:
